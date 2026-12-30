@@ -1,8 +1,18 @@
 /** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库（含悬浮与详情）、推荐阵容、总览、检索与公告；另用桩数据截个人数据页。 */
-import { open, test } from "nsh/test";
+import { open, test, type AccessibilityNode } from "nsh/test";
 import { openOptions } from "./test-fixtures";
 
 const live = { ...openOptions, network: "live" as const };
+
+function findHexLabel(node: AccessibilityNode | null): string | null {
+  if (!node) return null;
+  if (node.label && node.label.startsWith("查看海克斯")) return node.label;
+  for (const child of node.children) {
+    const found = findHexLabel(child);
+    if (found) return found;
+  }
+  return null;
+}
 
 async function capture(colorScheme: "light" | "dark") {
   const app = await open("./App.tsx", { ...live, colorScheme });
@@ -82,6 +92,20 @@ async function capture(colorScheme: "light" | "dark") {
   await app.wait(2500);
   await app.screenshot(`shots/official-detail-${colorScheme}.png`);
 
+  // 海克斯推荐：悬浮介绍 + 点击进入详情再返回。
+  const hexLabel = findHexLabel(app.accessibility());
+  if (hexLabel) {
+    await app.hover(`label:${hexLabel}`);
+    await app.wait(1200);
+    await app.screenshot(`shots/official-hex-hover-${colorScheme}.png`);
+    await app.press(`label:${hexLabel}`);
+    await app.waitFor("适用阶段", { timeout: 30000 });
+    await app.wait(2000);
+    await app.screenshot(`shots/hex-detail-${colorScheme}.png`);
+    await app.press("label:返回推荐阵容");
+    await app.waitFor("阶段站位", { timeout: 30000 });
+  }
+
   await app.press("role:button[总览]");
   await app.waitFor("当前版本强势阵容", { timeout: 30000 });
   await app.waitFor("资料榜单", { timeout: 30000 });
@@ -102,6 +126,30 @@ async function capture(colorScheme: "light" | "dark") {
   await app.waitFor("版本与活动", { timeout: 30000 });
   await app.wait(4000);
   await app.screenshot(`shots/news-${colorScheme}.png`);
+
+  await app.press("role:button[Skills]");
+  await app.waitFor("AI Skills", { timeout: 30000 });
+  await app.wait(1500);
+  await app.screenshot(`shots/ai-skills-${colorScheme}.png`);
+
+  await app.press("role:button[MCP]");
+  await app.waitFor("jcc MCP", { timeout: 30000 });
+  await app.wait(1500);
+  await app.screenshot(`shots/ai-mcp-${colorScheme}.png`);
+
+  await app.press("role:button[关于]");
+  await app.waitFor("功能一览", { timeout: 30000 });
+  await app.wait(1500);
+  await app.screenshot(`shots/about-${colorScheme}.png`);
+
+  await app.hover("label:收起侧边栏");
+  await app.wait(400);
+  await app.screenshot(`shots/titlebar-logo-hover-${colorScheme}.png`);
+  await app.press("label:收起侧边栏");
+  await app.wait(600);
+  await app.screenshot(`shots/sidebar-collapsed-${colorScheme}.png`);
+  await app.press("label:展开侧边栏");
+  await app.wait(600);
 }
 
 test("live screenshots: light", async () => {

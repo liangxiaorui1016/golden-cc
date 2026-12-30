@@ -66,14 +66,14 @@ export function NewsDetail(props: { docId: string; title: string }) {
 
       <If when={!loading() && !data.error() && !!data()}>
         <Scroll class="flex-1" contentClass="p-6 pt-4" fadingEdgeLength={12}>
-          <View class="max-w-3xl gap-3 rounded-2xl border border-border bg-card p-6">
+          <View class="max-w-2xl gap-3 rounded-2xl border border-border bg-card p-6">
             <If
               when={paragraphs().length > 0}
               else={<Text class="text-sm text-muted-foreground">这份公告没有可读取的文本内容。</Text>}
             >
               <Each of={paragraphs()} key={(line) => line.key}>
                 {(line) => (
-                  <Text class="text-sm leading-relaxed text-foreground">{line().text}</Text>
+                  <Text class="text-[15px] leading-6 text-foreground">{line().text}</Text>
                 )}
               </Each>
             </If>

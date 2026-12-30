@@ -2,12 +2,12 @@
 
 NSH 原生桌面应用（TSX + `nsh-ui`），面向金铲铲之战国服：阵容/统计/检索 + 推荐阵容/公告 + 个人数据，以真实英雄头像、装备/羁绊/海克斯图标、4×7 棋盘、指标卡和图表作为界面主体。
 
-界面不展示数据源、来源、标注名字或上游版本等字样；错误提示也不暴露上游地址与原始报错。开发用来源信息只保留在本文档与代码内部。左侧底部有「登录」入口：微信扫码后可查看个人区服、段位、场次与近况图表。
+界面不展示数据源、来源、标注名字或上游版本等字样；错误提示也不暴露上游地址与原始报错。开发用来源信息只保留在本文档与代码内部。左侧分组为「主页 / 阵容 / 资料库 / AI / 更多」，最下方有「登录」入口：微信扫码后可查看个人区服、段位、场次与近况图表。
 
 - 应用 id：`com.liangxiaorui.jccdesktop`
 - 版本：`0.3.0`
 - 窗口：默认 1280×820，最小 1024×680，`appearance: "system"`
-- 标题栏：隐藏系统标题栏（`titleBar: { style: "hidden", height: 40, controls: "app" }`，`nsh.json` 首帧默认 + `<Window>` 属性），应用自绘品牌区与最小化/最大化/关闭按钮，可拖动与双击最大化
+- 标题栏：隐藏系统标题栏（`titleBar: { style: "hidden", height: 40, controls: "app" }`，`nsh.json` 首帧默认 + `<Window>` 属性），应用自绘标题栏：左上角只放官方金铲铲图标（`assets/jcc-logo.png`，不再显示应用名与版本号），右上角是最小化/最大化/关闭按钮，可拖动与双击最大化；只有图标本身是按钮，悬停时图标收缩并切换为侧边栏开关图标，移开或松开后恢复为金铲铲图标，点击切换整条侧边栏收起/展开（`LayoutAnimation` 220ms easeInEaseOut）
 - 目标平台：Windows 桌面（NSH 原生窗口，不是网页/Electron）
 
 ## 运行
@@ -58,7 +58,9 @@ nsh run
 
 ### 5. 推荐阵容 / 推荐阵容详情
 - 一次取回 lineup JSON，卡片直接展示英雄头像 + 装备角标、名称、时间、赞、shareCode；当前实测 49 套。
-- 详情展示 4~9 级阶段站位（ToggleGroup 切换 4×7 棋盘）、海克斯推荐 / 可替换、阵容码（页头与阵容码面板均可复制），以及四块运营攻略（前期过渡 / 运营节奏 / 站位与对位 / 海克斯与装备）。
+- 详情展示阶段站位（ToggleGroup 只列出有站位的等级，切换 4×7 棋盘）、海克斯推荐 / 可替换、阵容码（页头与阵容码面板均可复制），以及四块运营攻略（前期过渡 / 运营节奏 / 站位与对位 / 海克斯与装备）。
+- 没有站位的等级不再出现在切换条里；整组都没有站位时显示带图标的紧凑空态，而不是大块空白棋盘。
+- 海克斯推荐 / 可替换的每个条目都是可点击按钮：悬浮显示图标、名称、强化等级与效果说明（HoverCard）；点击进入海克斯详情页（复用资料库详情：指标、适用阶段、核心占比），没有统计数据时回退到说明与空指标；返回按钮回到推荐阵容详情。
 - 详情右上角「复制阵容码 / 收藏 / 已收藏」；不编造英雄星级；上游没有的字段不显示。
 
 ### 6. 公告 / 公告详情（新增）
@@ -89,6 +91,21 @@ nsh run
 - 数据范围：区服、昵称、段位、等级、成就；当前赛季总场次、吃鸡、前四（吃鸡率/前四率由计数计算）；最近约 35 局（名次、模式、赛季、开局时间、胜点变化、英雄与星级）。不显示单局详情、好友、隐藏分。
 - 登录使用非官方客户端协议；登录可能使手机同账号下线，搜索接口有限流；退出登录会清除本机会话与角色绑定。界面只显示简短错误提示，不暴露接口或地址。
 
+### 10. AI · Skills
+- 左侧「AI」分组位于「资料库」之后、「更多」之前，包含 `Skills` 与 `MCP` 两个入口（图标分别为 activity / settings）。
+- Skills 页：6 张游戏美术卡片（版本强势阵容 / 装备分配 / 海克斯选择 / 过渡与节奏 / 手牌反查 / 对局复盘），每张用真实英雄头像、装备/海克斯图标或羁绊图标做主体，只配名称与一行说明；鼠标悬浮用 HoverCard 预览完整提示词，点击卡片复制提示词并 toast「已复制提示词」。顶部一条「先去 MCP 接入」的提示条（带官方图标与「去 MCP」按钮）。
+- MCP 页：顶部官方图标 + `jcc MCP` + 15 个工具总数 +「查看配置 / 复制配置」；下方 6 张游戏美术分组卡（阵容 / 统计与检索 / 推荐阵容 / 公告与资料 / 补充排行 / 系统），每张显示真实图标、分组名、一行说明与工具数量；配置 JSON 放在「查看配置」Dialog 里（等宽、可选中、可复制），不再把 15 个工具名平铺成一长串文字。
+
+### 11. 更多 · 关于
+- 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「公告 / 我的收藏 / 关于」。
+- 关于页：官方图标品牌区、版本 / 构建 / 界面语言 / 本机存储信息、功能一览与使用说明（不展示数据源、上游版本或署名）。
+
+### 12. 排版与布局（ui-typography 迭代）
+- 页面标题：24px / 32px 行高、`tracking-tight`；eyebrow 12px / 16px、`tracking-wide`；副标题 15px / 24px。
+- 长阅读正文（公告正文、装备/海克斯/羁绊说明、运营攻略、关于页说明）统一 15px / 24px，正文列宽限制在 `max-w-2xl`（约 40 个汉字/行），不再用 14px 长行铺满整屏。
+- 层级优先用间距与分组：区块标题上方留白、组内紧凑；仅保留必要的分隔线（资料库表头、表格行、公告正文卡）。
+- 数值统一 `tabular-nums`，代码/配置用等宽 12px；中文与英文/数字之间保留空格（如「D 牌」「2-1 / 3-2 / 4-2」）。
+
 ## 数据源
 
 | 来源 | 用途 | 地址/说明 |
@@ -99,6 +116,7 @@ nsh run
 | 腾讯官方 | 官方阵容库（49 套） | `lineup_urls` 的 `Mode19_S20` 模板替换 `${channel}` |
 | 腾讯官方 | 官方公告列表与正文 | `apps.game.qq.com/cmc/cross` 与 `complexDetail`（md5 签名） |
 | 个人数据 | 微信扫码登录、个人角色、段位、赛季统计与最近对局 | `mlol.qt.qq.com` 非公开接口；扫码 SDK `open.weixin.qq.com` / `long.open.weixin.qq.com` |
+| 游戏图标 | 标题栏、关于页、AI 页的官方金铲铲图标 | `https://game.gtimg.cn/images/jk/logo-jcc.png` → 本地打包为 `assets/jcc-logo.png`（92×92） |
 
 实现要点：
 - 所有请求在 TSX 内完成：UI → `src/data/*` → `fetch` → 解析/映射 → 视图；没有独立服务器。
@@ -136,7 +154,8 @@ nsh run
 ```
 desktop/
   App.tsx                     # 窗口（隐藏系统标题栏）、自绘标题栏、路由、全局中文翻译、Toaster、收藏与登录状态加载
-  App.test.tsx                # 行为测试（桩数据）12 条（含登录与角色绑定）
+  assets/jcc-logo.png         # 官方金铲铲图标（标题栏 / 关于 / AI 页）
+  App.test.tsx                # 行为测试（桩数据）14 条（含登录与角色绑定、AI、侧边栏收起）
   screenshots.test.tsx        # live 网络截图（浅色/深色）+ 桩数据个人页截图
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
   theme-nsh.json              # NSH 官方预设 + 游戏语义 token
@@ -154,8 +173,8 @@ desktop/
       zm.ts                   # 微信扫码登录、会话刷新、个人对局接口
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
-    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/StatsPreview/StatsDetail/RateBars/... 领域组件
-    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage
+    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
+    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/HexDetailPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单
 ```
@@ -170,19 +189,29 @@ $ nsh check
 ✓ No type errors in .
 
 $ nsh build
-✓ Built App.tsx into .nsh\out (279.6 KB js, 1.2 MB bytecode, 71ms)
+✓ Built App.tsx into .nsh\out (309.2 KB js, 1.3 MB bytecode, 1 asset, 105ms)
 
 $ nsh test --target windows --headless
-✓ 15 tests: 15 passed, 0 failed (3m 35s)（12 条行为测试 + 3 条截图：2 条 live 浅/深 + 1 条桩数据个人页浅/深）
+✓ 17 tests: 17 passed, 0 failed（14 条行为测试 + 3 条截图：2 条 live 浅/深 + 1 条桩数据个人页浅/深）
 ```
 
-以上为界面清理、登录与个人数据、资料库详情，以及第二轮悬浮预览与视觉打磨后的最终复跑结果（2026-12-30）。
+以上为侧边栏 / 标题栏 / AI 板块 / 排版迭代后的最终复跑结果（2026-12-30）。
 
 Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑）。
 
 ### 新增功能验收
 
-- 行为测试（桩数据）12 条：除既有阵容/资料库/总览/检索/公告/收藏外，新增资料库悬浮简介与详情（装备合成/推荐英雄、海克斯阶段、羁绊档位/所属英雄）、登录（扫码桩 → 指标/图表 → 退出）与未自动识别角色的搜索绑定；阵容排行与总览仍有“界面无 dataj / 腾讯 / 数据源 / 官方字样”断言。
+- 第三轮（侧边栏 / 标题栏 / AI / 排版）：
+  - 侧边栏分组改为「主页 / 阵容 / 资料库 / AI / 更多」，AI 为第 4 组；导航区可滚动，最小窗口高度下登录入口固定可见。
+  - 标题栏左上角只保留官方金铲铲图标（`assets/jcc-logo.png`），不再显示应用名与版本号；只有 32×32 图标按钮可点击。hover 时图标收缩并切换为侧边栏开关图形，松开/点击后恢复；点击切换侧边栏收起/展开（`LayoutAnimation` 220ms，`reduceMotion()` 时即时）。
+  - AI Skills：6 张游戏美术卡片（真实英雄头像 / 装备 / 海克斯 / 羁绊图标）+ 名称 + 一行说明；HoverCard 预览完整提示词；点击复制并 toast；顶部官方图标提示条与「去 MCP」。
+  - AI MCP：官方图标 + 6 张游戏美术分组卡（阵容 / 统计与检索 / 推荐阵容 / 公告与资料 / 补充排行 / 系统）+ 工具数量；「查看配置」Dialog 展示 JSON 并可复制。
+  - 关于页：官方图标、版本 / 构建 / 界面语言 / 本机存储、功能一览与使用说明。
+  - 推荐阵容详情：阶段切换只列出有站位的等级（实测 6/8/9 级），整组无站位时显示紧凑 Empty；海克斯推荐/可替换 hover 显示说明、点击进入海克斯详情并返回。
+  - 海克斯详情：同名不同等级 id 按名称兜底（实测官方 20629 杖之工匠 ↔ 统计 10629），说明与强化等级按官方 id 显示（强化等级 2），指标与阶段按统计行显示；无统计时显示说明 +「—」+「暂无阶段数据」。
+  - 排版（ui-typography）：页头 24/32 + eyebrow 12/16 + 副标题 15/24；公告正文、装备/海克斯/羁绊说明、运营攻略、关于页说明统一 15/24 且 `max-w-2xl`；数值 `tabular-nums`；配置/代码等宽 12px。
+  - `App.test.tsx` 14 条通过（新增「侧边栏 AI 分组与关于」「标题栏：图标切换侧边栏收起与展开」）；截图测试 3 条通过。
+- 前两轮行为测试（桩数据）12 条：除既有阵容/资料库/总览/检索/公告/收藏外，新增资料库悬浮简介与详情（装备合成/推荐英雄、海克斯阶段、羁绊档位/所属英雄）、登录（扫码桩 → 指标/图表 → 退出）与未自动识别角色的搜索绑定；阵容排行与总览仍有“界面无 dataj / 腾讯 / 数据源 / 官方字样”断言。
 - live 截图：新增 `shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`；既有阵容/资料库/推荐阵容截图重拍以确认自绘标题栏与左侧登录入口。
 - 个人数据截图（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`。
 - 第二轮界面打磨：悬浮预览改为锚定图片右侧、内容宽度跟随卡片（不溢出边框）；指标统一为 `StatStrip` 分隔条；公告改为单卡分组行；阵容/推荐阵容卡片去掉重复的“查看详情/查看阶段站位”底行；装备/海克斯/羁绊详情页头加图标、指标独立成条、栏目用分隔线；海克斯阶段柱图改为柱高=前四率并在下方显示样本。
@@ -193,6 +222,7 @@ Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑
 ### 截图
 
 - 浅色/深色：`shots/comp-list-{light,dark}.png`、`shots/comp-detail-{light,dark}.png`、`shots/stats-hero-{light,dark}.png`、`shots/stats-trait-{light,dark}.png`、`shots/official-list-{light,dark}.png`、`shots/official-detail-{light,dark}.png`、`shots/home-{light,dark}.png`、`shots/explorer-{light,dark}.png`、`shots/news-{light,dark}.png`
+- 第三轮新增：`shots/ai-skills-{light,dark}.png`、`shots/ai-mcp-{light,dark}.png`、`shots/about-{light,dark}.png`、`shots/titlebar-logo-hover-{light,dark}.png`、`shots/sidebar-collapsed-{light,dark}.png`、`shots/official-hex-hover-{light,dark}.png`、`shots/hex-detail-{light,dark}.png`
 - 资料库新交互（live）：`shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`
 - 个人数据（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`
 - 1024 宽：`shots/comp-list-1024.png`、`shots/comp-detail-1024.png`、`shots/stats-hero-1024.png`、`shots/official-list-1024.png`、`shots/official-detail-1024.png`
@@ -225,6 +255,7 @@ Skills：
 - `E:\Skills_Server\personal\nsh-runtime\SKILL.md`、`refs\local-windows-notes.md`
 - `E:\Skills_Server\personal\golden-cc\SKILL.md`
 - `E:\Skills_Server\projects\tft-companion\tft-companion\SKILL.md`
+- `C:\Users\lr\.dsh\skills\magpie-skills\.skills\ui-typography\SKILL.md` 及 `refs/hierarchy.md`、`spacing-reading.md`、`paragraphs.md`、`choosing-fonts.md`、`size-visual-size.md`、`cjk-latin-mixing.md`、`type-scale.md`
 
 在线文档（按需读取）：
 - `https://nsh.dev/modules/nsh-desktop.md`（窗口属性、自绘标题栏、windowControl、nsh.json window）

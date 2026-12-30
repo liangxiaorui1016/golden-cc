@@ -1,6 +1,6 @@
 /** 应用路由与跨页状态：全部为模块级 signal，页面切换后筛选条件仍保留。 */
 
-import { signal } from "nsh";
+import { LayoutAnimation, reduceMotion, signal } from "nsh";
 import type { StatsKind } from "./data/types";
 
 export type StatsRouteKind = StatsKind;
@@ -12,11 +12,15 @@ export type Route =
   | { name: "explorer" }
   | { name: "official" }
   | { name: "official-detail"; lineupId: string; title: string }
+  | { name: "hex-detail"; hexId: string; title: string }
   | { name: "news" }
   | { name: "news-detail"; docId: string; title: string }
   | { name: "favorites" }
   | { name: "profile" }
-  | { name: "stats"; kind: StatsRouteKind };
+  | { name: "stats"; kind: StatsRouteKind }
+  | { name: "ai-skills" }
+  | { name: "ai-mcp" }
+  | { name: "about" };
 
 const route = signal<Route>({ name: "comps" });
 
@@ -56,6 +60,20 @@ export function openOfficial(lineupId: string, title: string) {
   route.set({ name: "official-detail", lineupId, title });
 }
 
+const hexDetailBack = signal<Route | null>(null);
+
+/** 从推荐阵容的海克斯推荐进入海克斯详情，返回时回到原页面。 */
+export function openHexDetail(hexId: string, title: string) {
+  hexDetailBack.set(route());
+  route.set({ name: "hex-detail", hexId, title });
+}
+
+export function backFromHexDetail() {
+  const back = hexDetailBack();
+  hexDetailBack.set(null);
+  route.set(back ?? { name: "official" });
+}
+
 export function goNews() {
   route.set({ name: "news" });
 }
@@ -76,6 +94,28 @@ export function goStats(kind: StatsRouteKind) {
   route.set({ name: "stats", kind });
 }
 
+export function goAiSkills() {
+  route.set({ name: "ai-skills" });
+}
+
+export function goAiMcp() {
+  route.set({ name: "ai-mcp" });
+}
+
+export function goAbout() {
+  route.set({ name: "about" });
+}
+
+/** 侧边栏是否收起；标题栏左侧图标点击切换。 */
+export const sidebarCollapsed = signal(false);
+
+export function toggleSidebar() {
+  if (!reduceMotion()) {
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut"));
+  }
+  sidebarCollapsed.update((value) => !value);
+}
+
 /** 当前选中的一级导航 key（用于侧边栏高亮）。 */
 export function activeNav() {
   const r = route();
@@ -83,9 +123,13 @@ export function activeNav() {
   if (r.name === "comps" || r.name === "comp") return "comps";
   if (r.name === "explorer") return "explorer";
   if (r.name === "official" || r.name === "official-detail") return "official";
+  if (r.name === "hex-detail") return "stats:hex";
   if (r.name === "news" || r.name === "news-detail") return "news";
   if (r.name === "favorites") return "favorites";
   if (r.name === "profile") return "profile";
+  if (r.name === "ai-skills") return "ai-skills";
+  if (r.name === "ai-mcp") return "ai-mcp";
+  if (r.name === "about") return "about";
   return `stats:${r.kind}`;
 }
 

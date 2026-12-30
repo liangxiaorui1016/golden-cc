@@ -10,11 +10,15 @@ import { CompDetail } from "./src/pages/CompDetail";
 import { Explorer } from "./src/pages/Explorer";
 import { OfficialLineups } from "./src/pages/OfficialLineups";
 import { OfficialLineupDetail } from "./src/pages/OfficialLineupDetail";
+import { HexDetailPage } from "./src/pages/HexDetailPage";
 import { NewsList } from "./src/pages/NewsList";
 import { NewsDetail } from "./src/pages/NewsDetail";
 import { Favorites } from "./src/pages/Favorites";
 import { StatsPage } from "./src/pages/StatsPage";
 import { ProfilePage } from "./src/pages/ProfilePage";
+import { AiSkillsPage } from "./src/pages/AiSkillsPage";
+import { AiMcpPage } from "./src/pages/AiMcpPage";
+import { AboutPage } from "./src/pages/AboutPage";
 import { currentRoute } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
@@ -91,6 +95,10 @@ function CurrentPage() {
     const route = currentRoute();
     return route.name === "official-detail" ? route : null;
   };
+  const hexDetailRoute = () => {
+    const route = currentRoute();
+    return route.name === "hex-detail" ? route : null;
+  };
   const newsDetailRoute = () => {
     const route = currentRoute();
     return route.name === "news-detail" ? route : null;
@@ -113,6 +121,8 @@ function CurrentPage() {
         <OfficialLineups />
       ) : officialDetailRoute() ? (
         <OfficialLineupDetail lineupId={officialDetailRoute()!.lineupId} title={officialDetailRoute()!.title} />
+      ) : hexDetailRoute() ? (
+        <HexDetailPage hexId={hexDetailRoute()!.hexId} name={hexDetailRoute()!.title} />
       ) : page() === "news" ? (
         <NewsList />
       ) : newsDetailRoute() ? (
@@ -121,6 +131,12 @@ function CurrentPage() {
         <Favorites />
       ) : page() === "profile" ? (
         <ProfilePage />
+      ) : page() === "ai-skills" ? (
+        <AiSkillsPage />
+      ) : page() === "ai-mcp" ? (
+        <AiMcpPage />
+      ) : page() === "about" ? (
+        <AboutPage />
       ) : statsKind() === "hero" ? (
         <StatsPage kind="hero" />
       ) : statsKind() === "equip" ? (

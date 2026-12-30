@@ -4,7 +4,7 @@ import { compA, compS, DATAJ, network, openOptions } from "./test-fixtures";
 
 test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与清除、视图切换、刷新", async () => {
   const app = await open("./App.tsx", openOptions);
-  await app.waitFor("v0.3.0");
+  await app.waitFor("阵容排行");
   await app.waitFor("琴女17");
   await app.waitFor("6护卫");
   await app.waitFor("未定级样本");
@@ -91,9 +91,34 @@ test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 
   await app.waitFor("运营攻略");
   await app.waitFor("前期过渡");
   expect(app.texts().join(" ")).not.toContain("作者");
+  // 只有带站位的等级才出现在切换条里。
+  await app.waitFor("4 级", { state: "gone" });
+  await app.waitFor("5 级", { state: "gone" });
+  await app.waitFor("7 级", { state: "gone" });
+  await app.waitFor("6 级");
   await app.waitFor("当前 9 级 · 2 名英雄；装备图标挂在英雄头像下方。");
   await app.press("6 级");
   await app.waitFor("当前 6 级 · 1 名英雄；装备图标挂在英雄头像下方。");
+
+  // 海克斯推荐：悬浮有介绍，点击进入详情再返回。
+  await app.hover("label:查看海克斯杖之工匠");
+  await app.waitFor("获得一件随机法术装备。", { timeout: 15000 });
+  await app.press("label:查看海克斯杖之工匠");
+  await app.waitFor("强化等级 2");
+  await app.waitFor("适用阶段");
+  await app.waitFor("杖之工匠");
+  await app.press("label:返回推荐阵容");
+  await app.waitFor("阶段站位");
+  await app.waitFor("当前 9 级 · 2 名英雄；装备图标挂在英雄头像下方。");
+
+  // 没有统计数据的海克斯也能打开，回退到说明与空指标。
+  await app.hover("label:查看海克斯耐心学习");
+  await app.waitFor("每回合获得额外经验。", { timeout: 15000 });
+  await app.press("label:查看海克斯耐心学习");
+  await app.waitFor("暂无阶段数据");
+  await app.waitFor("耐心学习");
+  await app.press("label:返回推荐阵容");
+  await app.waitFor("阶段站位");
 
   await app.press("label:复制阵容码");
   await app.waitFor("已复制阵容码");
@@ -342,4 +367,54 @@ test("登录后未自动识别角色：搜索并绑定", async () => {
   await app.waitFor("总场次", { timeout: 15000 });
   await app.waitFor("测试玩家");
   await app.waitFor("名次分布");
+});
+
+test("侧边栏 AI 分组与关于：Skills / MCP / 关于", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+
+  await app.press("role:button[Skills]");
+  await app.waitFor("AI Skills");
+  await app.waitFor("版本强势阵容");
+  await app.waitFor("去 MCP");
+  await app.hover("label:复制版本强势阵容提示词");
+  await app.waitFor("点击卡片复制提示词", { timeout: 15000 });
+  await app.press("label:复制版本强势阵容提示词");
+  await app.waitFor("已复制提示词");
+  expect(app.clipboard()).toContain("当前版本最强势的 5 套阵容");
+  expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
+
+  await app.press("role:button[MCP]");
+  await app.waitFor("jcc MCP");
+  await app.waitFor("统计与检索");
+  await app.waitFor("复制 MCP 配置");
+  await app.press("label:复制 MCP 配置");
+  await app.waitFor("已复制 MCP 配置");
+  expect(app.clipboard()).toContain("jcc_cli.mcp");
+  await app.press("label:查看 MCP 配置");
+  await app.waitFor("MCP 接入配置");
+  expect(app.texts().join(" ")).toContain("jcc_cli.mcp");
+  await app.press("role:button[复制配置]");
+  await app.waitFor("已复制 MCP 配置");
+  await app.keyboard.press("escape");
+  await app.waitFor("MCP 接入配置", { state: "gone" });
+  expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
+
+  await app.press("role:button[关于]");
+  await app.waitFor("功能一览");
+  await app.waitFor("0.3.0");
+  await app.waitFor("金铲铲助手");
+  expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
+});
+
+test("标题栏：图标切换侧边栏收起与展开", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.waitFor("总览");
+  await app.press("label:收起侧边栏");
+  await app.waitFor("总览", { state: "gone" });
+  await app.waitFor("label:展开侧边栏");
+  await app.press("label:展开侧边栏");
+  await app.waitFor("总览");
+  await app.waitFor("label:收起侧边栏");
 });

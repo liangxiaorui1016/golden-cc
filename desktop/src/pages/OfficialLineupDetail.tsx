@@ -10,17 +10,20 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
+  HoverCard,
+  Icon,
   Spinner,
   toast,
   ToggleGroup,
   ToggleGroupItem,
 } from "nsh-ui";
 import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import { hexDescription, hexEntry, shortenText } from "../data/statInfo";
 import type { OfficialSeason } from "../data/types";
 import { formatInt, timeShort } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
@@ -33,36 +36,83 @@ import {
   officialHexName,
 } from "../components/compView";
 import { isFavoriteOfficial, toggleFavoriteOfficial } from "../favorites";
-import { goOfficial } from "../store";
-
-const LEVELS = ["4", "5", "6", "7", "8", "9"];
+import { goOfficial, openHexDetail } from "../store";
 
 function StrategyCard(props: { title: string; text?: string }) {
   return (
     <Panel class="min-w-[320px] flex-1 gap-2 p-4">
       <Text role="header" class="text-sm font-semibold text-foreground">{props.title}</Text>
-      <Text class="text-sm leading-relaxed text-muted-foreground">
+      <Text class="text-[15px] leading-6 text-muted-foreground">
         {props.text || "暂未填写这一节。"}
       </Text>
     </Panel>
   );
 }
 
-function HexGroup(props: { title: string; ids: string[]; season: OfficialSeason | null }) {
+function HexPreview(props: { id: string; season: OfficialSeason | null }) {
+  const season = () => props.season;
+  const entry = () => hexEntry(season(), props.id);
+  const name = () => entry()?.name ?? officialHexName(season(), props.id);
+  const level = () => {
+    const value = entry()?.["level"];
+    return value !== undefined && value !== "" ? `强化等级 ${value}` : "海克斯";
+  };
+  const description = () => hexDescription(entry());
+  return (
+    <View class="w-full gap-2.5">
+      <View class="flex-row items-center gap-3">
+        <GameIcon name={name()} src={entry()?.icon || entry()?.picture} size={48} />
+        <View class="min-w-0 flex-1 gap-0.5">
+          <Text class="truncate text-sm font-semibold text-foreground">{name()}</Text>
+          <Text class="truncate text-xs text-muted-foreground">{level()}</Text>
+        </View>
+      </View>
+      <Text class="w-full text-xs leading-relaxed text-muted-foreground">
+        {shortenText(description(), 96) || "暂无说明"}
+      </Text>
+      <Text class="text-xs text-muted-foreground">点击查看完整数据</Text>
+    </View>
+  );
+}
+
+function HexGroup(props: {
+  title: string;
+  ids: string[];
+  season: OfficialSeason | null;
+  onOpen: (id: string) => void;
+}) {
   return (
     <View class="gap-2">
       <Text class="text-xs font-medium text-muted-foreground">{props.title}</Text>
       <If when={props.ids.length > 0} else={<Text class="text-xs text-muted-foreground">暂无</Text>}>
         <View class="flex-row flex-wrap gap-2">
           <Each of={props.ids} key={(id) => id}>
-            {(id) => (
-              <View class="flex-row items-center gap-1.5 rounded-lg border border-border bg-background p-1.5">
-                <GameIcon name={officialHexName(props.season, id())} src={props.season?.hexes[id()]?.icon} size={28} />
-                <Text class="max-w-24 truncate text-xs text-foreground">
-                  {officialHexName(props.season, id())}
-                </Text>
-              </View>
-            )}
+            {(id) => {
+              const name = () => officialHexName(props.season, id());
+              return (
+                <HoverCard
+                  class="w-80"
+                  openDelay={180}
+                  closeDelay={120}
+                  placement="left"
+                  align="start"
+                  trigger={
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      accessibilityLabel={`查看海克斯${name()}`}
+                      onPress={() => props.onOpen(id())}
+                      class="h-auto flex-row items-center gap-1.5 rounded-lg border border-border bg-background p-1.5 transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+                    >
+                      <GameIcon name={name()} src={props.season?.hexes[id()]?.icon} size={28} />
+                      <Text class="max-w-24 truncate text-xs text-foreground">{name()}</Text>
+                    </Button>
+                  }
+                >
+                  <HexPreview id={id()} season={props.season} />
+                </HoverCard>
+              );
+            }}
           </Each>
         </View>
       </If>
@@ -77,19 +127,18 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
   const season = () => seasonRes() ?? null;
 
   const levels = () => (lineup() ? lineupLevels(lineup()!) : []);
+  const availableLevels = () => levels().filter((item) => item.units.length > 0);
   const defaultLevel = () => {
-    const list = levels();
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].units.length > 0) return list[i].level;
-    }
-    return "9";
+    const list = availableLevels();
+    return list.length > 0 ? list[list.length - 1].level : "9";
   };
   const level = linkedSignal(() => defaultLevel());
   const currentUnits = () => {
-    const list = levels();
-    const found = list.find((item) => item.level === level());
+    const list = availableLevels();
+    const found = list.find((item) => item.level === level()) ?? list[0];
     return found?.units ?? [];
   };
+  const openHex = (id: string) => openHexDetail(id, officialHexName(season(), id));
 
   const copyCode = async () => {
     const code = lineup()?.shareCode;
@@ -191,46 +240,67 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                 { label: "阵容码", value: item().shareCode || "—" },
                 {
                   label: "可用阶段",
-                  value: `${levels().filter((l) => l.units.length > 0).map((l) => l.level).join(" / ") || "—"} 级`,
+                  value: availableLevels().length > 0
+                    ? `${availableLevels().map((l) => l.level).join(" / ")} 级`
+                    : "—",
                 },
               ]}
             />
 
-            <View class="flex-row flex-wrap gap-4">
+            <View class="flex-row flex-wrap items-start gap-4">
               <Panel class="min-w-[420px] flex-1 gap-3 p-4">
                 <SectionHeader
                   title="阶段站位"
-                  hint="点击等级切换 · 前排在上"
+                  hint={availableLevels().length > 0 ? "点击等级切换 · 前排在上" : "暂无分阶段站位"}
                   action={
-                    <ToggleGroup
-                      variant="outline"
-                      size="xs"
-                      value={[level()]}
-                      onChange={({ value }) => value[0] && level.set(value[0])}
-                      accessibilityLabel="阶段选择"
-                    >
-                      <Each of={LEVELS} key={(value) => value}>
-                        {(value) => <ToggleGroupItem value={value()}>{`${value()} 级`}</ToggleGroupItem>}
-                      </Each>
-                    </ToggleGroup>
+                    <If when={availableLevels().length > 0}>
+                      <ToggleGroup
+                        variant="outline"
+                        size="xs"
+                        value={[level()]}
+                        onChange={({ value }) => value[0] && level.set(value[0])}
+                        accessibilityLabel="阶段选择"
+                      >
+                        <Each of={availableLevels()} key={(item) => item.level}>
+                          {(item) => <ToggleGroupItem value={item().level}>{`${item().level} 级`}</ToggleGroupItem>}
+                        </Each>
+                      </ToggleGroup>
+                    </If>
                   }
                 />
                 <If
                   when={currentUnits().length > 0}
-                  else={<EmptyHint text={`暂无 ${level()} 级站位`} />}
+                  else={
+                    <Empty class="border border-dashed border-border py-2">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <Icon name="layout-dashboard" />
+                        </EmptyMedia>
+                        <EmptyTitle>暂无阶段站位</EmptyTitle>
+                        <EmptyDescription>这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐与阵容码。</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  }
                 >
                   <Board units={boardUnitsFromOfficial(currentUnits(), season())} />
                 </If>
-                <Text class="text-xs text-muted-foreground">
-                  当前 {level()} 级 · {currentUnits().length} 名英雄；装备图标挂在英雄头像下方。
-                </Text>
+                <If when={currentUnits().length > 0}>
+                  <Text class="text-xs text-muted-foreground">
+                    当前 {level()} 级 · {currentUnits().length} 名英雄；装备图标挂在英雄头像下方。
+                  </Text>
+                </If>
               </Panel>
 
               <View class="w-72 flex-none gap-4">
                 <Panel class="gap-3 p-4">
                   <SectionHeader title="海克斯推荐" />
-                  <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} />
-                  <HexGroup title="可替换" ids={lineupReplaceHexIds(item())} season={season()} />
+                  <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} onOpen={openHex} />
+                  <HexGroup
+                    title="可替换"
+                    ids={lineupReplaceHexIds(item())}
+                    season={season()}
+                    onOpen={openHex}
+                  />
                 </Panel>
                 <Panel class="gap-2 p-4">
                   <SectionHeader

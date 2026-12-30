@@ -137,6 +137,9 @@ export function StatsDetail(props: {
   row: StatDetailRow;
   season: OfficialSeason | null;
   onBack: () => void;
+  backLabel?: string;
+  /** 海克斯详情：官方资料按这个 id 取名称/图标/说明（统计行可能是同名不同等级的 id）。 */
+  hexInfoId?: string;
 }) {
   const kind = () => props.kind;
   const row = () => props.row;
@@ -146,7 +149,7 @@ export function StatsDetail(props: {
   const trait = () => row() as TraitStatsRow;
   const label = () => (kind() === "equip" ? "装备" : kind() === "hex" ? "海克斯" : "羁绊");
   const equipInfo = () => equipEntry(season(), equip().equipId, equip().name);
-  const hexInfo = () => hexEntry(season(), hex().hexId, hex().name);
+  const hexInfo = () => hexEntry(season(), props.hexInfoId ?? hex().hexId, hex().name);
   const traitRows = () => traitTierEntries(season(), trait().traitId, trait().name);
 
   const meta = () => {
@@ -184,7 +187,7 @@ export function StatsDetail(props: {
           variant="ghost"
           iconOnly
           icon="chevron-left"
-          accessibilityLabel={`返回${label()}列表`}
+          accessibilityLabel={props.backLabel ?? `返回${label()}列表`}
           onPress={props.onBack}
         />
         <View class="min-w-0 flex-1 flex-row items-center gap-3">
@@ -192,7 +195,7 @@ export function StatsDetail(props: {
             <GameIcon name={equip().name} src={equip().picture} size={56} />
           </If>
           <If when={kind() === "hex"}>
-            <GameIcon name={hex().name} src={hex().icon} size={56} />
+            <GameIcon name={hex().name} src={hexInfo()?.icon || hex().icon} size={56} />
           </If>
           <If when={kind() === "trait"}>
             <TraitIcon name={trait().name} picture={trait().picture} size={56} />
@@ -210,9 +213,9 @@ export function StatsDetail(props: {
         <Panel class="gap-3 p-5">
           <If
             when={description()}
-            else={<Text class="text-sm leading-relaxed text-muted-foreground">暂无说明</Text>}
+            else={<Text class="text-[15px] leading-6 text-muted-foreground">暂无说明</Text>}
           >
-            <Text class="text-sm leading-relaxed text-card-foreground">{description()}</Text>
+            <Text class="max-w-2xl text-[15px] leading-6 text-card-foreground">{description()}</Text>
           </If>
           <If when={kind() === "equip" && recipe().length > 0}>
             <View class="gap-2 border-t border-border pt-3">

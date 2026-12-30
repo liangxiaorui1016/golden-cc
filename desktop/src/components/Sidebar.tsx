@@ -1,7 +1,21 @@
 /** 分组侧边栏：导航分组、当前页高亮与底部登录入口。品牌位于顶部自绘标题栏。 */
-import { Text, View } from "nsh";
+import { Scroll, Text, View } from "nsh";
 import { Button, type IconName } from "nsh-ui";
-import { activeNav, goComps, goExplorer, goFavorites, goHome, goNews, goOfficial, goProfile, goStats } from "../store";
+import {
+  activeNav,
+  goAbout,
+  goAiMcp,
+  goAiSkills,
+  goComps,
+  goExplorer,
+  goFavorites,
+  goHome,
+  goNews,
+  goOfficial,
+  goProfile,
+  goStats,
+  sidebarCollapsed,
+} from "../store";
 import { binding, session } from "../profile";
 
 interface NavItem {
@@ -39,65 +53,79 @@ const GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "资讯与收藏",
+    label: "AI",
     items: [
-      { key: "news", label: "公告", icon: "info", onPress: goNews },
+      { key: "ai-skills", label: "Skills", icon: "activity", onPress: goAiSkills },
+      { key: "ai-mcp", label: "MCP", icon: "settings", onPress: goAiMcp },
+    ],
+  },
+  {
+    label: "更多",
+    items: [
+      { key: "news", label: "公告", icon: "calendar", onPress: goNews },
       { key: "favorites", label: "我的收藏", icon: "check", onPress: goFavorites },
+      { key: "about", label: "关于", icon: "info", onPress: goAbout },
     ],
   },
 ];
 
 export function Sidebar() {
   return (
-    <View class="w-52 flex-none border-r border-sidebar-border bg-sidebar">
-      <View class="flex-1 gap-3 px-3 pt-3 pb-3">
-        <View class="gap-3">
-          <Each of={GROUPS} key={(group) => group.label}>
-            {(group) => (
-              <View class="gap-1">
-                <View class="flex-row items-center gap-2 px-2">
-                  <Text class="text-xs font-semibold tracking-wide text-muted-foreground">{group().label}</Text>
-                  <View class="h-px flex-1 bg-sidebar-border" />
+    <View
+      class={`flex-none overflow-hidden border-r border-sidebar-border bg-sidebar ${
+        sidebarCollapsed() ? "w-0 border-r-0" : "w-52"
+      }`}
+    >
+      <View class="h-full w-52 flex-col">
+        <Scroll class="min-h-0 flex-1" contentClass="px-3 pt-3 pb-3">
+          <View class="gap-3">
+            <Each of={GROUPS} key={(group) => group.label}>
+              {(group) => (
+                <View class="gap-1">
+                  <View class="flex-row items-center gap-2 px-2">
+                    <Text class="text-xs font-semibold tracking-wide text-muted-foreground">{group().label}</Text>
+                    <View class="h-px flex-1 bg-sidebar-border" />
+                  </View>
+                  <Each of={group().items} key={(item) => item.key}>
+                    {(item) => {
+                      const active = () => activeNav() === item().key;
+                      return (
+                        <Button
+                          variant="ghost"
+                          size="md"
+                          selected={active()}
+                          icon={item().icon}
+                          iconClass={active() ? "text-primary" : "text-muted-foreground"}
+                          onPress={item().onPress}
+                          class={`w-full justify-start gap-2 ${active() ? "bg-sidebar-accent" : ""}`}
+                        >
+                          <Text class={active() ? "font-semibold text-sidebar-accent-foreground" : "text-muted-foreground"}>
+                            {item().label}
+                          </Text>
+                        </Button>
+                      );
+                    }}
+                  </Each>
                 </View>
-                <Each of={group().items} key={(item) => item.key}>
-                  {(item) => {
-                    const active = () => activeNav() === item().key;
-                    return (
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        selected={active()}
-                        icon={item().icon}
-                        iconClass={active() ? "text-primary" : "text-muted-foreground"}
-                        onPress={item().onPress}
-                        class={`w-full justify-start gap-2 ${active() ? "bg-sidebar-accent" : ""}`}
-                      >
-                        <Text class={active() ? "font-semibold text-sidebar-accent-foreground" : "text-muted-foreground"}>
-                          {item().label}
-                        </Text>
-                      </Button>
-                    );
-                  }}
-                </Each>
-              </View>
-            )}
-          </Each>
+              )}
+            </Each>
+          </View>
+        </Scroll>
+        <View class="border-t border-sidebar-border p-2">
+          <Button
+            variant={session() ? "ghost" : "outline"}
+            size="md"
+            icon="user"
+            selected={activeNav() === "profile"}
+            accessibilityLabel={session() ? "我的数据" : "登录"}
+            onPress={goProfile}
+            class="w-full justify-start gap-2"
+          >
+            <Text class="truncate text-muted-foreground">
+              {session() ? binding()?.gameNickName || "我的数据" : "登录"}
+            </Text>
+          </Button>
         </View>
-      </View>
-      <View class="border-t border-sidebar-border p-2">
-        <Button
-          variant={session() ? "ghost" : "outline"}
-          size="md"
-          icon="user"
-          selected={activeNav() === "profile"}
-          accessibilityLabel={session() ? "我的数据" : "登录"}
-          onPress={goProfile}
-          class="w-full justify-start gap-2"
-        >
-          <Text class="truncate text-muted-foreground">
-            {session() ? binding()?.gameNickName || "我的数据" : "登录"}
-          </Text>
-        </Button>
       </View>
     </View>
   );
