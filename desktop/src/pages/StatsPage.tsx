@@ -1,5 +1,5 @@
-/** 英雄/装备/海克斯/羁绊资料库：真实图片 + 虚拟化数据表、搜索、排序与独立状态。 */
-import { computed, List, resource, signal, Text, View } from "nsh";
+/** 英雄/装备/海克斯/羁绊资料库：真实图片 + 虚拟化数据表、搜索、排序与独立状态；装备/海克斯/羁绊支持悬浮预览与详情。 */
+import { computed, linkedSignal, List, resource, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -12,17 +12,21 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  HoverCard,
   Icon,
   Input,
   Select,
   type SelectItem,
 } from "nsh-ui";
 import { fetchStats } from "../data/dataj";
+import { loadOfficialSeason } from "../data/official";
+import type { StatDetailKind, StatDetailRow } from "../data/statInfo";
 import { errorText } from "../ui/errorText";
 import type {
   EquipStatsRow,
   HeroStatsRow,
   HexStatsRow,
+  OfficialSeason,
   StatsKind,
   StatsRowMap,
   TraitStatsRow,
@@ -33,6 +37,8 @@ import { LoadingRows } from "../ui/LoadingCards";
 import { GameIcon } from "../components/GameIcon";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { ItemIcon } from "../components/ItemIcon";
+import { StatsDetail } from "../components/StatsDetail";
+import { StatsPreview } from "../components/StatsPreview";
 import { TraitIcon } from "../components/TraitIcon";
 
 type AnyRow = StatsRowMap[StatsKind];
@@ -175,10 +181,10 @@ function StatsHeader(props: { kind: StatsKind }) {
   );
 }
 
-function StatsRow(props: { row: AnyRow; kind: StatsKind }) {
+function StatsRowContent(props: { row: AnyRow; kind: StatsKind }) {
   const row = () => props.row;
   return (
-    <View class="h-14 flex-row items-center gap-2 border-b border-border px-2">
+    <View class="w-full flex-row items-center gap-2">
       <StatsIdentity row={row()} kind={props.kind} />
       <Recommended row={row()} kind={props.kind} />
       <Text class="w-12 flex-none text-right text-sm font-semibold tabular-nums text-foreground">
@@ -200,12 +206,62 @@ function StatsRow(props: { row: AnyRow; kind: StatsKind }) {
   );
 }
 
+function StatsRow(props: {
+  row: AnyRow;
+  kind: StatsKind;
+  season: OfficialSeason | null;
+  onOpen?: () => void;
+}) {
+  const row = () => props.row;
+  return (
+    <If
+      when={props.kind === "hero"}
+      else={
+        <HoverCard
+          class="w-80"
+          openDelay={250}
+          closeDelay={150}
+          trigger={
+            <Button
+              variant="ghost"
+              size="sm"
+              accessibilityLabel={`查看${rowName(row())}`}
+              onPress={() => props.onOpen?.()}
+              class="h-14 w-full flex-row items-center justify-start gap-2 rounded-none border-b border-border px-2 text-left transition-colors duration-150 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+            >
+              <StatsRowContent row={row()} kind={props.kind} />
+            </Button>
+          }
+        >
+          <StatsPreview
+            kind={props.kind as StatDetailKind}
+            row={row() as StatDetailRow}
+            season={props.season}
+          />
+        </HoverCard>
+      }
+    >
+      <View class="h-14 flex-row items-center gap-2 border-b border-border px-2">
+        <StatsRowContent row={row()} kind={props.kind} />
+      </View>
+    </If>
+  );
+}
+
 export function StatsPage(props: { kind: StatsKind }) {
   const kind = () => props.kind;
   const meta = () => META[kind()];
   const data = resource(() => kind(), async (current, { signal }) => fetchStats(current, signal));
+  const seasonRes = resource(() => kind(), async (current, { signal }) =>
+    current === "hero" ? null : loadOfficialSeason(signal),
+  );
+  const season = () => seasonRes() ?? null;
   const query = signal("");
   const sortKey = signal("avgPlacement");
+  const selectedId = linkedSignal<string | null>(() => {
+    kind();
+    return null;
+  });
 
   const rows = computed(() => {
     const current = kind();
@@ -221,6 +277,12 @@ export function StatsPage(props: { kind: StatsKind }) {
       return key === "avgPlacement" ? lv - rv : rv - lv;
     });
     return list;
+  });
+
+  const selectedRow = computed(() => {
+    const id = selectedId();
+    if (!id) return null;
+    return (data() ?? []).find((row) => rowId(row, kind()) === id) ?? null;
   });
 
   const loading = () => {
@@ -243,72 +305,92 @@ export function StatsPage(props: { kind: StatsKind }) {
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
-      <PageHeader title={meta().title} eyebrow={meta().eyebrow} subtitle={subtitle()} />
-
-      <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
-        <View class="min-w-48 flex-1">
-          <Input
-            size="sm"
-            placeholder={meta().placeholder}
-            accessibilityLabel={`搜索${meta().noun}`}
-            value={query()}
-            onChange={({ value }) => query.set(value)}
+      <If when={selectedRow()}>
+        {(row) => (
+          <StatsDetail
+            kind={kind() as StatDetailKind}
+            row={row() as StatDetailRow}
+            season={season()}
+            onBack={() => selectedId.set(null)}
           />
-        </View>
-        <Select
-          class="w-48"
-          size="sm"
-          items={SORT_OPTIONS}
-          value={sortKey()}
-          onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
-          accessibilityLabel="排序方式"
-        />
-      </View>
-
-      <If when={data.error()}>
-        {(error) => (
-          <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
-            <AlertTitle>{meta().noun}数据加载失败</AlertTitle>
-            <AlertDescription>{errorText(error())}</AlertDescription>
-            <AlertAction>
-              <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
-            </AlertAction>
-          </Alert>
         )}
       </If>
 
-      <If when={loading()}>
-        <LoadingRows />
-      </If>
+      <If when={!selectedRow()}>
+        <PageHeader title={meta().title} eyebrow={meta().eyebrow} subtitle={subtitle()} />
 
-      <If when={!loading() && !data.error() && !!data()}>
-        <If
-          when={rows().length > 0}
-          else={
-            <Empty class="border border-dashed border-border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Icon name="search" />
-                </EmptyMedia>
-                <EmptyTitle>{emptyText()}</EmptyTitle>
-                <EmptyDescription>换一个关键词，或清除搜索条件。</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button variant="outline" size="sm" onPress={clear}>清除搜索</Button>
-              </EmptyContent>
-            </Empty>
-          }
-        >
-          <StatsHeader kind={kind()} />
-          <List
-            each={rows()}
-            keyExtractor={(row) => rowId(row, kind())}
-            estimatedItemSize={58}
-            contentClass="px-6 pb-6"
-            class="flex-1"
+        <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
+          <View class="min-w-48 flex-1">
+            <Input
+              size="sm"
+              placeholder={meta().placeholder}
+              accessibilityLabel={`搜索${meta().noun}`}
+              value={query()}
+              onChange={({ value }) => query.set(value)}
+            />
+          </View>
+          <Select
+            class="w-48"
+            size="sm"
+            items={SORT_OPTIONS}
+            value={sortKey()}
+            onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
+            accessibilityLabel="排序方式"
+          />
+        </View>
+
+        <If when={data.error()}>
+          {(error) => (
+            <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
+              <AlertTitle>{meta().noun}数据加载失败</AlertTitle>
+              <AlertDescription>{errorText(error())}</AlertDescription>
+              <AlertAction>
+                <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
+              </AlertAction>
+            </Alert>
+          )}
+        </If>
+
+        <If when={loading()}>
+          <LoadingRows />
+        </If>
+
+        <If when={!loading() && !data.error() && !!data()}>
+          <If
+            when={rows().length > 0}
+            else={
+              <Empty class="border border-dashed border-border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Icon name="search" />
+                  </EmptyMedia>
+                  <EmptyTitle>{emptyText()}</EmptyTitle>
+                  <EmptyDescription>换一个关键词，或清除搜索条件。</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button variant="outline" size="sm" onPress={clear}>清除搜索</Button>
+                </EmptyContent>
+              </Empty>
+            }
           >
-            {(row) => <StatsRow row={row()} kind={kind()} />}
-          </List>
+            <StatsHeader kind={kind()} />
+            <List
+              each={rows()}
+              keyExtractor={(row) => rowId(row, kind())}
+              estimatedItemSize={58}
+              contentClass="px-6 pb-6"
+              class="flex-1"
+            >
+              {(row) => (
+                <StatsRow
+                  row={row()}
+                  kind={kind()}
+                  season={season()}
+                  onOpen={() => selectedId.set(rowId(row(), kind()))}
+                />
+              )}
+            </List>
+          </If>
         </If>
       </If>
     </View>

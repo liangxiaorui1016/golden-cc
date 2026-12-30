@@ -15,6 +15,7 @@ export type Route =
   | { name: "news" }
   | { name: "news-detail"; docId: string; title: string }
   | { name: "favorites" }
+  | { name: "profile" }
   | { name: "stats"; kind: StatsRouteKind };
 
 const route = signal<Route>({ name: "comps" });
@@ -67,6 +68,10 @@ export function goFavorites() {
   route.set({ name: "favorites" });
 }
 
+export function goProfile() {
+  route.set({ name: "profile" });
+}
+
 export function goStats(kind: StatsRouteKind) {
   route.set({ name: "stats", kind });
 }
@@ -80,6 +85,7 @@ export function activeNav() {
   if (r.name === "official" || r.name === "official-detail") return "official";
   if (r.name === "news" || r.name === "news-detail") return "news";
   if (r.name === "favorites") return "favorites";
+  if (r.name === "profile") return "profile";
   return `stats:${r.kind}`;
 }
 

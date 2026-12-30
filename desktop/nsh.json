@@ -20,7 +20,12 @@
         "www.dataj.cc",
         "jcc.qq.com",
         "game.gtimg.cn",
-        "apps.game.qq.com"
+        "apps.game.qq.com",
+        "*.gtimg.cn",
+        "q.qlogo.cn",
+        "mlol.qt.qq.com",
+        "open.weixin.qq.com",
+        "long.open.weixin.qq.com"
       ]
     },
     "clipboard": true,

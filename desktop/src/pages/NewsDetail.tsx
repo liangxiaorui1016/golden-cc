@@ -39,7 +39,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
           </Text>
           <Text class="text-sm text-muted-foreground">
             {data()
-              ? `${data()?.author || "—"} · ${timeShort(data()?.publishTime || data()?.created)}`
+              ? timeShort(data()?.publishTime || data()?.created)
               : "读取公告正文…"}
           </Text>
         </View>

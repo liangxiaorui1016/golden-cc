@@ -1,4 +1,4 @@
-/** 官方阵容详情：阶段站位（4~9 级）、海克斯推荐、阵容码与分区运营攻略。 */
+/** 推荐阵容详情：阶段站位（4~9 级）、海克斯推荐、阵容码与分区运营攻略。 */
 import { Clipboard, linkedSignal, resource, Scroll, Text, View } from "nsh";
 import {
   Alert,
@@ -42,7 +42,7 @@ function StrategyCard(props: { title: string; text?: string }) {
     <Panel class="min-w-[320px] flex-1 gap-2 p-4">
       <Text role="header" class="text-sm font-semibold text-foreground">{props.title}</Text>
       <Text class="text-sm leading-relaxed text-muted-foreground">
-        {props.text || "作者暂未填写这一节。"}
+        {props.text || "暂未填写这一节。"}
       </Text>
     </Panel>
   );
@@ -123,7 +123,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           </Text>
           <Text class="text-sm text-muted-foreground">
             {lineup()
-              ? `作者 ${lineup()?.author || "—"} · ${timeShort(lineup()?.rel_time)} · 赞 ${formatInt(Number(lineup()?.like ?? 0))}`
+              ? `${timeShort(lineup()?.rel_time)} · 赞 ${formatInt(Number(lineup()?.like ?? 0))}`
               : "正在读取阵容详情…"}
           </Text>
         </View>
@@ -185,7 +185,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
             <View class="flex-row flex-wrap gap-2">
-              <MetricTile label="作者" value={item().author || "—"} />
               <MetricTile label="发布时间" value={timeShort(item().rel_time)} />
               <MetricTile label="点赞" value={formatInt(Number(item().like ?? 0))} />
               <MetricTile label="阵容码" value={item().shareCode || "—"} />
@@ -213,7 +212,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                 />
                 <If
                   when={currentUnits().length > 0}
-                  else={<EmptyHint text={`作者没有填写 ${level()} 级的站位`} />}
+                  else={<EmptyHint text={`暂无 ${level()} 级站位`} />}
                 >
                   <Board units={boardUnitsFromOfficial(currentUnits(), season())} />
                 </If>
@@ -224,7 +223,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
 
               <View class="w-72 flex-none gap-4">
                 <Panel class="gap-3 p-4">
-                  <SectionHeader title="海克斯推荐" hint="作者标注" />
+                  <SectionHeader title="海克斯推荐" />
                   <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} />
                   <HexGroup title="可替换" ids={lineupReplaceHexIds(item())} season={season()} />
                 </Panel>
@@ -253,7 +252,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
             </View>
 
             <View class="gap-2">
-              <SectionHeader title="运营攻略" hint="作者原文 · 分节展示" />
+              <SectionHeader title="运营攻略" />
               <View class="flex-row flex-wrap gap-4">
                 <StrategyCard title="前期过渡" text={item().detail.early_info} />
                 <StrategyCard title="运营节奏" text={item().detail.d_time} />

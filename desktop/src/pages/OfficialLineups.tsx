@@ -1,4 +1,4 @@
-/** 推荐阵容：卡片为主，一次取到明细并直接展示英雄头像、作者、时间、赞与 shareCode。 */
+/** 推荐阵容：卡片为主，一次取到明细并直接展示英雄头像、时间、赞与 shareCode。 */
 import { computed, resource, Scroll, Text, View } from "nsh";
 import {
   Alert,
@@ -40,7 +40,6 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
         <View class="min-w-0 flex-1 gap-1">
           <Text class="text-base font-semibold text-foreground">{props.lineup.name}</Text>
           <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-            <Text class="text-xs text-muted-foreground">作者 {props.lineup.author || "—"}</Text>
             <Text class="text-xs text-muted-foreground">{timeShort(props.lineup.rel_time)}</Text>
             <Text class="text-xs text-muted-foreground">赞 {formatInt(Number(props.lineup.like ?? 0))}</Text>
           </View>
@@ -89,7 +88,6 @@ export function OfficialLineups() {
     if (!q) return all;
     return all.filter((lineup) => {
       if (lineup.name.toLowerCase().includes(q)) return true;
-      if ((lineup.author ?? "").toLowerCase().includes(q)) return true;
       return lineup.shareCode.toLowerCase().includes(q);
     });
   });
@@ -117,7 +115,7 @@ export function OfficialLineups() {
         <View class="min-w-48 flex-1">
           <Input
             size="sm"
-            placeholder="搜索阵容名、作者或阵容码…"
+            placeholder="搜索阵容名或阵容码…"
             accessibilityLabel="搜索推荐阵容"
             value={officialQuery()}
             onChange={({ value }) => officialQuery.set(value)}

@@ -1,4 +1,4 @@
-/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库、推荐阵容、总览、检索与公告。 */
+/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库（含悬浮与详情）、推荐阵容、总览、检索与公告；另用桩数据截个人数据页。 */
 import { open, test } from "nsh/test";
 import { openOptions } from "./test-fixtures";
 
@@ -27,8 +27,49 @@ async function capture(colorScheme: "light" | "dark") {
   await app.press("role:button[羁绊]");
   await app.waitFor("资料库 · 羁绊", { timeout: 30000 });
   await app.waitFor("共 97 条", { timeout: 30000 });
+  await app.waitFor("主唱", { timeout: 30000 });
   await app.wait(2000);
   await app.screenshot(`shots/stats-trait-${colorScheme}.png`);
+  await app.type("label:搜索羁绊", "主唱");
+  await app.waitFor("主唱", { timeout: 30000 });
+
+  await app.press("role:button[查看主唱] >> nth=0");
+  await app.waitFor("激活档位", { timeout: 30000 });
+  await app.waitFor("所属英雄", { timeout: 30000 });
+  await app.wait(2000);
+  await app.screenshot(`shots/stats-trait-detail-${colorScheme}.png`);
+  await app.press("label:返回羁绊列表");
+  await app.waitFor("资料库 · 羁绊", { timeout: 30000 });
+  await app.clear("label:搜索羁绊");
+
+  await app.press("role:button[装备]");
+  await app.waitFor("资料库 · 成装", { timeout: 30000 });
+  await app.type("label:搜索装备", "石像鬼石板甲");
+  await app.waitFor("石像鬼石板甲", { timeout: 30000 });
+  await app.hover("role:button[查看石像鬼石板甲] >> nth=0");
+  await app.wait(1200);
+  await app.screenshot(`shots/stats-equip-hover-${colorScheme}.png`);
+  await app.press("role:button[查看石像鬼石板甲] >> nth=0");
+  await app.waitFor("合成路径", { timeout: 30000 });
+  await app.waitFor("推荐英雄", { timeout: 30000 });
+  await app.wait(2500);
+  await app.screenshot(`shots/stats-equip-detail-${colorScheme}.png`);
+  await app.press("label:返回装备列表");
+  await app.waitFor("资料库 · 成装", { timeout: 30000 });
+  await app.clear("label:搜索装备");
+
+  await app.press("role:button[海克斯]");
+  await app.waitFor("资料库 · 强化符文", { timeout: 30000 });
+  await app.type("label:搜索海克斯", "四喜临门");
+  await app.waitFor("四喜临门", { timeout: 30000 });
+  await app.press("role:button[查看四喜临门] >> nth=0");
+  await app.waitFor("适用阶段", { timeout: 30000 });
+  await app.waitFor("强化等级 2", { timeout: 30000 });
+  await app.wait(2000);
+  await app.screenshot(`shots/stats-hex-detail-${colorScheme}.png`);
+  await app.press("label:返回海克斯列表");
+  await app.waitFor("资料库 · 强化符文", { timeout: 30000 });
+  await app.clear("label:搜索海克斯");
 
   await app.press("role:button[推荐阵容]");
   await app.waitFor("【爵士拼多多-金克丝】3爵士乐3离子火花2大触打击乐", { timeout: 30000 });
@@ -70,3 +111,19 @@ test("live screenshots: light", async () => {
 test("live screenshots: dark", async () => {
   await capture("dark");
 }, 180000);
+
+test("profile screenshots (stub data): light and dark", async () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const app = await open("./App.tsx", { ...openOptions, colorScheme });
+    await app.waitFor("琴女17");
+    await app.press("label:登录");
+    await app.waitFor("微信扫码登录");
+    await app.wait(500);
+    await app.screenshot(`shots/profile-login-${colorScheme}.png`);
+    await app.press("role:button[微信扫码登录]");
+    await app.waitFor("测试玩家", { timeout: 15000 });
+    await app.waitFor("名次分布", { timeout: 15000 });
+    await app.wait(2000);
+    await app.screenshot(`shots/profile-${colorScheme}.png`);
+  }
+}, 120000);

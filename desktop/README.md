@@ -1,8 +1,8 @@
 # 金铲铲助手 v3
 
-NSH 原生桌面应用（TSX + `nsh-ui`），面向金铲铲之战国服：阵容/统计/检索 + 推荐阵容/公告，以真实英雄头像、装备/羁绊/海克斯图标、4×7 棋盘、指标卡和图表作为界面主体。
+NSH 原生桌面应用（TSX + `nsh-ui`），面向金铲铲之战国服：阵容/统计/检索 + 推荐阵容/公告 + 个人数据，以真实英雄头像、装备/羁绊/海克斯图标、4×7 棋盘、指标卡和图表作为界面主体。
 
-界面不展示数据源、来源或上游版本等标注；错误提示也不暴露上游地址与原始报错。开发用来源信息只保留在本文档与代码内部。
+界面不展示数据源、来源、标注名字或上游版本等字样；错误提示也不暴露上游地址与原始报错。开发用来源信息只保留在本文档与代码内部。左侧底部有「登录」入口：微信扫码后可查看个人区服、段位、场次与近况图表。
 
 - 应用 id：`com.liangxiaorui.jccdesktop`
 - 版本：`0.3.0`
@@ -57,12 +57,12 @@ nsh run
 - 结果：命中阵容数、相关对局、平均排名、前四率、登顶率 5 个指标 + 阵容卡片（可进详情）。
 
 ### 5. 推荐阵容 / 推荐阵容详情
-- 一次取回 lineup JSON，卡片直接展示英雄头像 + 装备角标、名称、作者、时间、赞、shareCode；当前实测 49 套。
-- 详情展示 4~9 级阶段站位（ToggleGroup 切换 4×7 棋盘）、海克斯推荐 / 可替换、阵容码（页头与阵容码面板均可复制）、作者信息，以及四块运营攻略（前期过渡 / 运营节奏 / 站位与对位 / 海克斯与装备）。
+- 一次取回 lineup JSON，卡片直接展示英雄头像 + 装备角标、名称、时间、赞、shareCode；当前实测 49 套。
+- 详情展示 4~9 级阶段站位（ToggleGroup 切换 4×7 棋盘）、海克斯推荐 / 可替换、阵容码（页头与阵容码面板均可复制），以及四块运营攻略（前期过渡 / 运营节奏 / 站位与对位 / 海克斯与装备）。
 - 详情右上角「复制阵容码 / 收藏 / 已收藏」；不编造英雄星级；上游没有的字段不显示。
 
 ### 6. 公告 / 公告详情（新增）
-- 列表：`apps.game.qq.com/cmc/cross`（serviceId=283、source=JK_gw、tagids=116054），搜索标题/作者、刷新、错误重试、空态。
+- 列表：`apps.game.qq.com/cmc/cross`（serviceId=283、source=JK_gw、tagids=116054），搜索标题、刷新、错误重试、空态。
 - 详情：`complexDetail`（md5 签名 `md5("JK_gw"+"JK_gw"+"283"+unix_ts)`），HTML 转纯文本按段落阅读，带返回/重试/加载态。
 - 公告内图片不渲染，只展示文本（不额外放开图片域名）。
 
@@ -74,8 +74,19 @@ nsh run
 英雄 / 装备 / 海克斯 / 羁绊四个页面，共用 `StatsPage`，本次实测约 110 / 139 / 299 / 97 条：
 - 真实图片：英雄头像、装备图标、海克斯图标、羁绊图（白色线稿放在深色方块上，浅色/深色都清晰）。
 - 英雄行显示推荐装备图标，装备行显示推荐英雄头像。
+- 装备 / 海克斯 / 羁绊的图片与整行支持鼠标悬浮预览（HoverCard：大图 + 一句说明 + 均排/前四/出场三个数字），点击进入详情页。
+- 装备详情：大图、基础属性与效果说明、合成路径（两件组件图 + 成品图）、推荐英雄头像网格（样本量条）、核心指标卡 + 前四/登顶/出场率条图。
+- 海克斯详情：大图、效果说明、强化等级、适用阶段柱图（各阶段前四率与样本）与核心指标条图。
+- 羁绊详情：大图、效果说明、激活档位（门槛数字 + 每档效果）、所属英雄头像网格（官方英雄 class/species 对应）与核心指标条图。
 - 搜索 + 排序（均排 / 前四 / 登顶 / 出场 / 样本）；加载骨架、错误重试、空态清除搜索。
 - 列表使用 NSH `List` 虚拟化，行高固定，适合长列表；统计结果在会话内缓存 5 分钟（总览/资料库/检索器共用）。
+
+### 9. 我的数据（新增）
+- 左侧底部「登录」按钮进入；未登录时显示微信扫码登录（二维码 + 扫码状态 + 刷新/取消），不需要内置浏览器。
+- 登录成功后自动读取当前账号的角色；没有角色时可输入账号 ID 或完整游戏昵称搜索并选择角色；会话与角色绑定只存本机。
+- 个人页（图表 + 图片为主）：头像/区服/等级/段位与成就图标；总场次 / 吃鸡 / 前四 / 前四率 / 吃鸡率指标卡；名次分布条形图、最近 24 局名次柱状图、常用英雄头像网格与出场条、胜率条、最近 10 局名次与英雄头像列表。
+- 数据范围：区服、昵称、段位、等级、成就；当前赛季总场次、吃鸡、前四（吃鸡率/前四率由计数计算）；最近约 35 局（名次、模式、赛季、开局时间、胜点变化、英雄与星级）。不显示单局详情、好友、隐藏分。
+- 登录使用非官方客户端协议；登录可能使手机同账号下线，搜索接口有限流；退出登录会清除本机会话与角色绑定。界面只显示简短错误提示，不暴露接口或地址。
 
 ## 数据源
 
@@ -86,6 +97,7 @@ nsh run
 | 腾讯官方 | 当前赛季英雄/装备/羁绊/海克斯图标与名称 | `basicConfig.js` → `versiondataconfig.js` → `chess.js` / `equip.js` / `trait.js` / `hex.js` |
 | 腾讯官方 | 官方阵容库（49 套） | `lineup_urls` 的 `Mode19_S20` 模板替换 `${channel}` |
 | 腾讯官方 | 官方公告列表与正文 | `apps.game.qq.com/cmc/cross` 与 `complexDetail`（md5 签名） |
+| 个人数据 | 微信扫码登录、个人角色、段位、赛季统计与最近对局 | `mlol.qt.qq.com` 非公开接口；扫码 SDK `open.weixin.qq.com` / `long.open.weixin.qq.com` |
 
 实现要点：
 - 所有请求在 TSX 内完成：UI → `src/data/*` → `fetch` → 解析/映射 → 视图；没有独立服务器。
@@ -96,6 +108,8 @@ nsh run
 - `initialRows` 使用字符串 + 括号扫描 raw decode，不用整段 `JSON.parse`。
 - 官方数据中英雄 id 以 `1` 开头（如 dataj `7553` ↔ 官方 `17553`）；官方 lineup `hero_id` 已经是官方 id。
 - 公告正文签名使用 `crypto.createHash("md5")`；HTML 去标签/实体解码为段落文本。
+- 登录：`get_sdk_ticket` → 微信扫码签名 → 长轮询 → `login_by_wechat` → `get_web_ticket` 校验；会话按有效期 80% 提前刷新；个人接口使用会话 Cookie，过期（1001）清会话并要求重新扫码。
+- 个人数据调研报告与证据：[../research/login-personal/REPORT.md](../research/login-personal/REPORT.md)（包含扫码链路实测、接口字段与未验证项）。
 
 ## Capabilities 与存储
 
@@ -104,7 +118,7 @@ nsh run
 ```json
 "capabilities": {
   "network": {
-    "hosts": ["www.dataj.cc", "jcc.qq.com", "game.gtimg.cn", "apps.game.qq.com"]
+      "hosts": ["www.dataj.cc", "jcc.qq.com", "game.gtimg.cn", "apps.game.qq.com", "*.gtimg.cn", "q.qlogo.cn", "mlol.qt.qq.com", "open.weixin.qq.com", "long.open.weixin.qq.com"]
   },
   "clipboard": true,
   "windows": true,
@@ -112,32 +126,35 @@ nsh run
 }
 ```
 
-- `network`：覆盖 API、SSR 页面、官方配置/资料/阵容/公告 JSON 和所有 gtimg 图片。
+- `network`：覆盖 API、SSR 页面、官方配置/资料/阵容/公告 JSON、gtimg/qlogo 图片、登录与个人接口。
 - `clipboard`：阵容码复制；`windows`：`Window` 与 `desktop` 窗口属性；`application`：标准菜单/托盘等应用能力。
-- 收藏持久化使用 NSH 核心模块 `Storage`（`nsh.json` 无需额外权限声明）。
+- 收藏与登录会话持久化使用 NSH 核心模块 `Storage`（`nsh.json` 无需额外权限声明）。
 
 ## 项目结构
 
 ```
 desktop/
-  App.tsx                     # 窗口（隐藏系统标题栏）、自绘标题栏、路由、全局中文翻译、Toaster、收藏加载
-  App.test.tsx                # 行为测试（桩数据）9 条
-  screenshots.test.tsx        # live 网络截图（浅色/深色）
+  App.tsx                     # 窗口（隐藏系统标题栏）、自绘标题栏、路由、全局中文翻译、Toaster、收藏与登录状态加载
+  App.test.tsx                # 行为测试（桩数据）12 条（含登录与角色绑定）
+  screenshots.test.tsx        # live 网络截图（浅色/深色）+ 桩数据个人页截图
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
   theme-nsh.json              # NSH 官方预设 + 游戏语义 token
   nsh.json                    # 应用清单/capabilities/窗口首帧默认
   src/
     store.ts                  # 路由与跨页筛选状态
     favorites.ts              # 收藏（Storage 持久化）
+    profile.ts                # 登录、角色绑定、个人数据状态
     format.ts
     data/
       http.ts
       dataj.ts                # API、SSR initialRows、统计缓存、检索器
       official.ts             # 官方赛季资料、官方阵容、官方公告
+      statInfo.ts             # 装备/海克斯/羁绊说明、合成、档位与所属英雄
+      zm.ts                   # 微信扫码登录、会话刷新、个人对局接口
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
-    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/... 领域组件
-    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../NewsList/NewsDetail/Favorites/StatsPage
+    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/StatsPreview/StatsDetail/RateBars/... 领域组件
+    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单
 ```
@@ -152,26 +169,29 @@ $ nsh check
 ✓ No type errors in .
 
 $ nsh build
-✓ Built App.tsx into .nsh\out (203.5 KB js, 890.7 KB bytecode, 54ms)
+✓ Built App.tsx into .nsh\out (276.5 KB js, 1.1 MB bytecode, 102ms)
 
 $ nsh test App.test.tsx screenshots.test.tsx --target windows --headless
-✓ 11 tests: 11 passed, 0 failed (1m 49s)（9 条行为测试 + 2 条 live 截图）
+✓ 15 tests: 15 passed, 0 failed (2m 50s)（12 条行为测试 + 3 条截图：2 条 live 浅/深 + 1 条桩数据个人页浅/深）
 ```
 
-以上为界面清理与复制按钮修订后的最终复跑结果（2026-12-30）。
+以上为本轮三项需求与界面清理完成后的最终复跑结果（2026-12-30）。
 
 Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑）。
 
 ### 新增功能验收
 
-- 行为测试（桩数据）新增：总览（赛季概览/强势阵容/资料榜单/公告）、数据检索（Combobox 多选 → Escape → 开始检索 → 指标与卡片 → 清空条件）、公告（列表 → 正文 → 返回）、收藏（详情收藏 → 我的收藏 → 取消收藏）。
-- live 截图：新增 `shots/home-{light,dark}.png`、`shots/explorer-{light,dark}.png`、`shots/news-{light,dark}.png`；既有阵容/资料库/推荐阵容截图重拍以确认自绘标题栏。
-- 界面清理：侧边栏数据源/版本页脚移除，导航改为「推荐阵容 / 公告」，页头与卡片去掉来源、上游版本等标注；错误提示统一为简短的网络提示，不暴露上游地址。阵容详情页头与阵容码面板各有一个复制按钮（测试分别按 `复制阵容码` 与 `label:复制文本区阵容码` 验证）；阵容排行与总览测试新增“界面无 dataj / 腾讯 / 数据源 / 官方字样”断言。
+- 行为测试（桩数据）12 条：除既有阵容/资料库/总览/检索/公告/收藏外，新增资料库悬浮简介与详情（装备合成/推荐英雄、海克斯阶段、羁绊档位/所属英雄）、登录（扫码桩 → 指标/图表 → 退出）与未自动识别角色的搜索绑定；阵容排行与总览仍有“界面无 dataj / 腾讯 / 数据源 / 官方字样”断言。
+- live 截图：新增 `shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`；既有阵容/资料库/推荐阵容截图重拍以确认自绘标题栏与左侧登录入口。
+- 个人数据截图（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`。
+- 界面清理：侧边栏底部页脚移除，导航改为「推荐阵容 / 公告」，页头与卡片去掉来源、上游版本等标注；错误提示统一为简短的网络提示，不暴露上游地址。阵容详情页头与阵容码面板各有一个复制按钮（测试分别按 `复制阵容码` 与 `label:复制文本区阵容码` 验证）。
 - 自绘标题栏：窗口以 hidden title bar + app 控件运行；截图顶部为应用自己的 40px 标题栏（侧边栏同色品牌区 + 右侧窗口按钮），无双层标题栏。
 
 ### 截图
 
 - 浅色/深色：`shots/comp-list-{light,dark}.png`、`shots/comp-detail-{light,dark}.png`、`shots/stats-hero-{light,dark}.png`、`shots/stats-trait-{light,dark}.png`、`shots/official-list-{light,dark}.png`、`shots/official-detail-{light,dark}.png`、`shots/home-{light,dark}.png`、`shots/explorer-{light,dark}.png`、`shots/news-{light,dark}.png`
+- 资料库新交互（live）：`shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`
+- 个人数据（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`
 - 1024 宽：`shots/comp-list-1024.png`、`shots/comp-detail-1024.png`、`shots/stats-hero-1024.png`、`shots/official-list-1024.png`、`shots/official-detail-1024.png`
 - 截图均为 `nsh test --target windows --headless` 的 Win32 宿主离屏截图（1920×1230 为 150% 缩放下的 1280×820 窗口）。`shots/` 不入库，运行截图测试即可重新生成。
 
@@ -186,7 +206,11 @@ Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑
 - 公告正文只显示纯文本（HTML 图片不渲染）；列表一次取 30 条，无分页加载更多。
 - 检索器当前只支持 AND 组合、基础目标（不含星级/装备数/海克斯轮次等高级规则），与 CLI 基础检索口径一致。
 - 收藏只保存在本机（NSH Storage），无云同步；列表页暂未提供直接收藏按钮，需进详情页收藏。
-- 未实现：maomi 静态页、官方资料技能/装备文字详情、数据源状态页、Explorer 高级规则编排、阵容对比。
+- 个人登录：微信扫码获取二维码与轮询链路已由调研实测；本应用内**真实扫码登录、成功后的个人接口响应**尚未用真实账号验证（测试使用桩数据；成功响应形状来自开源参考实现）。登录会顶掉手机同账号、搜索有限流、可能受账号限制；不做自动对局。
+- 个人页默认显示最近约 35 局；单局详情、好友排行、隐藏分未实现；`stat_list` 是否只统计当前赛季、`win_rate` 口径未实测（当前用 top1/top4 与 total 计算吃鸡率/前四率）。
+- 个人页截图（`shots/profile-{light,dark}.png`）使用桩数据；头像/段位图/成就图与真实数据的图片域名未实测，加载失败只显示首字或空位，不影响图表。
+- 装备/海克斯/羁绊详情依赖已加载的官方赛季资料；该请求失败时仍显示数字与图表，但说明、合成、档位与所属英雄可能缺失。
+- 未实现：maomi 静态页、数据源状态页、Explorer 高级规则编排、阵容对比、个人单局详情/好友排行。
 
 ## 参考手册与文件（实际读过）
 

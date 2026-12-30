@@ -1,7 +1,8 @@
-/** 分组侧边栏：导航分组与当前页高亮。品牌位于顶部自绘标题栏。 */
+/** 分组侧边栏：导航分组、当前页高亮与底部登录入口。品牌位于顶部自绘标题栏。 */
 import { Text, View } from "nsh";
 import { Button, type IconName } from "nsh-ui";
-import { activeNav, goComps, goExplorer, goFavorites, goHome, goNews, goOfficial, goStats } from "../store";
+import { activeNav, goComps, goExplorer, goFavorites, goHome, goNews, goOfficial, goProfile, goStats } from "../store";
+import { binding, session } from "../profile";
 
 interface NavItem {
   key: string;
@@ -82,6 +83,21 @@ export function Sidebar() {
             )}
           </Each>
         </View>
+      </View>
+      <View class="border-t border-sidebar-border p-2">
+        <Button
+          variant={session() ? "ghost" : "outline"}
+          size="md"
+          icon="user"
+          selected={activeNav() === "profile"}
+          accessibilityLabel={session() ? "我的数据" : "登录"}
+          onPress={goProfile}
+          class="w-full justify-start gap-2"
+        >
+          <Text class="truncate text-muted-foreground">
+            {session() ? binding()?.gameNickName || "我的数据" : "登录"}
+          </Text>
+        </Button>
       </View>
     </View>
   );

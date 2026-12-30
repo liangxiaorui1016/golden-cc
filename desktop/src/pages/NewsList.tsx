@@ -29,9 +29,7 @@ export function NewsList() {
     const q = newsQuery().trim().toLowerCase();
     const all = data()?.items ?? [];
     if (!q) return all;
-    return all.filter(
-      (item) => item.title.toLowerCase().includes(q) || (item.author ?? "").toLowerCase().includes(q),
-    );
+    return all.filter((item) => item.title.toLowerCase().includes(q));
   });
 
   const loading = () => {
@@ -67,7 +65,7 @@ export function NewsList() {
         <View class="min-w-48 flex-1">
           <Input
             size="sm"
-            placeholder="搜索公告标题或作者…"
+            placeholder="搜索公告标题…"
             accessibilityLabel="搜索公告"
             value={newsQuery()}
             onChange={({ value }) => newsQuery.set(value)}
@@ -128,7 +126,6 @@ export function NewsList() {
                     </Text>
                   </View>
                   <Text class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item().title}</Text>
-                  <Text class="flex-none text-xs text-muted-foreground">{item().author || ""}</Text>
                   <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
                 </Button>
               )}

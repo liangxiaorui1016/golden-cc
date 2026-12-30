@@ -262,7 +262,10 @@ export const hexRows = [
     top4Rate: 41.9,
     topRate: 10.45,
     rounds: ["3-2", "4-2"],
-    roundStats: [],
+    roundStats: [
+      { round: 1, roundLabel: "3-2", sampleCount: 4020, playRate: 0.24, avgPlacement: 4.8, top4Rate: 44.1, topRate: 11.2 },
+      { round: 2, roundLabel: "4-2", sampleCount: 5700, playRate: 0.33, avgPlacement: 4.89, top4Rate: 41.9, topRate: 10.45 },
+    ],
   },
   {
     hexId: 20629,
@@ -409,7 +412,14 @@ const seasonPayload = {
     17553: { id: "17553", name: "娑娜", picture: heroPic("s19_head_sona"), price: "5" },
     12563: { id: "12563", name: "蕾欧娜", picture: heroPic("s19_head_leona"), price: "2" },
     15563: { id: "15563", name: "盖伦", picture: heroPic("s19_head_garen"), price: "4" },
-    11550: { id: "11550", name: "伊莉丝", picture: heroPic("s19_head_elise"), price: "1" },
+    11550: {
+      id: "11550",
+      name: "伊莉丝",
+      picture: heroPic("s19_head_elise"),
+      price: "1",
+      class: "364",
+      species: "513",
+    },
     13557: { id: "13557", name: "金克丝", picture: heroPic("s19_head_jinx"), price: "3" },
     12550: { id: "12550", name: "纳尔", picture: heroPic("s19_head_gnar"), price: "2" },
   },
@@ -419,8 +429,42 @@ const equipPayload = {
   version: "19.19.4",
   season: "S20",
   data: {
-    2022: { id: "2022", name: "蓝霸符", picture: equipPic("2222"), type: "成型装备" },
-    2010: { id: "2010", name: "鬼索的狂暴之刃", picture: equipPic("2010"), type: "成型装备" },
+    2022: {
+      id: "2022",
+      name: "蓝霸符",
+      picture: equipPic("2222"),
+      type: "成型装备",
+      basicDesc: "+50 法力值",
+      desc: "携带者施放技能后回复 20 法力值。",
+      synthesis1: "1004",
+      synthesis2: "1004",
+    },
+    2010: {
+      id: "2010",
+      name: "鬼索的狂暴之刃",
+      picture: equipPic("2010"),
+      type: "成型装备",
+      basicDesc: "+10% 攻击速度",
+      desc: "每次攻击提高 5% 攻击速度。",
+      synthesis1: "1002",
+      synthesis2: "1002",
+    },
+    1004: {
+      id: "1004",
+      name: "女神之泪",
+      picture: equipPic("1004"),
+      type: "基础装备",
+      basicDesc: "+15 法力值",
+      desc: "",
+    },
+    1002: {
+      id: "1002",
+      name: "反曲之弓",
+      picture: equipPic("1002"),
+      type: "基础装备",
+      basicDesc: "+10% 攻击速度",
+      desc: "",
+    },
   },
 };
 
@@ -428,8 +472,28 @@ const traitPayload = {
   version: "19.19.4",
   season: "S20",
   data: {
-    85760102: { id: 85760102, name: "爵士乐", picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png" },
-    84770103: { id: 84770103, name: "护卫", picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png" },
+    85760102: {
+      id: 85760102,
+      checkId: "364",
+      name: "爵士乐",
+      level: 2,
+      num: "3",
+      numList: "2|3|4",
+      picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png",
+      prefix: "每拥有 1 个激活羁绊，队伍获得额外生命与伤害加成。",
+      realDesc: "(3)获得 1.5% 生命与伤害加成。",
+    },
+    84770103: {
+      id: 84770103,
+      checkId: "365",
+      name: "护卫",
+      level: 3,
+      num: "6",
+      numList: "2|4|6",
+      picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png",
+      prefix: "护卫获得护甲和魔法抗性。",
+      realDesc: "(6)获得 100 护甲和魔法抗性。",
+    },
   },
 };
 
@@ -437,9 +501,27 @@ const hexPayload = {
   version: "19.19.4",
   season: "S20",
   data: {
-    3008: { id: "3008", name: "升级咯！", icon: hexPic("levelup3"), level: "3" },
-    20629: { id: "20629", name: "杖之工匠", icon: hexPic("rodsmith2"), level: "2" },
-    3158: { id: "3158", name: "耐心学习", icon: hexPic("learningfromexperience2"), level: "2" },
+    3008: {
+      id: "3008",
+      name: "升级咯！",
+      icon: hexPic("levelup3"),
+      level: "3",
+      desc: "即刻获得 8 经验值，购买经验时额外获得 2 经验值。",
+    },
+    20629: {
+      id: "20629",
+      name: "杖之工匠",
+      icon: hexPic("rodsmith2"),
+      level: "2",
+      desc: "获得一件随机法术装备。",
+    },
+    3158: {
+      id: "3158",
+      name: "耐心学习",
+      icon: hexPic("learningfromexperience2"),
+      level: "2",
+      desc: "每回合获得额外经验。",
+    },
   },
 };
 
@@ -488,6 +570,79 @@ export const explorerData = {
   hero3Equips: [],
 };
 
+const loginPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n0sAAAAASUVORK5CYII=";
+const loginCard = {
+  gameNickName: "测试玩家",
+  areaName: "IOS一区",
+  areaId: 1,
+  level: 60,
+  fullRankTitle: "钻石 I",
+  rankUrl: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png",
+  intent: "qtpage://jgame/battle?scene=SCENE1",
+  gameId: "jgame",
+};
+const loginBattles = [
+  { battle_id: "b1", set_name: "测试赛季", game_match_type_name: "标准排位", end_time: 1797386581, specific_user_battle: { ranking: 1, lp_delta: "+12", piece_list: [{ hero_name: "娑娜", star_num: 2 }, { hero_name: "盖伦", star_num: 1 }] } },
+  { battle_id: "b2", set_name: "测试赛季", game_match_type_name: "标准排位", end_time: 1797386500, specific_user_battle: { ranking: 3, lp_delta: "-8", piece_list: [{ hero_name: "娑娜", star_num: 1 }, { hero_name: "伊莉丝", star_num: 2 }] } },
+  { battle_id: "b3", set_name: "测试赛季", game_match_type_name: "标准排位", end_time: 1797386400, specific_user_battle: { ranking: 5, lp_delta: "+3", piece_list: [{ hero_name: "盖伦", star_num: 2 }] } },
+  { battle_id: "b4", set_name: "测试赛季", game_match_type_name: "标准排位", end_time: 1797386300, specific_user_battle: { ranking: 2, lp_delta: "+10", piece_list: [{ hero_name: "娑娜", star_num: 3 }] } },
+  { battle_id: "b5", set_name: "测试赛季", game_match_type_name: "标准排位", end_time: 1797386200, specific_user_battle: { ranking: 4, lp_delta: "-4", piece_list: [{ hero_name: "伊莉丝", star_num: 1 }] } },
+];
+const loginNetwork = {
+  "POST https://mlol.qt.qq.com/go/auth/get_sdk_ticket": { body: { result: 0, data: { ticket: "TICKET" } } },
+  "GET https://open.weixin.qq.com/connect/sdk/qrconnect*": {
+    body: { errcode: 0, uuid: "qr-uuid", appname: "掌上英雄联盟", qrcode: { qrcodebase64: loginPng } },
+  },
+  "GET https://long.open.weixin.qq.com/connect/l/qrconnect*": {
+    body: 'window.wx_errcode=405;window.wx_code="CODE";',
+  },
+  "POST https://mlol.qt.qq.com/go/auth/login_by_wechat": {
+    body: {
+      result: 0,
+      data: {
+        login_info: {
+          ct: "CT",
+          wt: "WT",
+          user_id: "UID-1",
+          openid: "OPENID",
+          access_token: "AT",
+          refresh_ct_span: 0,
+          refresh_wt_span: 0,
+        },
+      },
+    },
+  },
+  "POST https://mlol.qt.qq.com/go/auth/get_web_ticket": { body: { result: 0, data: { wt: "WT2", refresh_wt_span: 0 } } },
+  "POST https://mlol.qt.qq.com/go/mine/card/get_list": { body: { result: 0, data: { jgCard: loginCard } } },
+  "POST https://mlol.qt.qq.com/go/jgame/get_basic_info": {
+    body: {
+      result: 0,
+      data: {
+        nickname: "测试玩家",
+        area_name: "IOS一区",
+        area_id: 1,
+        icon_url: heroPic("s19_head_sona"),
+        level: 60,
+        tier: "钻石 I",
+        achievements: [{ id: "a1", name: "成就", icon: heroPic("s19_head_garen") }],
+      },
+    },
+  },
+  "POST https://mlol.qt.qq.com/go/jgame/get_battle_stat_entry": {
+    body: {
+      result: 0,
+      data: {
+        stat_list: { total: 23, top1: 3, top4: 12 },
+        game_rank: { full_rank_title: "钻石 I 76胜点", rank_url: loginCard.rankUrl, tier_rank_text: "12" },
+        badge_list: [],
+      },
+    },
+  },
+  "POST https://mlol.qt.qq.com/go/jgame/get_battle_list": {
+    body: { result: 0, data: { battle_list: loginBattles, next_baton: "", is_hide_battle: 0 } },
+  },
+};
+
 export const network = {
   [`POST ${DATAJ}/explorer/query`]: { body: { code: 200, data: explorerData } },
   "GET https://apps.game.qq.com/cmc/cross*": { body: newsList },
@@ -523,6 +678,7 @@ export const network = {
   [`GET ${DATAJ_SITE}/equip?setId=19&gameVersion=19.2d`]: { body: ssr(equipRows) },
   [`GET ${DATAJ_SITE}/hex?setId=19&gameVersion=19.2d`]: { body: ssr(hexRows) },
   [`GET ${DATAJ_SITE}/trait?setId=19&gameVersion=19.2d`]: { body: ssr(traitRows) },
+  ...loginNetwork,
 };
 
 export const openOptions = {

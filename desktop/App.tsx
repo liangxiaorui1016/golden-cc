@@ -14,8 +14,10 @@ import { NewsList } from "./src/pages/NewsList";
 import { NewsDetail } from "./src/pages/NewsDetail";
 import { Favorites } from "./src/pages/Favorites";
 import { StatsPage } from "./src/pages/StatsPage";
+import { ProfilePage } from "./src/pages/ProfilePage";
 import { currentRoute } from "./src/store";
 import { loadFavorites } from "./src/favorites";
+import { initProfile } from "./src/profile";
 
 setTranslator((key) => {
   const labels: Record<string, string> = {
@@ -117,6 +119,8 @@ function CurrentPage() {
         <NewsDetail docId={newsDetailRoute()!.docId} title={newsDetailRoute()!.title} />
       ) : page() === "favorites" ? (
         <Favorites />
+      ) : page() === "profile" ? (
+        <ProfilePage />
       ) : statsKind() === "hero" ? (
         <StatsPage kind="hero" />
       ) : statsKind() === "equip" ? (
@@ -148,6 +152,7 @@ function App() {
 }
 
 void loadFavorites();
+void initProfile();
 
 mount(() => (
   <Window
