@@ -1,4 +1,4 @@
-/** 分组侧边栏：导航分组、当前页高亮与页脚数据源说明。品牌位于顶部自绘标题栏。 */
+/** 分组侧边栏：导航分组与当前页高亮。品牌位于顶部自绘标题栏。 */
 import { Text, View } from "nsh";
 import { Button, type IconName } from "nsh-ui";
 import { activeNav, goComps, goExplorer, goFavorites, goHome, goNews, goOfficial, goStats } from "../store";
@@ -25,7 +25,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { key: "comps", label: "阵容排行", icon: "activity", onPress: goComps },
       { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer },
-      { key: "official", label: "官方阵容库", icon: "archive", onPress: goOfficial },
+      { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial },
     ],
   },
   {
@@ -40,7 +40,7 @@ const GROUPS: NavGroup[] = [
   {
     label: "资讯与收藏",
     items: [
-      { key: "news", label: "官方公告", icon: "info", onPress: goNews },
+      { key: "news", label: "公告", icon: "info", onPress: goNews },
       { key: "favorites", label: "我的收藏", icon: "check", onPress: goFavorites },
     ],
   },
@@ -82,11 +82,6 @@ export function Sidebar() {
             )}
           </Each>
         </View>
-      </View>
-      <View class="gap-1 border-t border-sidebar-border px-4 py-3">
-        <Text class="text-xs text-muted-foreground">数据源</Text>
-        <Text class="text-xs text-sidebar-foreground">dataj.cc · 腾讯官方</Text>
-        <Text class="text-xs text-muted-foreground">v0.3.0 · 国服</Text>
       </View>
     </View>
   );

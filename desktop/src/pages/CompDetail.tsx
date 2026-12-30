@@ -15,6 +15,7 @@ import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
 import { MetricTile } from "../ui/MetricTile";
+import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
 import { TierBadge } from "../components/TierBadge";
 import { TraitIcon } from "../components/TraitIcon";
@@ -40,14 +41,8 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
   const season = () => seasonRes() ?? null;
 
   const meta = () => {
-    if (!comp()) return "读取阵容详情…";
-    const parts = [
-      `dataj ${props.gameVersion}`,
-      `样本 ${formatCompact(comp()?.sampleCount)} 场`,
-    ];
-    const official = seasonRes()?.officialVersion;
-    if (official) parts.push(`官方 ${official}`);
-    return parts.join(" · ");
+    if (!comp()) return "正在读取阵容详情…";
+    return `样本 ${formatCompact(comp()?.sampleCount)} 场`;
   };
 
   const copyCode = async () => {
@@ -81,7 +76,18 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
           <Text class="text-sm text-muted-foreground">{meta()}</Text>
         </View>
         <If when={seasonRes.error()}>
-          <Text class="text-xs text-muted-foreground">官方图标加载失败，已用首字占位</Text>
+          <Text class="text-xs text-muted-foreground">图标加载失败，已用首字占位</Text>
+        </If>
+        <If when={comp()?.gameCode}>
+          <Button
+            variant="outline"
+            size="sm"
+            icon="copy"
+            accessibilityLabel="复制阵容码"
+            onPress={copyCode}
+          >
+            复制阵容码
+          </Button>
         </If>
         <If when={comp()}>
           {(item) => (
@@ -113,7 +119,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
             <AlertTitle>阵容详情加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => detail.refetch()}>重试</Button>
             </AlertAction>
@@ -166,25 +172,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                 </Panel>
 
                 <Panel class="gap-3 p-4">
-                  <SectionHeader
-                    title="名次分布"
-                    hint="第 1–8 名"
-                    action={
-                      <If when={item().gameCode}>
-                        {() => (
-                          <Button
-                            variant="outline"
-                            size="xs"
-                            icon="copy"
-                            accessibilityLabel="复制阵容码"
-                            onPress={copyCode}
-                          >
-                            复制
-                          </Button>
-                        )}
-                      </If>
-                    }
-                  />
+                  <SectionHeader title="名次分布" hint="第 1–8 名" />
                   <Text class="text-xs text-muted-foreground">
                     共 {formatCompact(item().sampleCount)} 场 · 长条按各名次样本相对最大值绘制
                   </Text>
@@ -196,7 +184,21 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
                 <If when={item().gameCode}>
                   <Panel class="gap-2 p-4">
-                    <SectionHeader title="阵容码" hint="可选中复制" />
+                    <SectionHeader
+                      title="阵容码"
+                      hint="可选中复制"
+                      action={
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          icon="copy"
+                          accessibilityLabel="复制文本区阵容码"
+                          onPress={copyCode}
+                        >
+                          复制
+                        </Button>
+                      }
+                    />
                     <View selectable class="rounded-lg border border-border bg-muted/40 px-3 py-2">
                       <Text class="font-mono text-sm text-card-foreground">{item().gameCode}</Text>
                     </View>

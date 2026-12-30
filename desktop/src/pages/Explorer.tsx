@@ -10,6 +10,7 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import { fetchExplorer, fetchStats } from "../data/dataj";
+import { errorText } from "../ui/errorText";
 import { loadOfficialSeason } from "../data/official";
 import type {
   EquipStatsRow,
@@ -143,7 +144,7 @@ export function Explorer() {
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
             <AlertTitle>检索条件加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => statsRes.refetch()}>重试</Button>
             </AlertAction>
@@ -218,7 +219,7 @@ export function Explorer() {
             {(error) => (
               <Alert variant="destructive" icon="octagon-x">
                 <AlertTitle>检索失败</AlertTitle>
-                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertDescription>{errorText(error())}</AlertDescription>
                 <AlertAction>
                   <Button variant="outline" size="sm" onPress={() => result.refetch()}>重试</Button>
                 </AlertAction>

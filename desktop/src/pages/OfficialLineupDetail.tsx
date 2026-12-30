@@ -22,6 +22,7 @@ import { formatInt, timeShort } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
 import { MetricTile } from "../ui/MetricTile";
+import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
 import { GameIcon } from "../components/GameIcon";
 import {
@@ -41,7 +42,7 @@ function StrategyCard(props: { title: string; text?: string }) {
     <Panel class="min-w-[320px] flex-1 gap-2 p-4">
       <Text role="header" class="text-sm font-semibold text-foreground">{props.title}</Text>
       <Text class="text-sm leading-relaxed text-muted-foreground">
-        {props.text || "官方作者暂未填写这一节。"}
+        {props.text || "作者暂未填写这一节。"}
       </Text>
     </Panel>
   );
@@ -113,7 +114,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           variant="ghost"
           iconOnly
           icon="chevron-left"
-          accessibilityLabel="返回官方阵容库"
+          accessibilityLabel="返回推荐阵容"
           onPress={goOfficial}
         />
         <View class="min-w-0 flex-1 gap-0.5">
@@ -123,11 +124,11 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           <Text class="text-sm text-muted-foreground">
             {lineup()
               ? `作者 ${lineup()?.author || "—"} · ${timeShort(lineup()?.rel_time)} · 赞 ${formatInt(Number(lineup()?.like ?? 0))}`
-              : "读取官方阵容详情…"}
+              : "正在读取阵容详情…"}
           </Text>
         </View>
         <If when={lineup()?.shareCode}>
-          <Button variant="outline" size="sm" icon="copy" accessibilityLabel="复制官方阵容码" onPress={copyCode}>
+          <Button variant="outline" size="sm" icon="copy" accessibilityLabel="复制阵容码" onPress={copyCode}>
             复制阵容码
           </Button>
         </If>
@@ -137,10 +138,10 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
               variant="outline"
               size="sm"
               icon={isFavoriteOfficial(props.lineupId) ? "check" : "plus"}
-              accessibilityLabel={isFavoriteOfficial(props.lineupId) ? "取消收藏官方阵容" : "收藏官方阵容"}
+              accessibilityLabel={isFavoriteOfficial(props.lineupId) ? "取消收藏阵容" : "收藏阵容"}
               onPress={() => {
                 const added = toggleFavoriteOfficial({ lineupId: props.lineupId, name: item().name });
-                toast(added ? "已收藏官方阵容" : "已取消收藏");
+                toast(added ? "已收藏阵容" : "已取消收藏");
               }}
             >
               {isFavoriteOfficial(props.lineupId) ? "已收藏" : "收藏"}
@@ -152,8 +153,8 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
       <If when={data.error()}>
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
-            <AlertTitle>官方阵容加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertTitle>阵容加载失败</AlertTitle>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>
@@ -162,20 +163,20 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
       </If>
 
       <If when={loading()}>
-        <View class="flex-1 items-center justify-center gap-3" accessibilityLabel="官方阵容加载中" accessibilityState={{ busy: true }}>
+        <View class="flex-1 items-center justify-center gap-3" accessibilityLabel="阵容加载中" accessibilityState={{ busy: true }}>
           <Spinner size="lg" />
-          <Text class="text-sm text-muted-foreground">正在读取官方阵容…</Text>
+          <Text class="text-sm text-muted-foreground">正在读取阵容…</Text>
         </View>
       </If>
 
       <If when={!loading() && !data.error() && !!data() && !lineup()}>
         <Empty class="border border-dashed border-border">
           <EmptyHeader>
-            <EmptyTitle>没有找到这套官方阵容</EmptyTitle>
-            <EmptyDescription>它可能已从官方阵容库中下架。</EmptyDescription>
+            <EmptyTitle>没有找到这套阵容</EmptyTitle>
+            <EmptyDescription>它可能已从推荐阵容中移除。</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="outline" size="sm" onPress={goOfficial}>返回官方阵容库</Button>
+            <Button variant="outline" size="sm" onPress={goOfficial}>返回推荐阵容</Button>
           </EmptyContent>
         </Empty>
       </If>
@@ -212,7 +213,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                 />
                 <If
                   when={currentUnits().length > 0}
-                  else={<EmptyHint text={`官方作者没有填写 ${level()} 级的站位`} />}
+                  else={<EmptyHint text={`作者没有填写 ${level()} 级的站位`} />}
                 >
                   <Board units={boardUnitsFromOfficial(currentUnits(), season())} />
                 </If>
@@ -223,12 +224,26 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
 
               <View class="w-72 flex-none gap-4">
                 <Panel class="gap-3 p-4">
-                  <SectionHeader title="海克斯推荐" hint="官方作者标注" />
+                  <SectionHeader title="海克斯推荐" hint="作者标注" />
                   <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} />
                   <HexGroup title="可替换" ids={lineupReplaceHexIds(item())} season={season()} />
                 </Panel>
                 <Panel class="gap-2 p-4">
-                  <SectionHeader title="阵容码" hint="官方阵容码 · 可复制" />
+                  <SectionHeader
+                    title="阵容码"
+                    hint="可复制"
+                    action={
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        icon="copy"
+                        accessibilityLabel="复制文本区阵容码"
+                        onPress={copyCode}
+                      >
+                        复制
+                      </Button>
+                    }
+                  />
                   <View selectable class="rounded-lg border border-border bg-muted/40 px-3 py-2">
                     <Text class="font-mono text-sm text-card-foreground">{item().shareCode || "—"}</Text>
                   </View>
@@ -238,7 +253,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
             </View>
 
             <View class="gap-2">
-              <SectionHeader title="运营攻略" hint="官方作者原文 · 分节展示" />
+              <SectionHeader title="运营攻略" hint="作者原文 · 分节展示" />
               <View class="flex-row flex-wrap gap-4">
                 <StrategyCard title="前期过渡" text={item().detail.early_info} />
                 <StrategyCard title="运营节奏" text={item().detail.d_time} />

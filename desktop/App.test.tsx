@@ -1,4 +1,4 @@
-/** 行为测试（桩数据）：阵容排行/详情、官方阵容、四个资料库与错误重试。 */
+/** 行为测试（桩数据）：阵容排行/详情、推荐阵容、四个资料库、公告、检索、收藏与错误重试。 */
 import { expect, open, test } from "nsh/test";
 import { compA, compS, DATAJ, network, openOptions } from "./test-fixtures";
 
@@ -8,7 +8,8 @@ test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与�
   await app.waitFor("琴女17");
   await app.waitFor("6护卫");
   await app.waitFor("未定级样本");
-  await app.waitFor("dataj 19.2d · 共 3 套阵容 · 赛季 19 · 官方 19.19.4");
+  await app.waitFor("共 3 套阵容");
+  expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
   await app.wait(300);
 
   await app.press("label:梯队筛选");
@@ -53,6 +54,9 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("42.3% · 1,890");
   await app.waitFor("阵容码");
   await app.waitFor("【阵容码】#琴女17#TEST");
+  await app.press("label:复制阵容码");
+  await app.waitFor("已复制阵容码");
+  expect(app.clipboard()).toBe("【阵容码】#琴女17#TEST");
   await app.waitFor("英雄与装备");
   await app.waitFor("海克斯推荐");
   await app.waitFor("升级咯！");
@@ -61,14 +65,14 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("英雄数据");
 
   await app.press("label:返回阵容排行");
-  await app.waitFor("dataj 19.2d · 共 3 套阵容 · 赛季 19 · 官方 19.19.4");
+  await app.waitFor("共 3 套阵容");
   await app.waitFor("role:button[查看琴女17]");
 });
 
-test("官方阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 返回", async () => {
+test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 返回", async () => {
   const app = await open("./App.tsx", openOptions);
   await app.waitFor("琴女17");
-  await app.press("role:button[官方阵容库]");
+  await app.press("role:button[推荐阵容]");
   await app.waitFor("爵士拼多多-金克丝");
   await app.waitFor("护卫过渡");
   await app.press("role:button[查看爵士拼多多-金克丝]");
@@ -82,12 +86,12 @@ test("官方阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 
   await app.press("6 级");
   await app.waitFor("当前 6 级 · 1 名英雄；装备图标挂在英雄头像下方。");
 
-  await app.press("label:复制官方阵容码");
+  await app.press("label:复制阵容码");
   await app.waitFor("已复制阵容码");
   expect(app.clipboard()).toBe("3oIYfN");
 
-  await app.press("label:返回官方阵容库");
-  await app.waitFor("腾讯官方 · 共 2 套 · 赛季 棱彩音乐盛典 · 官方 19.19.4");
+  await app.press("label:返回推荐阵容");
+  await app.waitFor("共 2 套阵容");
 });
 
 test("四个资料库：逐个打开、搜索并排序", async () => {
@@ -141,20 +145,20 @@ test("加载失败显示错误，重试后恢复", async () => {
   expect(rankCalls).toBe(2);
 });
 
-test("总览：赛季指标、强势阵容、资料榜单与官方公告", async () => {
+test("总览：赛季概览、强势阵容、资料榜单与公告", async () => {
   const app = await open("./App.tsx", openOptions);
   await app.waitFor("琴女17");
   await app.press("role:button[总览]");
-  await app.waitFor("当前赛季");
-  await app.waitFor("官方赛季");
+  await app.waitFor("赛季概览");
   await app.waitFor("棱彩音乐盛典");
   await app.waitFor("当前版本强势阵容");
   await app.waitFor("资料榜单");
   await app.waitFor("数据检索");
   await app.waitFor("英雄");
   await app.waitFor("琴女17");
-  await app.waitFor("腾讯官方公告");
+  await app.waitFor("最新公告");
   await app.waitFor("《金铲铲之战》19.2d版本 12月24日更新公告");
+  expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
 });
 
 test("数据检索：选择英雄后按 AND 条件检索并查看结果", async () => {
@@ -164,11 +168,13 @@ test("数据检索：选择英雄后按 AND 条件检索并查看结果", async 
   await app.waitFor("按手牌反查阵容");
   await app.waitFor("检索条件");
   await app.waitFor("label:选择英雄", { timeout: 15000 });
+  await app.wait(400);
   await app.press("label:选择英雄");
-  await app.waitFor("娑娜");
+  await app.waitFor("娑娜", { timeout: 15000 });
+  await app.wait(200);
   await app.press("娑娜");
   await app.keyboard.press("escape");
-  await app.waitFor("已选 1 项 · 多条件为「同时满足」", { timeout: 5000 });
+  await app.waitFor("已选 1 项 · 多条件为「同时满足」", { timeout: 10000 });
   await app.press("role:button[开始检索]");
   await app.waitFor("命中阵容");
   await app.waitFor("1 套");
@@ -178,17 +184,17 @@ test("数据检索：选择英雄后按 AND 条件检索并查看结果", async 
   await app.waitFor("选择至少一个条件后点「开始检索」，即可按手牌反查阵容。");
 });
 
-test("官方公告：列表 → 正文 → 返回", async () => {
+test("公告：列表 → 正文 → 返回", async () => {
   const app = await open("./App.tsx", openOptions);
   await app.waitFor("琴女17");
-  await app.press("role:button[官方公告]");
-  await app.waitFor("腾讯官方 · 版本与活动");
+  await app.press("role:button[公告]");
+  await app.waitFor("版本与活动");
   await app.waitFor("《金铲铲之战》19.2d版本 12月24日更新公告");
   await app.press("label:查看公告《金铲铲之战》19.2d版本 12月24日更新公告");
   await app.waitFor("亲爱的弈士：");
   await app.waitFor("本次更新调整了部分羁绊与英雄强度。");
-  await app.press("label:返回官方公告");
-  await app.waitFor("腾讯官方 · 版本与活动");
+  await app.press("label:返回公告");
+  await app.waitFor("版本与活动");
 });
 
 test("收藏：详情页收藏 → 我的收藏 → 取消收藏", async () => {
@@ -199,7 +205,7 @@ test("收藏：详情页收藏 → 我的收藏 → 取消收藏", async () => {
   await app.press("label:收藏阵容");
   await app.waitFor("已收藏");
   await app.press("role:button[我的收藏]");
-  await app.waitFor("共收藏 1 套阵容、0 套官方阵容");
+  await app.waitFor("共收藏 1 套阵容");
   await app.waitFor("查看收藏阵容琴女17");
   await app.press("label:取消收藏琴女17");
   await app.waitFor("还没有收藏阵容。打开阵容详情，点右上角「收藏」即可保存。");

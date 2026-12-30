@@ -26,6 +26,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { MetricTile } from "../ui/MetricTile";
 import { LoadingCards } from "../ui/LoadingCards";
+import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { GameIcon } from "../components/GameIcon";
@@ -193,14 +194,7 @@ export function Home() {
   };
 
   const season = (): OfficialSeason | null => seasonRes() ?? null;
-  const subtitle = () => {
-    const rank = rankRes();
-    const current = season();
-    const parts: string[] = [];
-    if (rank) parts.push(`dataj ${rank.gameVersion}`);
-    if (current) parts.push(`官方 ${current.officialVersion} · ${current.seasonName}`);
-    return parts.length > 0 ? parts.join(" · ") : "读取当前版本数据…";
-  };
+  const subtitle = () => season()?.seasonName ?? "";
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
@@ -218,8 +212,8 @@ export function Home() {
       <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>
         <View class="flex-row flex-wrap gap-4">
           <QuickTile icon="search" title="数据检索" desc="按手牌反查阵容" onPress={goExplorer} />
-          <QuickTile icon="archive" title="官方阵容库" desc="官方阵容与运营思路" onPress={goOfficial} />
-          <QuickTile icon="info" title="官方公告" desc="版本更新与活动" onPress={goNews} />
+          <QuickTile icon="archive" title="推荐阵容" desc="阵容与运营思路" onPress={goOfficial} />
+          <QuickTile icon="info" title="公告" desc="版本更新与活动" onPress={goNews} />
           <QuickTile
             icon="check"
             title="我的收藏"
@@ -229,14 +223,22 @@ export function Home() {
         </View>
 
         <Panel class="gap-3 p-4">
-          <SectionHeader title="当前赛季" hint="腾讯官方 + dataj" />
+          <SectionHeader title="赛季概览" />
           <View class="flex-row flex-wrap gap-2">
-            <MetricTile label="官方赛季" value={season()?.seasonName ?? "—"} class="min-w-28" />
-            <MetricTile label="官方版本" value={season()?.officialVersion ?? "—"} class="min-w-28" />
-            <MetricTile label="dataj 版本" value={rankRes()?.gameVersion ?? "—"} class="min-w-28" />
+            <MetricTile label="赛季" value={season()?.seasonName ?? "—"} class="min-w-28" />
             <MetricTile
-              label="赛季阵容"
+              label="阵容"
               value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"}
+              class="min-w-28"
+            />
+            <MetricTile
+              label="英雄"
+              value={statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—"}
+              class="min-w-28"
+            />
+            <MetricTile
+              label="装备"
+              value={statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—"}
               class="min-w-28"
             />
           </View>
@@ -254,7 +256,7 @@ export function Home() {
             {(error) => (
               <Alert variant="destructive" icon="octagon-x">
                 <AlertTitle>阵容数据加载失败</AlertTitle>
-                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertDescription>{errorText(error())}</AlertDescription>
                 <AlertAction>
                   <Button variant="outline" size="sm" onPress={() => rankRes.refetch()}>重试</Button>
                 </AlertAction>
@@ -285,7 +287,7 @@ export function Home() {
             {(error) => (
               <Alert variant="destructive" icon="octagon-x">
                 <AlertTitle>资料榜单加载失败</AlertTitle>
-                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertDescription>{errorText(error())}</AlertDescription>
                 <AlertAction>
                   <Button variant="outline" size="sm" onPress={() => statsRes.refetch()}>重试</Button>
                 </AlertAction>
@@ -307,7 +309,7 @@ export function Home() {
 
         <View class="gap-3">
           <SectionHeader
-            title="腾讯官方公告"
+            title="最新公告"
             hint="最新版本与活动"
             action={
               <Button variant="ghost" size="sm" onPress={goNews}>全部公告</Button>
@@ -316,8 +318,8 @@ export function Home() {
           <If when={newsRes.error()}>
             {(error) => (
               <Alert variant="destructive" icon="octagon-x">
-                <AlertTitle>官方公告加载失败</AlertTitle>
-                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertTitle>公告加载失败</AlertTitle>
+                <AlertDescription>{errorText(error())}</AlertDescription>
                 <AlertAction>
                   <Button variant="outline" size="sm" onPress={() => newsRes.refetch()}>重试</Button>
                 </AlertAction>
@@ -355,9 +357,6 @@ export function Home() {
           </If>
         </View>
 
-        <Text class="text-xs text-muted-foreground">
-          数据来自 dataj.cc 与腾讯金铲铲之战官方公开资料 · 仅作参考，不保证收益 · 当前赛季口径以页面标注为准
-        </Text>
       </Scroll>
     </View>
   );

@@ -62,7 +62,7 @@ async function getData<T>(
   const payload = await fetchJson<Envelope<T>>(url, { signal });
   if (!payload || payload.code !== 200) {
     const message = payload?.message ? `：${payload.message}` : "";
-    throw new Error(`dataj 业务错误 code=${payload?.code ?? "?"}${message}`);
+    throw new Error(`服务错误 code=${payload?.code ?? "?"}${message}`);
   }
   return payload.data;
 }
@@ -73,7 +73,7 @@ export async function resolveVersion(signal?: AbortSignal, setId = DEFAULT_SET_I
     return versionCache.gameVersion;
   }
   const versions = await getData<GameVersion[]>("/gamedata/gameVersion", { setId }, signal);
-  if (!versions || versions.length === 0) throw new Error(`dataj 没有 setId=${setId} 的版本信息`);
+  if (!versions || versions.length === 0) throw new Error(`没有 setId=${setId} 的版本信息`);
   let newest = versions[0];
   for (const version of versions) {
     if (String(version.startTime ?? "") > String(newest.startTime ?? "")) newest = version;
@@ -169,20 +169,20 @@ export function extractInitialRows(html: string): unknown[] {
   const joined = chunks.join("");
   const marker = '"initialRows"';
   const index = joined.indexOf(marker);
-  if (index < 0) throw new Error("dataj 页面响应里没有 initialRows，页面结构可能已变");
+  if (index < 0) throw new Error("页面响应里没有 initialRows，页面结构可能已变");
   const colon = joined.indexOf(":", index);
-  if (colon < 0) throw new Error("dataj initialRows 缺少冒号");
+  if (colon < 0) throw new Error("initialRows 缺少冒号");
   let pos = colon + 1;
   while (pos < joined.length && /\s/.test(joined[pos])) pos++;
   const end = scanJsonValue(joined, pos);
-  if (end < 0) throw new Error("dataj initialRows 解析失败：括号不匹配");
+  if (end < 0) throw new Error("initialRows 解析失败：括号不匹配");
   try {
     const rows = JSON.parse(joined.slice(pos, end + 1)) as unknown;
-    if (!Array.isArray(rows)) throw new Error("dataj initialRows 不是数组");
+    if (!Array.isArray(rows)) throw new Error("initialRows 不是数组");
     return rows;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`dataj initialRows 解析失败：${message}`);
+    throw new Error(`initialRows 解析失败：${message}`);
   }
 }
 
@@ -291,7 +291,7 @@ export async function fetchExplorer(
   );
   if (!payload || payload.code !== 200) {
     const message = payload?.message ? `：${payload.message}` : "";
-    throw new Error(`dataj 检索失败 code=${payload?.code ?? "?"}${message}`);
+    throw new Error(`检索失败 code=${payload?.code ?? "?"}${message}`);
   }
   const data = payload.data ?? {};
   const rawOverview = data["overview"];

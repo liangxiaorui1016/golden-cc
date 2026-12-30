@@ -19,6 +19,7 @@ import { fetchOfficialNews } from "../data/official";
 import { timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
+import { errorText } from "../ui/errorText";
 import { newsQuery, openNews } from "../store";
 
 export function NewsList() {
@@ -40,15 +41,15 @@ export function NewsList() {
 
   const subtitle = () => {
     const result = data();
-    if (!result) return "读取腾讯官方公告…";
-    return `腾讯官方 · 共 ${result.total ?? result.items.length} 条 · 发布时间倒序`;
+    if (!result) return "正在读取公告…";
+    return `共 ${result.total ?? result.items.length} 条`;
   };
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
       <PageHeader
-        title="官方公告"
-        eyebrow="腾讯官方 · 版本与活动"
+        title="公告"
+        eyebrow="版本与活动"
         subtitle={subtitle()}
         actions={
           <Button
@@ -67,7 +68,7 @@ export function NewsList() {
           <Input
             size="sm"
             placeholder="搜索公告标题或作者…"
-            accessibilityLabel="搜索官方公告"
+            accessibilityLabel="搜索公告"
             value={newsQuery()}
             onChange={({ value }) => newsQuery.set(value)}
           />
@@ -77,8 +78,8 @@ export function NewsList() {
       <If when={data.error()}>
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
-            <AlertTitle>官方公告加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertTitle>公告加载失败</AlertTitle>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>
@@ -127,7 +128,7 @@ export function NewsList() {
                     </Text>
                   </View>
                   <Text class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item().title}</Text>
-                  <Text class="flex-none text-xs text-muted-foreground">{item().author || "腾讯官方"}</Text>
+                  <Text class="flex-none text-xs text-muted-foreground">{item().author || ""}</Text>
                   <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
                 </Button>
               )}

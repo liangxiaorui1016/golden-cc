@@ -1,4 +1,4 @@
-/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库、官方阵容、总览、检索与公告。 */
+/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库、推荐阵容、总览、检索与公告。 */
 import { open, test } from "nsh/test";
 import { openOptions } from "./test-fixtures";
 
@@ -26,11 +26,11 @@ async function capture(colorScheme: "light" | "dark") {
 
   await app.press("role:button[羁绊]");
   await app.waitFor("资料库 · 羁绊", { timeout: 30000 });
-  await app.waitFor("dataj 羁绊统计 · 共 97 条 · 按均排/前四/登顶/出场/样本排序", { timeout: 30000 });
+  await app.waitFor("共 97 条", { timeout: 30000 });
   await app.wait(2000);
   await app.screenshot(`shots/stats-trait-${colorScheme}.png`);
 
-  await app.press("role:button[官方阵容库]");
+  await app.press("role:button[推荐阵容]");
   await app.waitFor("【爵士拼多多-金克丝】3爵士乐3离子火花2大触打击乐", { timeout: 30000 });
   await app.wait(2500);
   await app.screenshot(`shots/official-list-${colorScheme}.png`);
@@ -44,7 +44,9 @@ async function capture(colorScheme: "light" | "dark") {
   await app.press("role:button[总览]");
   await app.waitFor("当前版本强势阵容", { timeout: 30000 });
   await app.waitFor("资料榜单", { timeout: 30000 });
-  await app.waitFor("腾讯官方公告", { timeout: 30000 });
+  await app.waitFor("最新公告", { timeout: 30000 });
+  // 资料榜单的四个 Panel 只有在四项统计都返回后才渲染；等它们出现再截图，避免截到“—”占位。
+  await app.waitUntil(() => app.texts().filter((text) => text === "按出场率").length >= 4, { timeout: 30000 });
   await app.wait(4000);
   await app.screenshot(`shots/home-${colorScheme}.png`);
 
@@ -55,8 +57,8 @@ async function capture(colorScheme: "light" | "dark") {
   await app.wait(2500);
   await app.screenshot(`shots/explorer-${colorScheme}.png`);
 
-  await app.press("role:button[官方公告]");
-  await app.waitFor("腾讯官方 · 版本与活动", { timeout: 30000 });
+  await app.press("role:button[公告]");
+  await app.waitFor("版本与活动", { timeout: 30000 });
   await app.wait(4000);
   await app.screenshot(`shots/news-${colorScheme}.png`);
 }

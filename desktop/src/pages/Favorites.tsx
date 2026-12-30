@@ -1,4 +1,4 @@
-/** 我的收藏：本地保存的阵容与官方阵容，可回看详情或取消收藏。 */
+/** 我的收藏：本地保存的阵容与推荐阵容，可回看详情或取消收藏。 */
 import { Scroll, Text, View } from "nsh";
 import { Button } from "nsh-ui";
 import {
@@ -22,7 +22,7 @@ export function Favorites() {
       <PageHeader
         title="我的收藏"
         eyebrow="本地保存 · 跨次启动保留"
-        subtitle={`共收藏 ${comps().length} 套阵容、${official().length} 套官方阵容`}
+        subtitle={`共收藏 ${comps().length + official().length} 套阵容`}
       />
 
       <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>
@@ -76,15 +76,15 @@ export function Favorites() {
 
         <Panel class="gap-3 p-4">
           <SectionHeader
-            title="收藏的官方阵容"
+            title="收藏的推荐阵容"
             hint="带阵容码与运营思路"
             action={
-              <Button variant="ghost" size="sm" onPress={goOfficial}>去官方阵容库</Button>
+              <Button variant="ghost" size="sm" onPress={goOfficial}>去推荐阵容</Button>
             }
           />
           <If
             when={official().length > 0}
-            else={<EmptyHint text="还没有收藏官方阵容。在官方阵容详情页点「收藏」即可保存。" />}
+            else={<EmptyHint text="还没有收藏推荐阵容。在推荐阵容详情页点「收藏」即可保存。" />}
           >
             <View class="gap-2">
               <Each of={official()} key={(item) => item.lineupId}>
@@ -92,12 +92,12 @@ export function Favorites() {
                   <View class="flex-row items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
                     <View class="min-w-0 flex-1 gap-0.5">
                       <Text class="truncate text-sm font-medium text-foreground">{item().name}</Text>
-                      <Text class="text-xs text-muted-foreground">腾讯官方阵容</Text>
+                      <Text class="text-xs text-muted-foreground">推荐阵容</Text>
                     </View>
                     <Button
                       variant="outline"
                       size="sm"
-                      accessibilityLabel={`查看收藏官方阵容${item().name}`}
+                      accessibilityLabel={`查看收藏推荐阵容${item().name}`}
                       onPress={() => openOfficial(item().lineupId, item().name)}
                     >
                       查看

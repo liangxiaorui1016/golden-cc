@@ -1,4 +1,4 @@
-/** 腾讯官方阵容库：卡片为主，一次取到明细并直接展示英雄头像、作者、时间、赞与 shareCode。 */
+/** 推荐阵容：卡片为主，一次取到明细并直接展示英雄头像、作者、时间、赞与 shareCode。 */
 import { computed, resource, Scroll, Text, View } from "nsh";
 import {
   Alert,
@@ -21,6 +21,7 @@ import type { OfficialLineup, OfficialSeason } from "../data/types";
 import { formatInt, timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingCards } from "../ui/LoadingCards";
+import { errorText } from "../ui/errorText";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { boardUnitsFromOfficial, lineupMainUnits } from "../components/compView";
 import { officialQuery, openOfficial } from "../store";
@@ -100,16 +101,15 @@ export function OfficialLineups() {
 
   const subtitle = () => {
     const result = data();
-    if (!result) return "读取腾讯官方阵容库…";
-    const season = seasonRes();
-    return `腾讯官方 · 共 ${result.items.length} 套 · 赛季 ${season?.seasonName ?? season?.season ?? "当前赛季"}${season?.officialVersion ? ` · 官方 ${season.officialVersion}` : ""}`;
+    if (!result) return "正在读取阵容…";
+    return `共 ${result.items.length} 套阵容`;
   };
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
       <PageHeader
-        title="官方阵容库"
-        eyebrow="腾讯官方 · 金铲铲之战"
+        title="推荐阵容"
+        eyebrow="金铲铲国服"
         subtitle={subtitle()}
       />
 
@@ -117,8 +117,8 @@ export function OfficialLineups() {
         <View class="min-w-48 flex-1">
           <Input
             size="sm"
-            placeholder="搜索官方阵容名、作者或阵容码…"
-            accessibilityLabel="搜索官方阵容"
+            placeholder="搜索阵容名、作者或阵容码…"
+            accessibilityLabel="搜索推荐阵容"
             value={officialQuery()}
             onChange={({ value }) => officialQuery.set(value)}
           />
@@ -128,8 +128,8 @@ export function OfficialLineups() {
       <If when={data.error()}>
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
-            <AlertTitle>官方阵容库加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertTitle>推荐阵容加载失败</AlertTitle>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>
@@ -151,7 +151,7 @@ export function OfficialLineups() {
                   <EmptyMedia variant="icon">
                     <Icon name="search" />
                   </EmptyMedia>
-                  <EmptyTitle>没有匹配的官方阵容</EmptyTitle>
+                  <EmptyTitle>没有匹配的阵容</EmptyTitle>
                   <EmptyDescription>换一个关键词，或清空搜索框。</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>

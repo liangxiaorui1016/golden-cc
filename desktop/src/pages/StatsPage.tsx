@@ -18,6 +18,7 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import { fetchStats } from "../data/dataj";
+import { errorText } from "../ui/errorText";
 import type {
   EquipStatsRow,
   HeroStatsRow,
@@ -229,8 +230,8 @@ export function StatsPage(props: { kind: StatsKind }) {
 
   const subtitle = () => {
     const result = data();
-    if (!result) return "读取当前版本统计…";
-    return `dataj ${META[kind()].noun}统计 · 共 ${result.length} 条 · 按均排/前四/登顶/出场/样本排序`;
+    if (!result) return "正在读取统计…";
+    return `共 ${result.length} 条`;
   };
 
   const emptyText = () => {
@@ -268,7 +269,7 @@ export function StatsPage(props: { kind: StatsKind }) {
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
             <AlertTitle>{meta().noun}数据加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>

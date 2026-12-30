@@ -82,7 +82,7 @@ export async function loadBasicConfig(signal?: AbortSignal): Promise<BasicConfig
     basicInflight = (async () => {
       const text = await fetchText(BASIC_CONFIG_URL, { signal });
       const config = parseBasicConfig(text);
-      if (!config.mode) throw new Error("官方 basicConfig 里没有 mode");
+      if (!config.mode) throw new Error("基础配置里没有 mode");
       basicCache = config;
       return config;
     })();
@@ -102,7 +102,7 @@ async function latestVersionEntry(config: BasicConfig, signal?: AbortSignal): Pr
   const entries = (await loadVersionConfig(signal)).filter(
     (entry) => String(entry.mode ?? "") === config.mode,
   );
-  if (entries.length === 0) throw new Error(`官方版本配置里没有 mode=${config.mode} 的条目`);
+  if (entries.length === 0) throw new Error(`版本配置里没有 mode=${config.mode} 的条目`);
   const marked = entries.find((entry) => String(entry.is_newest_version ?? "") === "1");
   if (marked) return marked;
   let newest = entries[0];
@@ -158,7 +158,7 @@ export async function loadOfficialSeason(signal?: AbortSignal): Promise<Official
         season: config.season,
         channel: config.channel,
         officialVersion: String(entry.version ?? ""),
-        seasonName: String(entry.name ?? "官方赛季"),
+        seasonName: String(entry.name ?? "当前赛季"),
         heroes: toEntryMap(heroRows),
         equips: toEntryMap(equipRows),
         traits: toEntryMap(traitRows),
@@ -210,7 +210,7 @@ export async function loadOfficialLineups(signal?: AbortSignal): Promise<LineupR
         const id = String(raw["id"] ?? "");
         return {
           id,
-          name: detail.line_name || (typeof raw["name"] === "string" ? raw["name"] : "") || `官方阵容 ${id}`,
+          name: detail.line_name || (typeof raw["name"] === "string" ? raw["name"] : "") || `阵容 ${id}`,
           author: raw["author"] === undefined ? undefined : String(raw["author"]),
           rel_time: raw["rel_time"] === undefined ? undefined : String(raw["rel_time"]),
           like: (raw["like"] as string | number | null | undefined) ?? null,

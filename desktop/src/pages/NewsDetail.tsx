@@ -4,6 +4,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle, Button, Spinner } fro
 import { fetchOfficialNewsDetail } from "../data/official";
 import { timeShort } from "../format";
 import { goNews } from "../store";
+import { errorText } from "../ui/errorText";
 
 export function NewsDetail(props: { docId: string; title: string }) {
   const data = resource(async ({ signal }) => fetchOfficialNewsDetail(props.docId, signal));
@@ -29,7 +30,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
           variant="ghost"
           iconOnly
           icon="chevron-left"
-          accessibilityLabel="返回官方公告"
+          accessibilityLabel="返回公告"
           onPress={goNews}
         />
         <View class="min-w-0 flex-1 gap-0.5">
@@ -38,7 +39,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
           </Text>
           <Text class="text-sm text-muted-foreground">
             {data()
-              ? `${data()?.author || "腾讯官方"} · ${timeShort(data()?.publishTime || data()?.created)}`
+              ? `${data()?.author || "—"} · ${timeShort(data()?.publishTime || data()?.created)}`
               : "读取公告正文…"}
           </Text>
         </View>
@@ -48,7 +49,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
             <AlertTitle>公告正文加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>
@@ -76,9 +77,6 @@ export function NewsDetail(props: { docId: string; title: string }) {
                 )}
               </Each>
             </If>
-            <Text class="text-xs text-muted-foreground">
-              来源：腾讯金铲铲之战官方公开公告
-            </Text>
           </View>
         </Scroll>
       </If>

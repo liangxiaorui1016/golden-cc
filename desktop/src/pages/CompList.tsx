@@ -30,6 +30,7 @@ import { loadOfficialSeason } from "../data/official";
 import type { CompSummary } from "../data/types";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingCards } from "../ui/LoadingCards";
+import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
 import { CompTableRow } from "../components/CompTableRow";
 import { compQuery, compSort, compTier, compView, openComp } from "../store";
@@ -105,9 +106,8 @@ export function CompList() {
 
   const subtitle = () => {
     const result = data();
-    if (!result) return "读取当前赛季阵容数据…";
-    const season = seasonRes()?.officialVersion;
-    return `dataj ${result.gameVersion} · 共 ${result.comps.length} 套阵容 · 赛季 ${result.setId}${season ? ` · 官方 ${season}` : ""}`;
+    if (!result) return "正在读取阵容…";
+    return `共 ${result.comps.length} 套阵容`;
   };
 
   const clearFilters = () => {
@@ -175,7 +175,7 @@ export function CompList() {
         {(error) => (
           <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
             <AlertTitle>阵容排行加载失败</AlertTitle>
-            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
               <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
             </AlertAction>
