@@ -27,51 +27,10 @@ import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { StatStrip } from "../ui/StatStrip";
 import { GameIcon } from "./GameIcon";
-import { HeroPortrait } from "./HeroPortrait";
+import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
 import { RateBars } from "./RateBars";
 import { TraitIcon } from "./TraitIcon";
-
-interface HeroItem {
-  name: string;
-  picture?: string | null;
-  price?: number | null;
-  sampleCount?: number | null;
-}
-
-function HeroGrid(props: { heroes: HeroItem[] }) {
-  const max = () => Math.max(1, ...(props.heroes ?? []).map((hero) => hero.sampleCount ?? 0));
-  return (
-    <View class="flex-row flex-wrap gap-3">
-      <Each of={props.heroes ?? []} key={(hero) => hero.name}>
-        {(hero) => (
-          <View class="w-20 items-center gap-1">
-            <HeroPortrait
-              name={hero().name}
-              picture={hero().picture}
-              price={hero().price}
-              size={48}
-            />
-            <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
-            <If when={hero().sampleCount !== undefined && hero().sampleCount !== null}>
-              <View class="h-1 w-full overflow-hidden rounded-full bg-muted">
-                <View
-                  class="h-full rounded-full bg-chart-1"
-                  style={{
-                    width: `${Math.max(4, Math.min(100, ((hero().sampleCount ?? 0) / max()) * 100)).toFixed(0)}%` as `${number}%`,
-                  }}
-                />
-              </View>
-              <Text class="text-xs tabular-nums text-muted-foreground">
-                {formatCompact(hero().sampleCount)}
-              </Text>
-            </If>
-          </View>
-        )}
-      </Each>
-    </View>
-  );
-}
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
   const points = () => props.stats ?? [];
@@ -210,7 +169,7 @@ export function StatsDetail(props: {
       </View>
 
       <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
-        <Panel class="gap-3 p-5">
+        <Panel class="gap-3 p-4">
           <If
             when={description()}
             else={<Text class="text-[15px] leading-6 text-muted-foreground">暂无说明</Text>}
@@ -258,18 +217,17 @@ export function StatsDetail(props: {
           ]}
         />
 
-        <View class="flex-row flex-wrap items-start gap-4">
-          <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-            <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
-            <RateBars
-              top4Rate={row().top4Rate}
-              topRate={row().topRate}
-              playRate={row().playRate}
-            />
-          </Panel>
-
-          <If when={kind() === "equip"}>
-            <Panel class="min-w-[320px] flex-1 gap-3 p-4">
+        <If when={kind() === "equip"}>
+          <View class="flex-row flex-wrap items-stretch gap-4">
+            <Panel class="min-w-[220px] flex-1 gap-3 p-4">
+              <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+              <RateBars
+                top4Rate={row().top4Rate}
+                topRate={row().topRate}
+                playRate={row().playRate}
+              />
+            </Panel>
+            <Panel class="min-w-[440px] flex-[2] gap-3 p-4">
               <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} />
               <If
                 when={heroes().length > 0}
@@ -278,17 +236,48 @@ export function StatsDetail(props: {
                 <HeroGrid heroes={heroes()} />
               </If>
             </Panel>
-          </If>
+          </View>
+        </If>
 
-          <If when={kind() === "hex"}>
-            <Panel class="min-w-[320px] flex-1 gap-3 p-4">
+        <If when={kind() === "hex"}>
+          <View class="flex-row flex-wrap items-stretch gap-4">
+            <Panel class="min-w-[280px] flex-1 gap-3 p-4">
+              <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+              <RateBars
+                top4Rate={row().top4Rate}
+                topRate={row().topRate}
+                playRate={row().playRate}
+              />
+            </Panel>
+            <Panel class="min-w-[280px] flex-1 gap-3 p-4">
               <SectionHeader title="适用阶段" hint={rounds().join(" / ") || undefined} />
               <RoundBars stats={hex().roundStats} />
             </Panel>
-          </If>
+          </View>
+        </If>
 
-          <If when={kind() === "trait"}>
-            <Panel class="min-w-[360px] flex-1 gap-3 p-4">
+        <If when={kind() === "trait"}>
+          <View class="flex-row flex-wrap items-stretch gap-4">
+            <View class="min-w-[300px] flex-[2] flex-col gap-4">
+              <Panel class="gap-3 p-4">
+                <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+                <RateBars
+                  top4Rate={row().top4Rate}
+                  topRate={row().topRate}
+                  playRate={row().playRate}
+                />
+              </Panel>
+              <Panel class="min-w-0 flex-1 gap-3 p-4">
+                <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} />
+                <If
+                  when={heroes().length > 0}
+                  else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
+                >
+                  <HeroGrid heroes={heroes()} />
+                </If>
+              </Panel>
+            </View>
+            <Panel class="min-w-[360px] flex-[3] gap-3 p-4">
               <SectionHeader title="激活档位" hint={`${tiers().length} 档`} />
               <If
                 when={tiers().length > 0}
@@ -297,20 +286,8 @@ export function StatsDetail(props: {
                 <TierList tiers={tiers()} />
               </If>
             </Panel>
-          </If>
-
-          <If when={kind() === "trait"}>
-            <Panel class="min-w-[320px] flex-1 gap-3 p-4">
-              <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} />
-              <If
-                when={heroes().length > 0}
-                else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
-              >
-                <HeroGrid heroes={heroes()} />
-              </If>
-            </Panel>
-          </If>
-        </View>
+          </View>
+        </If>
       </Scroll>
     </View>
   );
