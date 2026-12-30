@@ -4,6 +4,7 @@ import { compA, compS, DATAJ, network, openOptions } from "./test-fixtures";
 
 test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与清除、视图切换、刷新", async () => {
   const app = await open("./App.tsx", openOptions);
+  await app.waitFor("v0.3.0");
   await app.waitFor("琴女17");
   await app.waitFor("6护卫");
   await app.waitFor("未定级样本");
@@ -11,13 +12,13 @@ test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与�
   await app.wait(300);
 
   await app.press("label:梯队筛选");
-  await app.waitFor("A 级");
-  await app.press("A 级");
+  await app.waitFor("A 级阵容");
+  await app.press("A 级阵容");
   await app.waitFor("6护卫");
   await app.waitFor("琴女17", { state: "gone" });
   await app.press("label:梯队筛选");
-  await app.waitFor("未定级");
-  await app.press("未定级");
+  await app.waitFor("未定级阵容");
+  await app.press("未定级阵容");
   await app.waitFor("未定级样本");
 
   await app.press("label:梯队筛选");
@@ -138,4 +139,68 @@ test("加载失败显示错误，重试后恢复", async () => {
   await app.press("role:button[重试]");
   await app.waitFor("琴女17");
   expect(rankCalls).toBe(2);
+});
+
+test("总览：赛季指标、强势阵容、资料榜单与官方公告", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.press("role:button[总览]");
+  await app.waitFor("当前赛季");
+  await app.waitFor("官方赛季");
+  await app.waitFor("棱彩音乐盛典");
+  await app.waitFor("当前版本强势阵容");
+  await app.waitFor("资料榜单");
+  await app.waitFor("数据检索");
+  await app.waitFor("英雄");
+  await app.waitFor("琴女17");
+  await app.waitFor("腾讯官方公告");
+  await app.waitFor("《金铲铲之战》19.2d版本 12月24日更新公告");
+});
+
+test("数据检索：选择英雄后按 AND 条件检索并查看结果", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.press("role:button[数据检索]");
+  await app.waitFor("按手牌反查阵容");
+  await app.waitFor("检索条件");
+  await app.waitFor("label:选择英雄", { timeout: 15000 });
+  await app.press("label:选择英雄");
+  await app.waitFor("娑娜");
+  await app.press("娑娜");
+  await app.keyboard.press("escape");
+  await app.waitFor("已选 1 项 · 多条件为「同时满足」", { timeout: 5000 });
+  await app.press("role:button[开始检索]");
+  await app.waitFor("命中阵容");
+  await app.waitFor("1 套");
+  await app.waitFor("1,234");
+  await app.waitFor("琴女17");
+  await app.press("role:button[清空条件]");
+  await app.waitFor("选择至少一个条件后点「开始检索」，即可按手牌反查阵容。");
+});
+
+test("官方公告：列表 → 正文 → 返回", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.press("role:button[官方公告]");
+  await app.waitFor("腾讯官方 · 版本与活动");
+  await app.waitFor("《金铲铲之战》19.2d版本 12月24日更新公告");
+  await app.press("label:查看公告《金铲铲之战》19.2d版本 12月24日更新公告");
+  await app.waitFor("亲爱的弈士：");
+  await app.waitFor("本次更新调整了部分羁绊与英雄强度。");
+  await app.press("label:返回官方公告");
+  await app.waitFor("腾讯官方 · 版本与活动");
+});
+
+test("收藏：详情页收藏 → 我的收藏 → 取消收藏", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.press("role:button[查看琴女17]");
+  await app.waitFor("站位棋盘");
+  await app.press("label:收藏阵容");
+  await app.waitFor("已收藏");
+  await app.press("role:button[我的收藏]");
+  await app.waitFor("共收藏 1 套阵容、0 套官方阵容");
+  await app.waitFor("查看收藏阵容琴女17");
+  await app.press("label:取消收藏琴女17");
+  await app.waitFor("还没有收藏阵容。打开阵容详情，点右上角「收藏」即可保存。");
 });

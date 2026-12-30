@@ -1,11 +1,22 @@
-/** 腾讯金铲铲官方公开源：当前赛季资料（英雄/装备/羁绊/海克斯图标）与官方阵容库。 */
+/** 腾讯金铲铲官方公开源：当前赛季资料（英雄/装备/羁绊/海克斯图标）、官方阵容库与官方公告。 */
 
-import type { OfficialLineup, OfficialLineupDetail, OfficialSeason, OfficialSeasonEntry } from "./types";
+import { createHash } from "crypto";
+import type {
+  OfficialLineup,
+  OfficialLineupDetail,
+  OfficialNewsDetail,
+  OfficialNewsItem,
+  OfficialNewsResult,
+  OfficialSeason,
+  OfficialSeasonEntry,
+} from "./types";
 import { fetchJson, fetchText } from "./http";
 
 export const BASIC_CONFIG_URL = "https://jcc.qq.com/data-js/basicConfig.js";
 export const VERSION_CONFIG_URL = "https://game.gtimg.cn/images/lol/act/jkzlk/js/config/versiondataconfig.js";
 export const GTIMG_JS_BASE = "https://game.gtimg.cn/images/lol/act/jkzlk/js";
+export const NEWS_LIST_URL = "https://apps.game.qq.com/cmc/cross";
+export const NEWS_DETAIL_URL = "https://apps.game.qq.com/cmc/complexDetail";
 
 interface VersionEntry {
   mode?: string | number;
@@ -253,4 +264,87 @@ export function seasonEntry(season: OfficialSeason | null, kind: "hero" | "equip
   if (!season) return undefined;
   const map = kind === "hero" ? season.heroes : kind === "equip" ? season.equips : kind === "trait" ? season.traits : season.hexes;
   return map[String(id)];
+}
+
+// ---------------------------------------------------------------------------
+// 腾讯官方公告（列表 + 正文）
+// ---------------------------------------------------------------------------
+
+function textOf(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  return typeof value === "string" ? value : String(value);
+}
+
+/** 公告正文签名：md5("JK_gw" + "JK_gw" + "283" + unix_ts)。 */
+export function newsSign(timestamp: number): string {
+  return createHash("md5").update(`JK_gwJK_gw283${Math.trunc(timestamp)}`).digest("hex");
+}
+
+/** 把公告 HTML 转成阅读文本：保留段落换行、列表前缀，去掉脚本/样式与标签。 */
+export function htmlToText(raw: string): string {
+  if (!raw) return "";
+  let text = raw
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6]|tr|section|blockquote)>/gi, "\n")
+    .replace(/<(li|tr)[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&ldquo;/gi, "“")
+    .replace(/&rdquo;/gi, "”")
+    .replace(/&hellip;/gi, "…")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCharCode(parseInt(code, 16)));
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/[ \t\u3000]+/g, " ").trim());
+  text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return text;
+}
+
+/** 官方公告列表（`start` 偏移，`limit` 条数）。 */
+export async function fetchOfficialNews(start = 0, limit = 10, signal?: AbortSignal): Promise<OfficialNewsResult> {
+  const url = `${NEWS_LIST_URL}?serviceId=283&source=JK_gw&tagids=116054&typeids=1,2&logic=and&start=${start}&limit=${limit}`;
+  const payload = await fetchJson<{ data?: { total?: number; items?: Record<string, unknown>[] } }>(url, {
+    signal,
+    headers: { Referer: "https://jcc.qq.com/" },
+  });
+  const items: OfficialNewsItem[] = (payload?.data?.items ?? []).map((raw) => ({
+    id: textOf(raw["iDocID"]),
+    title: textOf(raw["sTitle"]),
+    author: textOf(raw["sAuthor"]) || undefined,
+    created: textOf(raw["sCreated"]) || undefined,
+    publishTime: textOf(raw["sIdxTime"]) || undefined,
+  }));
+  const total = payload?.data?.total;
+  return { total: typeof total === "number" ? total : undefined, start, limit, items };
+}
+
+/** 官方公告正文（返回纯文本与原始 HTML）。 */
+export async function fetchOfficialNewsDetail(docId: string, signal?: AbortSignal): Promise<OfficialNewsDetail> {
+  const ts = Math.floor(Date.now() / 1000);
+  const sign = newsSign(ts);
+  const url = `${NEWS_DETAIL_URL}?sign=${sign}&ibiz=283&source=JK_gw&subBiz=0&t=${ts}&id=${encodeURIComponent(docId)}&detailFlag=1`;
+  const payload = await fetchJson<{ data?: unknown }>(url, {
+    signal,
+    headers: { Referer: "https://jcc.qq.com/", Origin: "https://jcc.qq.com" },
+  });
+  const raw = payload?.data;
+  const entry = Array.isArray(raw) ? raw[0] : raw;
+  if (!entry || typeof entry !== "object") throw new Error("公告不存在或已下线");
+  const record = entry as Record<string, unknown>;
+  const html = textOf(record["sContent"]);
+  return {
+    id: docId,
+    title: textOf(record["sTitle"]),
+    author: textOf(record["sAuthor"]) || undefined,
+    created: textOf(record["sCreated"]) || undefined,
+    publishTime: textOf(record["sIdxTime"]) || undefined,
+    html,
+    text: htmlToText(html),
+  };
 }

@@ -1,0 +1,364 @@
+/** 总览：当前赛季、强势阵容、资料榜单与官方公告的一页式入口。 */
+import { computed, resource, Scroll, Text, View } from "nsh";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Icon,
+  type IconName,
+} from "nsh-ui";
+import { fetchCompRank, fetchStats } from "../data/dataj";
+import { fetchOfficialNews, loadOfficialSeason } from "../data/official";
+import type {
+  EquipStatsRow,
+  HeroStatsRow,
+  HexStatsRow,
+  OfficialSeason,
+  StatsKind,
+  StatsRowMap,
+  TraitStatsRow,
+} from "../data/types";
+import { formatCompact, formatNumber, formatPercent, timeShort } from "../format";
+import { favorites } from "../favorites";
+import { PageHeader } from "../ui/PageHeader";
+import { Panel, SectionHeader } from "../ui/Panel";
+import { MetricTile } from "../ui/MetricTile";
+import { LoadingCards } from "../ui/LoadingCards";
+import { CompCard } from "../components/CompCard";
+import { HeroPortrait } from "../components/HeroPortrait";
+import { GameIcon } from "../components/GameIcon";
+import { TraitIcon } from "../components/TraitIcon";
+import {
+  goComps,
+  goExplorer,
+  goFavorites,
+  goNews,
+  goOfficial,
+  goStats,
+  openComp,
+  openNews,
+} from "../store";
+
+type AnyRow = StatsRowMap[StatsKind];
+
+function rowName(row: AnyRow): string {
+  return (row as { name?: string }).name ?? "";
+}
+
+function rowMetric(row: AnyRow, key: string): number | null {
+  const value = (row as unknown as Record<string, unknown>)[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function topRows(kind: StatsKind, rows: AnyRow[] | undefined, limit = 5): AnyRow[] {
+  const sorted = [...(rows ?? [])].sort(
+    (left, right) => (rowMetric(right, "playRate") ?? -1) - (rowMetric(left, "playRate") ?? -1),
+  );
+  const seen = new Set<string>();
+  const out: AnyRow[] = [];
+  for (const row of sorted) {
+    const name = rowName(row);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push(row);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function QuickTile(props: { icon: IconName; title: string; desc: string; onPress: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      accessibilityLabel={`打开${props.title}`}
+      onPress={props.onPress}
+      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+    >
+      <View class="size-9 flex-none items-center justify-center rounded-lg bg-muted">
+        <Icon name={props.icon} size="sm" class="text-foreground" />
+      </View>
+      <View class="min-w-0 flex-1 gap-0.5">
+        <Text class="text-sm font-semibold text-foreground">{props.title}</Text>
+        <Text class="truncate text-xs text-muted-foreground">{props.desc}</Text>
+      </View>
+      <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
+    </Button>
+  );
+}
+
+function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | undefined; onMore: () => void }) {
+  const top = () => topRows(props.kind, props.rows);
+  return (
+    <Panel class="min-w-[250px] flex-1 gap-2 p-4">
+      <SectionHeader
+        title={props.title}
+        hint="按出场率"
+        action={
+          <Button variant="ghost" size="sm" accessibilityLabel={`查看全部${props.title}`} onPress={props.onMore}>
+            全部
+          </Button>
+        }
+      />
+      <If
+        when={top().length > 0}
+        else={<Text class="py-4 text-center text-xs text-muted-foreground">暂无数据</Text>}
+      >
+        <View class="gap-1">
+          <Each of={top()} key={(row) => `${props.kind}-${rowName(row)}`}>
+            {(row) => (
+              <View class="h-10 flex-row items-center gap-2">
+                <If when={props.kind === "hero"}>
+                  <HeroPortrait
+                    name={rowName(row())}
+                    picture={(row() as HeroStatsRow).picture}
+                    price={(row() as HeroStatsRow).price}
+                    size={30}
+                  />
+                </If>
+                <If when={props.kind === "equip"}>
+                  <GameIcon name={rowName(row())} src={(row() as EquipStatsRow).picture} size={30} />
+                </If>
+                <If when={props.kind === "hex"}>
+                  <GameIcon name={rowName(row())} src={(row() as HexStatsRow).icon} size={30} />
+                </If>
+                <If when={props.kind === "trait"}>
+                  <TraitIcon name={rowName(row())} picture={(row() as TraitStatsRow).picture} size={30} />
+                </If>
+                <Text class="min-w-0 flex-1 truncate text-sm text-foreground">{rowName(row())}</Text>
+                <Text class="w-16 flex-none text-right text-sm tabular-nums text-foreground">
+                  {formatPercent(rowMetric(row(), "top4Rate"))}
+                </Text>
+                <Text class="w-14 flex-none text-right text-xs tabular-nums text-muted-foreground">
+                  {formatPercent(rowMetric(row(), "playRate"))}
+                </Text>
+              </View>
+            )}
+          </Each>
+        </View>
+      </If>
+    </Panel>
+  );
+}
+
+export function Home() {
+  const rankRes = resource(async ({ signal }) => fetchCompRank(signal));
+  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const statsRes = resource(async ({ signal }) => {
+    const [hero, equip, hex, trait] = await Promise.all([
+      fetchStats("hero", signal),
+      fetchStats("equip", signal),
+      fetchStats("hex", signal),
+      fetchStats("trait", signal),
+    ]);
+    return { hero, equip, hex, trait };
+  });
+  const newsRes = resource(async ({ signal }) => fetchOfficialNews(0, 4, signal));
+
+  const topComps = computed(() => {
+    const order: Record<string, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 };
+    const tierRank = (tier: string | null | undefined) => (tier ? (order[tier.toUpperCase()] ?? 9) : 10);
+    return [...(rankRes()?.comps ?? [])]
+      .sort(
+        (left, right) =>
+          tierRank(left.tier) - tierRank(right.tier) || (left.avgPlacement ?? 99) - (right.avgPlacement ?? 99),
+      )
+      .slice(0, 4);
+  });
+
+  const latestNews = computed(() => (newsRes()?.items ?? []).slice(0, 4));
+
+  const loadingRank = () => {
+    const state = rankRes.state();
+    return state === "unresolved" || state === "pending";
+  };
+  const loadingStats = () => {
+    const state = statsRes.state();
+    return state === "unresolved" || state === "pending";
+  };
+  const loadingNews = () => {
+    const state = newsRes.state();
+    return state === "unresolved" || state === "pending";
+  };
+  const refreshing = () =>
+    rankRes.state() === "refreshing" || statsRes.state() === "refreshing" || newsRes.state() === "refreshing";
+
+  const refreshAll = () => {
+    rankRes.refetch();
+    seasonRes.refetch();
+    statsRes.refetch();
+    newsRes.refetch();
+  };
+
+  const season = (): OfficialSeason | null => seasonRes() ?? null;
+  const subtitle = () => {
+    const rank = rankRes();
+    const current = season();
+    const parts: string[] = [];
+    if (rank) parts.push(`dataj ${rank.gameVersion}`);
+    if (current) parts.push(`官方 ${current.officialVersion} · ${current.seasonName}`);
+    return parts.length > 0 ? parts.join(" · ") : "读取当前版本数据…";
+  };
+
+  return (
+    <View class="min-h-0 min-w-0 flex-1">
+      <PageHeader
+        title="总览"
+        eyebrow="金铲铲国服 · 当前版本"
+        subtitle={subtitle()}
+        actions={
+          <Button variant="outline" size="sm" loading={refreshing()} onPress={refreshAll}>
+            刷新全部
+          </Button>
+        }
+      />
+
+      <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>
+        <View class="flex-row flex-wrap gap-4">
+          <QuickTile icon="search" title="数据检索" desc="按手牌反查阵容" onPress={goExplorer} />
+          <QuickTile icon="archive" title="官方阵容库" desc="官方阵容与运营思路" onPress={goOfficial} />
+          <QuickTile icon="info" title="官方公告" desc="版本更新与活动" onPress={goNews} />
+          <QuickTile
+            icon="check"
+            title="我的收藏"
+            desc={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
+            onPress={goFavorites}
+          />
+        </View>
+
+        <Panel class="gap-3 p-4">
+          <SectionHeader title="当前赛季" hint="腾讯官方 + dataj" />
+          <View class="flex-row flex-wrap gap-2">
+            <MetricTile label="官方赛季" value={season()?.seasonName ?? "—"} class="min-w-28" />
+            <MetricTile label="官方版本" value={season()?.officialVersion ?? "—"} class="min-w-28" />
+            <MetricTile label="dataj 版本" value={rankRes()?.gameVersion ?? "—"} class="min-w-28" />
+            <MetricTile
+              label="赛季阵容"
+              value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"}
+              class="min-w-28"
+            />
+          </View>
+        </Panel>
+
+        <View class="gap-3">
+          <SectionHeader
+            title="当前版本强势阵容"
+            hint="按梯队与平均排名"
+            action={
+              <Button variant="ghost" size="sm" onPress={goComps}>查看全部</Button>
+            }
+          />
+          <If when={rankRes.error()}>
+            {(error) => (
+              <Alert variant="destructive" icon="octagon-x">
+                <AlertTitle>阵容数据加载失败</AlertTitle>
+                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm" onPress={() => rankRes.refetch()}>重试</Button>
+                </AlertAction>
+              </Alert>
+            )}
+          </If>
+          <If when={loadingRank() && !rankRes.error()}>
+            <LoadingCards class="px-0 pb-0" />
+          </If>
+          <If when={!rankRes.error() && !loadingRank() && topComps().length > 0}>
+            <View class="flex-row flex-wrap gap-4">
+              <Each of={topComps()} key={(comp) => comp.compId}>
+                {(comp) => (
+                  <CompCard
+                    comp={comp()}
+                    season={season()}
+                    onOpen={() => openComp(comp().compId, rankRes()?.gameVersion ?? "", comp().name)}
+                  />
+                )}
+              </Each>
+            </View>
+          </If>
+        </View>
+
+        <View class="gap-3">
+          <SectionHeader title="资料榜单" hint="按出场率排序的 Top 5" />
+          <If when={statsRes.error()}>
+            {(error) => (
+              <Alert variant="destructive" icon="octagon-x">
+                <AlertTitle>资料榜单加载失败</AlertTitle>
+                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm" onPress={() => statsRes.refetch()}>重试</Button>
+                </AlertAction>
+              </Alert>
+            )}
+          </If>
+          <If when={loadingStats() && !statsRes.error()}>
+            <LoadingCards class="px-0 pb-0" />
+          </If>
+          <If when={!!statsRes() && !statsRes.error()}>
+            <View class="flex-row flex-wrap gap-4">
+              <TopPanel title="英雄" kind="hero" rows={statsRes()?.hero as AnyRow[] | undefined} onMore={() => goStats("hero")} />
+              <TopPanel title="装备" kind="equip" rows={statsRes()?.equip as AnyRow[] | undefined} onMore={() => goStats("equip")} />
+              <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} onMore={() => goStats("hex")} />
+              <TopPanel title="羁绊" kind="trait" rows={statsRes()?.trait as AnyRow[] | undefined} onMore={() => goStats("trait")} />
+            </View>
+          </If>
+        </View>
+
+        <View class="gap-3">
+          <SectionHeader
+            title="腾讯官方公告"
+            hint="最新版本与活动"
+            action={
+              <Button variant="ghost" size="sm" onPress={goNews}>全部公告</Button>
+            }
+          />
+          <If when={newsRes.error()}>
+            {(error) => (
+              <Alert variant="destructive" icon="octagon-x">
+                <AlertTitle>官方公告加载失败</AlertTitle>
+                <AlertDescription>{String(error())}</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm" onPress={() => newsRes.refetch()}>重试</Button>
+                </AlertAction>
+              </Alert>
+            )}
+          </If>
+          <If when={loadingNews() && !newsRes.error()}>
+            <LoadingCards class="px-0 pb-0" />
+          </If>
+          <If when={!newsRes.error() && !loadingNews()}>
+            <Panel class="gap-1 p-2">
+              <If
+                when={latestNews().length > 0}
+                else={<Text class="px-2 py-3 text-sm text-muted-foreground">暂无公告</Text>}
+              >
+                <Each of={latestNews()} key={(item) => item.id}>
+                  {(item) => (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      accessibilityLabel={`查看公告${item().title}`}
+                      onPress={() => openNews(item().id, item().title)}
+                      class="h-auto w-full flex-row items-center justify-start gap-3 rounded-lg px-2 py-2 text-left"
+                    >
+                      <Text class="w-20 flex-none text-xs tabular-nums text-muted-foreground">
+                        {timeShort(item().publishTime || item().created).slice(0, 10)}
+                      </Text>
+                      <Text class="min-w-0 flex-1 truncate text-sm text-foreground">{item().title}</Text>
+                      <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
+                    </Button>
+                  )}
+                </Each>
+              </If>
+            </Panel>
+          </If>
+        </View>
+
+        <Text class="text-xs text-muted-foreground">
+          数据来自 dataj.cc 与腾讯金铲铲之战官方公开资料 · 仅作参考，不保证收益 · 当前赛季口径以页面标注为准
+        </Text>
+      </Scroll>
+    </View>
+  );
+}

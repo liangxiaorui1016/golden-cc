@@ -1,4 +1,4 @@
-/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、英雄资料库、官方阵容详情。 */
+/** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库、官方阵容、总览、检索与公告。 */
 import { open, test } from "nsh/test";
 import { openOptions } from "./test-fixtures";
 
@@ -40,12 +40,31 @@ async function capture(colorScheme: "light" | "dark") {
   await app.waitFor("运营攻略", { timeout: 30000 });
   await app.wait(2500);
   await app.screenshot(`shots/official-detail-${colorScheme}.png`);
+
+  await app.press("role:button[总览]");
+  await app.waitFor("当前版本强势阵容", { timeout: 30000 });
+  await app.waitFor("资料榜单", { timeout: 30000 });
+  await app.waitFor("腾讯官方公告", { timeout: 30000 });
+  await app.wait(4000);
+  await app.screenshot(`shots/home-${colorScheme}.png`);
+
+  await app.press("role:button[数据检索]");
+  await app.waitFor("按手牌反查阵容", { timeout: 30000 });
+  await app.waitFor("检索条件", { timeout: 30000 });
+  await app.waitFor("选择英雄（可多选）…", { timeout: 30000 });
+  await app.wait(2500);
+  await app.screenshot(`shots/explorer-${colorScheme}.png`);
+
+  await app.press("role:button[官方公告]");
+  await app.waitFor("腾讯官方 · 版本与活动", { timeout: 30000 });
+  await app.wait(4000);
+  await app.screenshot(`shots/news-${colorScheme}.png`);
 }
 
 test("live screenshots: light", async () => {
   await capture("light");
-}, 90000);
+}, 180000);
 
 test("live screenshots: dark", async () => {
   await capture("dark");
-}, 90000);
+}, 180000);

@@ -22,6 +22,7 @@ import { DistributionBars } from "../components/DistributionBars";
 import { CompBattleBuilds, CompTrend, Roster } from "../components/DetailExtra";
 import { CompEquipStats, CompHeroStats, CompHexStats } from "../components/DetailSections";
 import { boardUnitsFromComp, compTraitPicture } from "../components/compView";
+import { isFavoriteComp, toggleFavoriteComp } from "../favorites";
 import { goComps } from "../store";
 
 function avgTone(value: number | null | undefined): "default" | "up" | "down" {
@@ -81,6 +82,30 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
         </View>
         <If when={seasonRes.error()}>
           <Text class="text-xs text-muted-foreground">官方图标加载失败，已用首字占位</Text>
+        </If>
+        <If when={comp()}>
+          {(item) => (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={isFavoriteComp(props.compId) ? "check" : "plus"}
+              accessibilityLabel={isFavoriteComp(props.compId) ? "取消收藏阵容" : "收藏阵容"}
+              onPress={() => {
+                const added = toggleFavoriteComp({
+                  compId: props.compId,
+                  gameVersion: props.gameVersion,
+                  name: item().name,
+                  tier: item().tier,
+                  avgPlacement: item().avgPlacement,
+                  top4Rate: item().top4Rate,
+                  sampleCount: item().sampleCount,
+                });
+                toast(added ? "已收藏阵容" : "已取消收藏");
+              }}
+            >
+              {isFavoriteComp(props.compId) ? "已收藏" : "收藏"}
+            </Button>
+          )}
         </If>
       </View>
 

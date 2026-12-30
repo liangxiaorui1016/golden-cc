@@ -69,8 +69,8 @@ export function CompList() {
       return (li === -1 ? TIER_ORDER.length : li) - (ri === -1 ? TIER_ORDER.length : ri);
     });
     const items: SelectItem[] = [{ value: "all", title: "全部梯队" }];
-    for (const tier of sorted) items.push({ value: tier, title: `${tier} 级` });
-    if (hasNull) items.push({ value: "none", title: "未定级" });
+    for (const tier of sorted) items.push({ value: tier, title: `${tier} 级阵容` });
+    if (hasNull) items.push({ value: "none", title: "未定级阵容" });
     return items;
   });
 

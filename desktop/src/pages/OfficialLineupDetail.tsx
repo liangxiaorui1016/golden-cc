@@ -31,6 +31,7 @@ import {
   lineupReplaceHexIds,
   officialHexName,
 } from "../components/compView";
+import { isFavoriteOfficial, toggleFavoriteOfficial } from "../favorites";
 import { goOfficial } from "../store";
 
 const LEVELS = ["4", "5", "6", "7", "8", "9"];
@@ -129,6 +130,22 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           <Button variant="outline" size="sm" icon="copy" accessibilityLabel="复制官方阵容码" onPress={copyCode}>
             复制阵容码
           </Button>
+        </If>
+        <If when={lineup()}>
+          {(item) => (
+            <Button
+              variant="outline"
+              size="sm"
+              icon={isFavoriteOfficial(props.lineupId) ? "check" : "plus"}
+              accessibilityLabel={isFavoriteOfficial(props.lineupId) ? "取消收藏官方阵容" : "收藏官方阵容"}
+              onPress={() => {
+                const added = toggleFavoriteOfficial({ lineupId: props.lineupId, name: item().name });
+                toast(added ? "已收藏官方阵容" : "已取消收藏");
+              }}
+            >
+              {isFavoriteOfficial(props.lineupId) ? "已收藏" : "收藏"}
+            </Button>
+          )}
         </If>
       </View>
 

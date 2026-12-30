@@ -1,0 +1,140 @@
+/** 官方公告列表：搜索、发布时间的列表、加载/错误/空态。 */
+import { computed, resource, Scroll, Text, View } from "nsh";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Icon,
+  Input,
+} from "nsh-ui";
+import { fetchOfficialNews } from "../data/official";
+import { timeShort } from "../format";
+import { PageHeader } from "../ui/PageHeader";
+import { LoadingRows } from "../ui/LoadingCards";
+import { newsQuery, openNews } from "../store";
+
+export function NewsList() {
+  const data = resource(async ({ signal }) => fetchOfficialNews(0, 30, signal));
+
+  const items = computed(() => {
+    const q = newsQuery().trim().toLowerCase();
+    const all = data()?.items ?? [];
+    if (!q) return all;
+    return all.filter(
+      (item) => item.title.toLowerCase().includes(q) || (item.author ?? "").toLowerCase().includes(q),
+    );
+  });
+
+  const loading = () => {
+    const state = data.state();
+    return state === "unresolved" || state === "pending";
+  };
+
+  const subtitle = () => {
+    const result = data();
+    if (!result) return "读取腾讯官方公告…";
+    return `腾讯官方 · 共 ${result.total ?? result.items.length} 条 · 发布时间倒序`;
+  };
+
+  return (
+    <View class="min-h-0 min-w-0 flex-1">
+      <PageHeader
+        title="官方公告"
+        eyebrow="腾讯官方 · 版本与活动"
+        subtitle={subtitle()}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            loading={data.state() === "refreshing"}
+            onPress={() => data.refetch()}
+          >
+            刷新
+          </Button>
+        }
+      />
+
+      <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
+        <View class="min-w-48 flex-1">
+          <Input
+            size="sm"
+            placeholder="搜索公告标题或作者…"
+            accessibilityLabel="搜索官方公告"
+            value={newsQuery()}
+            onChange={({ value }) => newsQuery.set(value)}
+          />
+        </View>
+      </View>
+
+      <If when={data.error()}>
+        {(error) => (
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
+            <AlertTitle>官方公告加载失败</AlertTitle>
+            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertAction>
+              <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
+            </AlertAction>
+          </Alert>
+        )}
+      </If>
+
+      <If when={loading()}>
+        <LoadingRows />
+      </If>
+
+      <If when={!loading() && !data.error() && !!data()}>
+        <Scroll class="flex-1" contentClass="gap-2 px-6 pb-6" fadingEdgeLength={12}>
+          <If
+            when={items().length > 0}
+            else={
+              <Empty class="border border-dashed border-border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Icon name="search" />
+                  </EmptyMedia>
+                  <EmptyTitle>没有匹配的公告</EmptyTitle>
+                  <EmptyDescription>换一个关键词，或清空搜索框。</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button variant="outline" size="sm" onPress={() => newsQuery.set("")}>清空搜索</Button>
+                </EmptyContent>
+              </Empty>
+            }
+          >
+            <Each of={items()} key={(item) => item.id}>
+              {(item) => (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  accessibilityLabel={`查看公告${item().title}`}
+                  onPress={() => openNews(item().id, item().title)}
+                  class="h-auto w-full flex-row items-center justify-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+                >
+                  <View class="w-20 flex-none gap-0.5">
+                    <Text class="text-xs tabular-nums text-muted-foreground">
+                      {timeShort(item().publishTime || item().created).slice(0, 10)}
+                    </Text>
+                    <Text class="text-xs tabular-nums text-muted-foreground">
+                      {timeShort(item().publishTime || item().created).slice(11, 16)}
+                    </Text>
+                  </View>
+                  <Text class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item().title}</Text>
+                  <Text class="flex-none text-xs text-muted-foreground">{item().author || "腾讯官方"}</Text>
+                  <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
+                </Button>
+              )}
+            </Each>
+          </If>
+        </Scroll>
+      </If>
+    </View>
+  );
+}

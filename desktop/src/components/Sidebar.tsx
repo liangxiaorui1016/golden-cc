@@ -1,7 +1,7 @@
-/** 分组侧边栏：当前页高亮、页脚数据源说明。 */
+/** 分组侧边栏：导航分组、当前页高亮与页脚数据源说明。品牌位于顶部自绘标题栏。 */
 import { Text, View } from "nsh";
 import { Button, type IconName } from "nsh-ui";
-import { activeNav, goComps, goOfficial, goStats } from "../store";
+import { activeNav, goComps, goExplorer, goFavorites, goHome, goNews, goOfficial, goStats } from "../store";
 
 interface NavItem {
   key: string;
@@ -17,9 +17,14 @@ interface NavGroup {
 
 const GROUPS: NavGroup[] = [
   {
+    label: "主页",
+    items: [{ key: "home", label: "总览", icon: "layout-dashboard", onPress: goHome }],
+  },
+  {
     label: "阵容",
     items: [
       { key: "comps", label: "阵容排行", icon: "activity", onPress: goComps },
+      { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer },
       { key: "official", label: "官方阵容库", icon: "archive", onPress: goOfficial },
     ],
   },
@@ -32,25 +37,19 @@ const GROUPS: NavGroup[] = [
       { key: "stats:trait", label: "羁绊", icon: "layout-dashboard", onPress: () => goStats("trait") },
     ],
   },
+  {
+    label: "资讯与收藏",
+    items: [
+      { key: "news", label: "官方公告", icon: "info", onPress: goNews },
+      { key: "favorites", label: "我的收藏", icon: "check", onPress: goFavorites },
+    ],
+  },
 ];
 
 export function Sidebar() {
   return (
     <View class="w-52 flex-none border-r border-sidebar-border bg-sidebar">
-      <View class="flex-1 gap-4 px-3 pt-4 pb-3">
-        <View class="flex-row items-center gap-2.5 px-1">
-          <View
-            class="items-center justify-center bg-primary"
-            style={{ width: 34, height: 38, clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)" }}
-          >
-            <Text class="text-base font-semibold text-primary-foreground">铲</Text>
-          </View>
-          <View class="min-w-0 flex-1 gap-0.5">
-            <Text class="truncate text-base font-semibold text-sidebar-foreground">金铲铲助手</Text>
-            <Text class="text-xs text-muted-foreground">阵容 · 数据 · 官方库</Text>
-          </View>
-        </View>
-
+      <View class="flex-1 gap-3 px-3 pt-3 pb-3">
         <View class="gap-3">
           <Each of={GROUPS} key={(group) => group.label}>
             {(group) => (
@@ -87,7 +86,7 @@ export function Sidebar() {
       <View class="gap-1 border-t border-sidebar-border px-4 py-3">
         <Text class="text-xs text-muted-foreground">数据源</Text>
         <Text class="text-xs text-sidebar-foreground">dataj.cc · 腾讯官方</Text>
-        <Text class="text-xs text-muted-foreground">v0.2.0 · 国服</Text>
+        <Text class="text-xs text-muted-foreground">v0.3.0 · 国服</Text>
       </View>
     </View>
   );

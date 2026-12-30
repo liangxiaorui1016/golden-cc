@@ -443,7 +443,55 @@ const hexPayload = {
   },
 };
 
+export const newsItems = [
+  {
+    iDocID: "5258702461095106342",
+    sTitle: "《金铲铲之战》19.2d版本 12月24日更新公告",
+    sAuthor: "金铲铲之战",
+    sCreated: "2026-12-23 10:00:00",
+    sIdxTime: "2026-12-23 10:00:00",
+  },
+  {
+    iDocID: "5258702461095106343",
+    sTitle: "版本活动公告",
+    sAuthor: "金铲铲之战",
+    sCreated: "2026-12-20 10:00:00",
+    sIdxTime: "2026-12-20 10:00:00",
+  },
+];
+
+export const newsList = { status: 0, data: { total: 2, items: newsItems } };
+
+export const newsDetail = {
+  status: 0,
+  data: [
+    {
+      iDocID: "5258702461095106342",
+      sTitle: "《金铲铲之战》19.2d版本 12月24日更新公告",
+      sAuthor: "金铲铲之战",
+      sCreated: "2026-12-23 10:00:00",
+      sIdxTime: "2026-12-23 10:00:00",
+      sContent: "<p>亲爱的弈士：</p><p>本次更新调整了部分羁绊与英雄强度。</p><br/><p>· 修复了若干已知问题。</p>",
+    },
+  ],
+};
+
+export const explorerData = {
+  overview: { battleCount: 1234, avgPlacement: 3.45, top4Rate: 61.2, topRate: 18.7 },
+  comps: [compS],
+  heroes: [],
+  traits: [],
+  equips: [],
+  hexes: [],
+  heroEquips: [],
+  hero2Equips: [],
+  hero3Equips: [],
+};
+
 export const network = {
+  [`POST ${DATAJ}/explorer/query`]: { body: { code: 200, data: explorerData } },
+  "GET https://apps.game.qq.com/cmc/cross*": { body: newsList },
+  "GET https://apps.game.qq.com/cmc/complexDetail*": { body: newsDetail },
   [`GET ${DATAJ}/gamedata/gameVersion?setId=19`]: {
     body: {
       code: 200,

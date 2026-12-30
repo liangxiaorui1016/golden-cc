@@ -9,6 +9,11 @@ import type {
   CompHexesPiece,
   CompSummary,
   CompTrendPiece,
+  ExplorerOverview,
+  ExplorerResult,
+  ExplorerRule,
+  ExplorerSelection,
+  ExplorerTarget,
   GameVersion,
   PieceKind,
   StatsKind,
@@ -222,17 +227,78 @@ const STATS_URL: Record<StatsKind, string> = {
   trait: "trait",
 };
 
-/** 统计页是 SSR，没有 JSON API；每次打开页面请求一次真实页面。 */
+const statsCache = new Map<string, { at: number; rows: unknown[] }>();
+const STATS_TTL = 5 * 60 * 1000;
+
+function statsKey(kind: StatsKind, setId: number, gameVersion: string): string {
+  return `${kind}:${setId}:${gameVersion}`;
+}
+
+/** 统计页是 SSR，没有 JSON API；成功后短期缓存，首页/资料库/检索器共用。 */
 export async function fetchStats<K extends StatsKind>(
   kind: K,
   signal?: AbortSignal,
   setId = DEFAULT_SET_ID,
 ): Promise<StatsRowMap[K][]> {
   const gameVersion = await resolveVersion(signal, setId);
+  const key = statsKey(kind, setId, gameVersion);
+  const hit = statsCache.get(key);
+  if (hit && Date.now() - hit.at < STATS_TTL) return hit.rows as StatsRowMap[K][];
   const url = `${DATAJ_SITE}/${STATS_URL[kind]}?setId=${setId}&gameVersion=${encodeURIComponent(gameVersion)}`;
   const html = await fetchText(url, { signal, headers: { Accept: "text/html" } });
-  const rows = extractInitialRows(html);
-  return rows as StatsRowMap[K][];
+  const rows = (extractInitialRows(html) ?? []) as StatsRowMap[K][];
+  statsCache.set(key, { at: Date.now(), rows });
+  return rows;
+}
+
+/** 按名称解析检索器目标时保留的规则构造（与 CLI 同一请求契约）。 */
+function explorerRule(type: ExplorerRule["type"], target: ExplorerTarget): ExplorerRule {
+  return {
+    type,
+    targetId: String(target.id),
+    targetName: target.name,
+    starCount: "",
+    equipCount: "",
+    hexRound: "",
+    equipCarry: "",
+    nameMatch: false,
+    enable: true,
+    exclude: false,
+  };
+}
+
+/** 数据检索器：按英雄/装备/羁绊/海克斯组合过滤（AND）。 */
+export async function fetchExplorer(
+  selection: ExplorerSelection,
+  signal?: AbortSignal,
+): Promise<ExplorerResult> {
+  const version = await resolveVersion(signal);
+  const rules: ExplorerRule[] = [
+    ...selection.heroes.map((target) => explorerRule("hero", target)),
+    ...selection.equips.map((target) => explorerRule("equip", target)),
+    ...selection.traits.map((target) => explorerRule("trait", target)),
+    ...selection.hexes.map((target) => explorerRule("hex", target)),
+  ];
+  const filter = rules.length > 0 ? { combinator: "and", rules } : null;
+  const payload = await fetchJson<Envelope<Record<string, unknown>>>(
+    `${DATAJ_API}/explorer/query`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ setId: DEFAULT_SET_ID, version, filter }),
+      signal,
+    },
+  );
+  if (!payload || payload.code !== 200) {
+    const message = payload?.message ? `：${payload.message}` : "";
+    throw new Error(`dataj 检索失败 code=${payload?.code ?? "?"}${message}`);
+  }
+  const data = payload.data ?? {};
+  const rawOverview = data["overview"];
+  const overview: ExplorerOverview | null =
+    rawOverview && typeof rawOverview === "object" ? (rawOverview as ExplorerOverview) : null;
+  const comps = Array.isArray(data["comps"]) ? (data["comps"] as CompSummary[]) : [];
+  return { setId: DEFAULT_SET_ID, gameVersion: version, overview, comps };
 }
 
 export type { CompEquipStat };

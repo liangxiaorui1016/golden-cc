@@ -337,3 +337,70 @@ export interface OfficialLineup {
   shareCode: string;
   detail: OfficialLineupDetail;
 }
+
+/** 检索器条件目标（CLI 里由名称解析为 ID；界面直接使用下拉项）。 */
+export interface ExplorerTarget {
+  id: string;
+  name: string;
+}
+
+/** dataj 检索器规则（与 CLI explorer 一致）。 */
+export interface ExplorerRule {
+  type: "hero" | "equip" | "trait" | "hex";
+  targetId: string;
+  targetName: string;
+  starCount: string;
+  equipCount: string;
+  hexRound: string;
+  equipCarry: string;
+  nameMatch: boolean;
+  enable: boolean;
+  exclude: boolean;
+}
+
+export interface ExplorerOverview {
+  battleCount?: number | null;
+  avgPlacement?: number | null;
+  top4Rate?: number | null;
+  topRate?: number | null;
+}
+
+export interface ExplorerSelection {
+  heroes: ExplorerTarget[];
+  equips: ExplorerTarget[];
+  traits: ExplorerTarget[];
+  hexes: ExplorerTarget[];
+}
+
+export interface ExplorerResult {
+  setId: number;
+  gameVersion: string;
+  overview: ExplorerOverview | null;
+  comps: CompSummary[];
+}
+
+/** 腾讯官方公告列表条目。 */
+export interface OfficialNewsItem {
+  id: string;
+  title: string;
+  author?: string;
+  created?: string;
+  publishTime?: string;
+}
+
+export interface OfficialNewsResult {
+  total?: number;
+  start: number;
+  limit: number;
+  items: OfficialNewsItem[];
+}
+
+export interface OfficialNewsDetail {
+  id: string;
+  title: string;
+  author?: string;
+  created?: string;
+  publishTime?: string;
+  html: string;
+  text: string;
+}

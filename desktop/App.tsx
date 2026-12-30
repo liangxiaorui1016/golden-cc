@@ -1,14 +1,21 @@
-/** 金铲铲助手 v2：NSH 原生桌面壳。侧边栏分组导航 + 页面切换。 */
+/** 金铲铲助手：NSH 原生桌面壳。自绘标题栏 + 侧边栏分组导航 + 页面切换。 */
 import { mount, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { setTranslator, Toaster } from "nsh-ui";
+import { AppTitleBar } from "./src/components/AppTitleBar";
 import { Sidebar } from "./src/components/Sidebar";
+import { Home } from "./src/pages/Home";
 import { CompList } from "./src/pages/CompList";
 import { CompDetail } from "./src/pages/CompDetail";
+import { Explorer } from "./src/pages/Explorer";
 import { OfficialLineups } from "./src/pages/OfficialLineups";
 import { OfficialLineupDetail } from "./src/pages/OfficialLineupDetail";
+import { NewsList } from "./src/pages/NewsList";
+import { NewsDetail } from "./src/pages/NewsDetail";
+import { Favorites } from "./src/pages/Favorites";
 import { StatsPage } from "./src/pages/StatsPage";
 import { currentRoute } from "./src/store";
+import { loadFavorites } from "./src/favorites";
 
 setTranslator((key) => {
   const labels: Record<string, string> = {
@@ -82,19 +89,34 @@ function CurrentPage() {
     const route = currentRoute();
     return route.name === "official-detail" ? route : null;
   };
+  const newsDetailRoute = () => {
+    const route = currentRoute();
+    return route.name === "news-detail" ? route : null;
+  };
   const statsKind = () => {
     const route = currentRoute();
     return route.name === "stats" ? route.kind : null;
   };
+  const page = () => currentRoute().name;
   // 页面切换必须在 JSX 绑定里读取路由（组件体只运行一次）。
   return (
     <View class="min-h-0 min-w-0 flex-1">
-      {compRoute() ? (
+      {page() === "home" ? (
+        <Home />
+      ) : compRoute() ? (
         <CompDetail compId={compRoute()!.compId} gameVersion={compRoute()!.gameVersion} title={compRoute()!.title} />
+      ) : page() === "explorer" ? (
+        <Explorer />
       ) : officialRoute() ? (
         <OfficialLineups />
       ) : officialDetailRoute() ? (
         <OfficialLineupDetail lineupId={officialDetailRoute()!.lineupId} title={officialDetailRoute()!.title} />
+      ) : page() === "news" ? (
+        <NewsList />
+      ) : newsDetailRoute() ? (
+        <NewsDetail docId={newsDetailRoute()!.docId} title={newsDetailRoute()!.title} />
+      ) : page() === "favorites" ? (
+        <Favorites />
       ) : statsKind() === "hero" ? (
         <StatsPage kind="hero" />
       ) : statsKind() === "equip" ? (
@@ -112,18 +134,29 @@ function CurrentPage() {
 
 function App() {
   return (
-    <View class="min-h-0 flex-1 flex-row bg-background">
-      <Sidebar />
-      <View class="min-h-0 min-w-0 flex-1">
-        <CurrentPage />
+    <View class="min-h-0 flex-1 flex-col bg-background">
+      <AppTitleBar />
+      <View class="min-h-0 min-w-0 flex-1 flex-row">
+        <Sidebar />
+        <View class="min-h-0 min-w-0 flex-1">
+          <CurrentPage />
+        </View>
+        <Toaster />
       </View>
-      <Toaster />
     </View>
   );
 }
 
+void loadFavorites();
+
 mount(() => (
-  <Window id="main" title="金铲铲助手" defaultSize={{ width: 1280, height: 820 }} minSize={{ width: 1024, height: 680 }}>
+  <Window
+    id="main"
+    title="金铲铲助手"
+    titleBar={{ style: "hidden", height: 40, controls: "app" }}
+    defaultSize={{ width: 1280, height: 820 }}
+    minSize={{ width: 1024, height: 680 }}
+  >
     <App />
   </Window>
 ));
