@@ -255,3 +255,20 @@
 - 标题栏图标 hover 的收缩动画与侧边栏 `LayoutAnimation` 只在 headless 测试中验证状态与截图（hover 后截图、收起后截图），未在真实 `nsh run` 窗口逐帧目检动画手感。
 - 图标切换的「松开恢复」通过点击时把 hover 状态置 false 实现；指针停留在图标上不会重新触发 hover，移出再移入才会再次切换。
 - AI 页面的游戏美术资源按名称从当前赛季资料匹配（金克丝 / 蓝霸符 / 升级咯！ / 爵士乐 / 娑娜 / 伊莉丝 / 盖伦）；赛季改名或下架时回退为首字占位。
+
+### 7.2 本轮（主题 / 总览 / 棋盘 / 详情 / 视频）核对
+
+**已验证（截图 + 测试）**
+- 主题：以 NSH 官方 blue 预设为主色与表面基底，保留 nsh 胶囊控件与 Figtree，合并官方 longbridge 的彩色图表色（浅色用较深色保证对比度）；新增 `hero-*`、`tier-s-from/to/foreground/highlight` 等 token。S 级徽章改为金属金渐变 + 深金文字，浅/深截图确认不再像普通黄底标签。
+- 总览：顶部新增深蓝渐变赛季 Hero 横幅（赛季名、当前最强阵容、阵容/英雄/装备胶囊、4 个真实英雄头像、「查看强势阵容」），4 个快捷入口改为蓝/琥珀/紫/青绿彩色图标底；`home-light.png` / `home-dark.png` 确认无多余空白、明暗对比正常。
+- 棋盘：`Board.tsx` 改为 4×7 尖头六边形、奇偶行错位半格、六边形凹槽与行号 1–4 垂直居中，按面板宽度自适应（1280 宽约 80px 格子，1024 宽约 50px，不溢出）；`comp-detail-light.png` / `comp-detail-dark.png` 确认。
+- 详情布局：`HeroGrid` 头像 48→60px、统一 `w-24` 列宽、名称/样本条/数字同列对齐；装备为「核心占比 : 推荐英雄」1:2；海克斯为「核心占比 / 适用阶段」两列；羁绊改为上排「核心占比 + 激活档位」、下排「所属英雄」通栏，避免三列高低差与强行拉伸留白；三种详情区块竖条分别用琥珀/紫/蓝。`stats-equip-detail-{light,dark}.png`、`stats-hex-detail-{light,dark}.png`、`stats-trait-detail-{light,dark}.png` 确认。
+- 视频：装备/羁绊/海克斯详情页头右侧有「看视频」；`VideoButton` 用 nsh-ui `Button` + `Dialog`，未命中逐条视频时用 NSH `WebView` 打开 `https://search.bilibili.com/video?keyword=金铲铲之战 <名称> <类型>`（760×428，远程访问、不下载）。真实 Win32 测试宿主已加载出 B 站视频搜索结果（`kda-video-dialog-light.png` / `media-webview-light.png`）；WebView 失败时显示「在浏览器打开」。
+- 视频资源调研：官方 `equip.js` / `hex.js` / `trait.js`（19.19.4-S20）不含 video 字段；官方 B 站账号与 TFT 官方 YouTube 未发现逐条装备/羁绊/海克斯视频，只有赛季/分类级内容。`CURATED_VIDEOS` 保持为空，不把旧赛季或分类级视频冒充逐条视频。
+- `nsh check` 通过、`nsh build` 0 警告、`nsh test --target windows --headless` 22 条通过（App.test 14、Media.test 5、Screenshots.test 3）。
+
+**未验证 / 限制**
+- B 站搜索结果页在应用内已实际加载，但**未验证在 WebView 内点开某个视频后的实际播放**（可能需要 B 站登录或受网络/编码影响）；逐条官方视频当前不存在，`Video` 直链模式只用假 URL 验证了加载失败兜底。
+- K/DA 详情在测试夹具里所属英雄为 0（官方赛季夹具未含 K/DA 英雄映射），真实 8 名英雄的头像网格未截图；主唱（9 名英雄）的 live 截图已覆盖通栏英雄网格。
+- 1024 窄窗只做了装备/羁绊详情与棋盘的专项截图，未在真实可交互窗口逐个页面手测；tooltip 悬浮与窗口拖动 resize 未逐帧验证。
+- 未做读屏人工测试；键盘/焦点沿用 nsh-ui 组件能力。
