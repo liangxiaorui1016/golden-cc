@@ -47,7 +47,7 @@ export function mediaKindLabel(kind: MediaKind): string {
 
 /** B 站综合搜索页；keyword 与页面实际使用的参数一致。 */
 export function bilibiliSearchUrl(name: string, label: string): string {
-  return `https://search.bilibili.com/all?keyword=${encodeURIComponent(`金铲铲之战 ${name} ${label}`)}`;
+  return `https://search.bilibili.com/video?keyword=${encodeURIComponent(`金铲铲之战 ${name} ${label}`)}`;
 }
 
 /** 在给定的逐条视频表中查找；id 或名称任一命中即可。 */

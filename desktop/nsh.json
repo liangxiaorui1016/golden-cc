@@ -33,7 +33,10 @@
         "bilibili.com",
         "*.bilibili.com",
         "*.bilivideo.com",
-        "*.hdslb.com"
+        "*.hdslb.com",
+        "*.biliapi.net",
+        "*.akamaized.net",
+        "*.acgvideo.com"
       ]
     },
     "openUrl": { "schemes": ["https"] },

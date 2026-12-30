@@ -30,8 +30,8 @@ export interface VideoButtonProps {
 }
 
 export function VideoButton(props: VideoButtonProps) {
-  const target = props.target ?? videoFor(props.kind, props.name, props.id);
-  const title = props.name + " · 视频讲解";
+  const target = () => props.target ?? videoFor(props.kind, props.name, props.id);
+  const title = () => props.name + " · 视频讲解";
   return (
     <Dialog
       trigger={
@@ -47,17 +47,17 @@ export function VideoButton(props: VideoButtonProps) {
     >
       <DialogContent class="max-w-[860px]">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{title()}</DialogTitle>
           <DialogDescription>
-            {target.mode === "video"
+            {target().mode === "video"
               ? "当前赛季官方 / 精选视频"
               : "在应用内打开 B 站搜索结果，选择视频播放"}
           </DialogDescription>
         </DialogHeader>
-        {target.mode === "video" ? (
-          <VideoPane target={target} />
+        {target().mode === "video" ? (
+          <VideoPane target={target()} />
         ) : (
-          <WebPagePane target={target} />
+          <WebPagePane target={target()} />
         )}
       </DialogContent>
     </Dialog>

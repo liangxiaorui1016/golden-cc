@@ -31,6 +31,7 @@ import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
 import { RateBars } from "./RateBars";
 import { TraitIcon } from "./TraitIcon";
+import { VideoButton } from "./VideoButton";
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
   const points = () => props.stats ?? [];
@@ -140,6 +141,15 @@ export function StatsDetail(props: {
   };
   const tiers = () => traitTiers(traitRows());
   const rounds = () => (kind() === "hex" ? hex().rounds ?? [] : []);
+  const videoId = () => {
+    const value =
+      kind() === "equip"
+        ? equip().equipId
+        : kind() === "hex"
+          ? props.hexInfoId ?? hex().hexId
+          : trait().traitId;
+    return value === undefined || value === null ? undefined : String(value);
+  };
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
@@ -167,6 +177,9 @@ export function StatsDetail(props: {
             </Text>
             <Text class="truncate text-sm text-muted-foreground">{meta()}</Text>
           </View>
+        </View>
+        <View class="flex-none">
+          <VideoButton kind={kind()} name={row().name} id={videoId()} />
         </View>
       </View>
 
@@ -259,9 +272,9 @@ export function StatsDetail(props: {
         </If>
 
         <If when={kind() === "trait"}>
-          <View class="flex-row flex-wrap items-start gap-4">
-            <View class="min-w-[300px] flex-[2] flex-col gap-4">
-              <Panel class="gap-3 p-4">
+          <View class="gap-4">
+            <View class="flex-row flex-wrap items-start gap-4">
+              <Panel class="min-w-[280px] flex-1 gap-3 p-4">
                 <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
                 <RateBars
                   top4Rate={row().top4Rate}
@@ -269,23 +282,23 @@ export function StatsDetail(props: {
                   playRate={row().playRate}
                 />
               </Panel>
-              <Panel class="min-w-0 gap-3 p-4">
-                <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} accent={accent()} />
+              <Panel class="min-w-[420px] flex-[2] gap-3 p-4">
+                <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
                 <If
-                  when={heroes().length > 0}
-                  else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
+                  when={tiers().length > 0}
+                  else={<Text class="text-sm text-muted-foreground">暂无档位数据</Text>}
                 >
-                  <HeroGrid heroes={heroes()} />
+                  <TierList tiers={tiers()} />
                 </If>
               </Panel>
             </View>
-            <Panel class="min-w-[360px] flex-[3] gap-3 p-4">
-              <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
+            <Panel class="gap-3 p-4">
+              <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} accent={accent()} />
               <If
-                when={tiers().length > 0}
-                else={<Text class="text-sm text-muted-foreground">暂无档位数据</Text>}
+                when={heroes().length > 0}
+                else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
               >
-                <TierList tiers={tiers()} />
+                <HeroGrid heroes={heroes()} />
               </If>
             </Panel>
           </View>

@@ -7,14 +7,14 @@ const appOptions = { width: 1280, height: 900, platform: "windows" as const };
 test("bilibiliSearchUrl：按「金铲铲之战 + 名称 + 标签」编码，特殊字符不丢失", () => {
   const url = bilibiliSearchUrl("石像鬼石板甲", "装备");
   expect(url).toBe(
-    "https://search.bilibili.com/all?keyword=" +
+    "https://search.bilibili.com/video?keyword=" +
       encodeURIComponent("金铲铲之战 石像鬼石板甲 装备"),
   );
   expect(url).toContain("%E9%87%91%E9%93%B2%E9%93%B2%E4%B9%8B%E6%88%98");
   expect(url).toContain("%20%E7%9F%B3%E5%83%8F%E9%AC%BC%E7%9F%B3%E6%9D%BF%E7%94%B2%20");
   expect(bilibiliSearchUrl("升级咯！", "海克斯")).toContain(encodeURIComponent("升级咯！"));
   expect(bilibiliSearchUrl("A&B", "装备")).toContain("A%26B");
-  expect(url.startsWith("https://search.bilibili.com/all?keyword=")).toBe(true);
+  expect(url.startsWith("https://search.bilibili.com/video?keyword=")).toBe(true);
 });
 
 test("videoFor：逐条视频命中返回 video，未命中返回 B 站搜索 webview", () => {
