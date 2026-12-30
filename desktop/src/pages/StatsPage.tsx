@@ -1,0 +1,315 @@
+/** 英雄/装备/海克斯/羁绊资料库：真实图片 + 虚拟化数据表、搜索、排序与独立状态。 */
+import { computed, List, resource, signal, Text, View } from "nsh";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Icon,
+  Input,
+  Select,
+  type SelectItem,
+} from "nsh-ui";
+import { fetchStats } from "../data/dataj";
+import type {
+  EquipStatsRow,
+  HeroStatsRow,
+  HexStatsRow,
+  StatsKind,
+  StatsRowMap,
+  TraitStatsRow,
+} from "../data/types";
+import { formatCompact, formatNumber, formatPercent } from "../format";
+import { PageHeader } from "../ui/PageHeader";
+import { LoadingRows } from "../ui/LoadingCards";
+import { GameIcon } from "../components/GameIcon";
+import { HeroPortrait } from "../components/HeroPortrait";
+import { ItemIcon } from "../components/ItemIcon";
+import { TraitIcon } from "../components/TraitIcon";
+
+type AnyRow = StatsRowMap[StatsKind];
+
+const META: Record<StatsKind, { title: string; eyebrow: string; placeholder: string; noun: string }> = {
+  hero: { title: "英雄", eyebrow: "资料库 · 棋子", placeholder: "搜索英雄…", noun: "英雄" },
+  equip: { title: "装备", eyebrow: "资料库 · 成装", placeholder: "搜索装备…", noun: "装备" },
+  hex: { title: "海克斯", eyebrow: "资料库 · 强化符文", placeholder: "搜索海克斯…", noun: "海克斯" },
+  trait: { title: "羁绊", eyebrow: "资料库 · 羁绊", placeholder: "搜索羁绊…", noun: "羁绊" },
+};
+
+const SORT_OPTIONS: SelectItem[] = [
+  { value: "avgPlacement", title: "平均排名（低→高）" },
+  { value: "top4Rate", title: "前四率（高→低）" },
+  { value: "topRate", title: "登顶率（高→低）" },
+  { value: "playRate", title: "出场率（高→低）" },
+  { value: "sampleCount", title: "样本（高→低）" },
+];
+
+function rowId(row: AnyRow, kind: StatsKind): string {
+  if (kind === "hero") return `hero-${(row as HeroStatsRow).heroId}`;
+  if (kind === "equip") return `equip-${(row as EquipStatsRow).equipId}`;
+  if (kind === "hex") return `hex-${(row as HexStatsRow).hexId}`;
+  return `trait-${(row as TraitStatsRow).traitTierId}`;
+}
+
+function rowName(row: AnyRow): string {
+  return (row as { name?: string }).name ?? "";
+}
+
+function searchText(row: AnyRow): string {
+  const parts = [rowName(row)];
+  const hero = row as HeroStatsRow;
+  if (Array.isArray(hero.recommendedEquips)) {
+    for (const equip of hero.recommendedEquips) parts.push(equip.name);
+  }
+  const equip = row as EquipStatsRow;
+  if (Array.isArray(equip.recommendedHeroes)) {
+    for (const item of equip.recommendedHeroes) parts.push(item.name);
+  }
+  const hex = row as HexStatsRow;
+  if (Array.isArray(hex.rounds)) parts.push(...hex.rounds);
+  return parts.join(" ").toLowerCase();
+}
+
+function metric(row: AnyRow, key: string): number | null {
+  const value = (row as unknown as Record<string, unknown>)[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function MetricCell(props: { value: string; label?: string; class?: string }) {
+  return (
+    <View class={`items-end justify-center gap-0.5 ${props.class ?? ""}`}>
+      <Text class="text-sm tabular-nums text-foreground">{props.value}</Text>
+      <If when={props.label}>
+        <Text class="text-xs text-muted-foreground">{props.label}</Text>
+      </If>
+    </View>
+  );
+}
+
+function StatsIdentity(props: { row: AnyRow; kind: StatsKind }) {
+  const row = () => props.row;
+  const hero = () => row() as HeroStatsRow;
+  const equip = () => row() as EquipStatsRow;
+  const hex = () => row() as HexStatsRow;
+  const trait = () => row() as TraitStatsRow;
+  return (
+    <View class="min-w-0 flex-1 flex-row items-center gap-2.5">
+      <If when={props.kind === "hero"}>
+        <HeroPortrait
+          name={hero().name}
+          picture={hero().picture}
+          price={hero().price}
+          size={36}
+        />
+      </If>
+      <If when={props.kind === "equip"}>
+        <GameIcon name={equip().name} src={equip().picture} size={36} />
+      </If>
+      <If when={props.kind === "hex"}>
+        <GameIcon name={hex().name} src={hex().icon} size={36} />
+      </If>
+      <If when={props.kind === "trait"}>
+        <TraitIcon name={trait().name} picture={trait().picture} size={36} />
+      </If>
+      <View class="min-w-0 flex-1 gap-0.5">
+        <Text class="truncate text-sm font-medium text-foreground">{rowName(row())}</Text>
+        <If when={props.kind === "hero"}>
+          <Text class="text-xs text-muted-foreground">{(hero().price ?? "—")} 费</Text>
+        </If>
+        <If when={props.kind === "hex"}>
+          <Text class="truncate text-xs text-muted-foreground">
+            {hex().rounds?.join(" / ") || "阶段未知"}
+          </Text>
+        </If>
+      </View>
+    </View>
+  );
+}
+
+function Recommended(props: { row: AnyRow; kind: StatsKind }) {
+  const hero = () => props.row as HeroStatsRow;
+  const equip = () => props.row as EquipStatsRow;
+  return (
+    <View class="w-24 flex-none flex-row items-center justify-end gap-1">
+      <If when={props.kind === "hero"}>
+        <Each of={(hero().recommendedEquips ?? []).slice(0, 3)} key={(item) => String(item.equipId)}>
+          {(item) => <ItemIcon name={item().name} picture={item().picture} size={20} />}
+        </Each>
+      </If>
+      <If when={props.kind === "equip"}>
+        <Each of={(equip().recommendedHeroes ?? []).slice(0, 3)} key={(item) => String(item.heroId)}>
+          {(item) => <HeroPortrait name={item().name} picture={item().picture} size={24} />}
+        </Each>
+      </If>
+    </View>
+  );
+}
+
+function StatsHeader(props: { kind: StatsKind }) {
+  return (
+    <View class="mx-6 flex-row items-center gap-2 border-b border-border px-2 pb-2">
+      <View class="min-w-0 flex-1">
+        <Text class="text-xs text-muted-foreground">
+          {props.kind === "hero" ? "英雄" : props.kind === "equip" ? "装备" : props.kind === "hex" ? "海克斯" : "羁绊"}
+        </Text>
+      </View>
+      <View class="w-24 flex-none items-end">
+        <Text class="text-xs text-muted-foreground">
+          {props.kind === "hero" ? "推荐装备" : props.kind === "equip" ? "推荐英雄" : ""}
+        </Text>
+      </View>
+      <Text class="w-12 flex-none text-right text-xs text-muted-foreground">均排</Text>
+      <Text class="w-14 flex-none text-right text-xs text-muted-foreground">前四</Text>
+      <Text class="w-14 flex-none text-right text-xs text-muted-foreground">登顶</Text>
+      <Text class="w-14 flex-none text-right text-xs text-muted-foreground">出场</Text>
+      <Text class="w-16 flex-none text-right text-xs text-muted-foreground">样本</Text>
+    </View>
+  );
+}
+
+function StatsRow(props: { row: AnyRow; kind: StatsKind }) {
+  const row = () => props.row;
+  return (
+    <View class="h-14 flex-row items-center gap-2 border-b border-border px-2">
+      <StatsIdentity row={row()} kind={props.kind} />
+      <Recommended row={row()} kind={props.kind} />
+      <Text class="w-12 flex-none text-right text-sm font-semibold tabular-nums text-foreground">
+        {formatNumber(metric(row(), "avgPlacement"))}
+      </Text>
+      <Text class="w-14 flex-none text-right text-sm tabular-nums text-foreground">
+        {formatPercent(metric(row(), "top4Rate"))}
+      </Text>
+      <Text class="w-14 flex-none text-right text-sm tabular-nums text-foreground">
+        {formatPercent(metric(row(), "topRate"))}
+      </Text>
+      <Text class="w-14 flex-none text-right text-sm tabular-nums text-foreground">
+        {formatPercent(metric(row(), "playRate"))}
+      </Text>
+      <Text class="w-16 flex-none text-right text-sm tabular-nums text-muted-foreground">
+        {formatCompact(metric(row(), "sampleCount"))}
+      </Text>
+    </View>
+  );
+}
+
+export function StatsPage(props: { kind: StatsKind }) {
+  const kind = () => props.kind;
+  const meta = () => META[kind()];
+  const data = resource(() => kind(), async (current, { signal }) => fetchStats(current, signal));
+  const query = signal("");
+  const sortKey = signal("avgPlacement");
+
+  const rows = computed(() => {
+    const current = kind();
+    const q = query().trim().toLowerCase();
+    const key = sortKey();
+    let list = [...(data() ?? [])].filter((row) => !q || searchText(row).includes(q));
+    list.sort((left, right) => {
+      const l = metric(left, key);
+      const r = metric(right, key);
+      const lv = l === null ? (key === "avgPlacement" ? 999 : -1) : l;
+      const rv = r === null ? (key === "avgPlacement" ? 999 : -1) : r;
+      if (lv === rv) return rowName(left).localeCompare(rowName(right));
+      return key === "avgPlacement" ? lv - rv : rv - lv;
+    });
+    return list;
+  });
+
+  const loading = () => {
+    const state = data.state();
+    return state === "unresolved" || state === "pending";
+  };
+
+  const subtitle = () => {
+    const result = data();
+    if (!result) return "读取当前版本统计…";
+    return `dataj ${META[kind()].noun}统计 · 共 ${result.length} 条 · 按均排/前四/登顶/出场/样本排序`;
+  };
+
+  const emptyText = () => {
+    const q = query().trim();
+    return q ? `没有匹配“${q}”的${meta().noun}` : `暂无${meta().noun}数据`;
+  };
+
+  const clear = () => query.set("");
+
+  return (
+    <View class="min-h-0 min-w-0 flex-1">
+      <PageHeader title={meta().title} eyebrow={meta().eyebrow} subtitle={subtitle()} />
+
+      <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
+        <View class="min-w-48 flex-1">
+          <Input
+            size="sm"
+            placeholder={meta().placeholder}
+            accessibilityLabel={`搜索${meta().noun}`}
+            value={query()}
+            onChange={({ value }) => query.set(value)}
+          />
+        </View>
+        <Select
+          class="w-48"
+          size="sm"
+          items={SORT_OPTIONS}
+          value={sortKey()}
+          onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
+          accessibilityLabel="排序方式"
+        />
+      </View>
+
+      <If when={data.error()}>
+        {(error) => (
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
+            <AlertTitle>{meta().noun}数据加载失败</AlertTitle>
+            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertAction>
+              <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
+            </AlertAction>
+          </Alert>
+        )}
+      </If>
+
+      <If when={loading()}>
+        <LoadingRows />
+      </If>
+
+      <If when={!loading() && !data.error() && !!data()}>
+        <If
+          when={rows().length > 0}
+          else={
+            <Empty class="border border-dashed border-border">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="search" />
+                </EmptyMedia>
+                <EmptyTitle>{emptyText()}</EmptyTitle>
+                <EmptyDescription>换一个关键词，或清除搜索条件。</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="outline" size="sm" onPress={clear}>清除搜索</Button>
+              </EmptyContent>
+            </Empty>
+          }
+        >
+          <StatsHeader kind={kind()} />
+          <List
+            each={rows()}
+            keyExtractor={(row) => rowId(row, kind())}
+            estimatedItemSize={58}
+            contentClass="px-6 pb-6"
+            class="flex-1"
+          >
+            {(row) => <StatsRow row={row()} kind={kind()} />}
+          </List>
+        </If>
+      </If>
+    </View>
+  );
+}

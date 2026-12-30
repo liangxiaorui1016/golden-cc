@@ -1,0 +1,23 @@
+{
+  "name": "金铲铲助手",
+  "id": "com.liangxiaorui.jccdesktop",
+  "version": "0.2.0",
+  "build": 2,
+  "appearance": "system",
+  "theme": "theme-nsh.json",
+  "dependencies": {
+    "nsh-ui": "^0.2.1"
+  },
+  "capabilities": {
+    "network": {
+      "hosts": [
+        "www.dataj.cc",
+        "jcc.qq.com",
+        "game.gtimg.cn"
+      ]
+    },
+    "clipboard": true,
+    "windows": true,
+    "application": true
+  }
+}

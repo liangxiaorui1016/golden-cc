@@ -1,0 +1,102 @@
+/** 阵容卡片：整卡可点（语义 Button），以英雄头像、装备角标、羁绊图标与指标为主体。 */
+import { Text, View } from "nsh";
+import { Button, Icon, Tooltip } from "nsh-ui";
+import type { CompSummary, OfficialSeason } from "../data/types";
+import { formatCompact, formatNumber, formatPercent } from "../format";
+import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
+import { HeroPortrait } from "./HeroPortrait";
+import { TierBadge } from "./TierBadge";
+import { TraitIcon } from "./TraitIcon";
+import { MiniStat } from "./MiniStat";
+
+function avgTone(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "text-muted-foreground";
+  if (value < 3.5) return "text-up";
+  if (value > 4.5) return "text-down";
+  return "text-foreground";
+}
+
+export function CompCard(props: {
+  comp: CompSummary;
+  season: OfficialSeason | null;
+  onOpen: () => void;
+}) {
+  const view = () => buildCompView(props.comp);
+  const heroes = () => view().sortedHeroes;
+  const traitEntries = () => props.comp.traits.slice(0, 4);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      accessibilityLabel={`查看${props.comp.name}`}
+      onPress={props.onOpen}
+      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+    >
+      <View class="w-full flex-row items-center gap-3">
+        <TierBadge tier={props.comp.tier} />
+        <View class="min-w-0 flex-1 gap-0.5">
+          <Text class="truncate text-base font-semibold text-foreground">{props.comp.name}</Text>
+          <Text class="text-xs text-muted-foreground">
+            {heroes().length} 名英雄 · 样本 {formatCompact(props.comp.sampleCount)}
+          </Text>
+        </View>
+        <View class="flex-none items-end gap-0.5">
+          <Text class="text-xs text-muted-foreground">平均排名</Text>
+          <Text class={`text-2xl font-semibold tabular-nums ${avgTone(props.comp.avgPlacement)}`}>
+            {formatNumber(props.comp.avgPlacement)}
+          </Text>
+        </View>
+      </View>
+
+      <View class="w-full flex-row items-end gap-2">
+        <Each of={heroes().slice(0, 7)} key={(hero) => hero.id}>
+          {(hero) => (
+            <HeroPortrait
+              name={hero().heroName}
+              picture={compHeroPicture(hero(), props.season)}
+              price={hero().price}
+              star={hero().heroStarNum}
+              items={heroGears(hero(), view().gearMap, props.season)}
+              size={44}
+            />
+          )}
+        </Each>
+        <If when={heroes().length > 7}>
+          <View class="h-11 w-16 flex-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/40">
+            <Text class="text-sm font-semibold text-muted-foreground">+{heroes().length - 7}</Text>
+          </View>
+        </If>
+      </View>
+
+      <View class="w-full flex-row items-end justify-between gap-3">
+        <View class="min-w-0 flex-1 gap-1.5">
+          <View class="flex-row items-center gap-1">
+            <Each of={traitEntries()} key={(trait) => trait.id}>
+              {(trait) => (
+                <View tooltip={<Tooltip>{trait().name}</Tooltip>}>
+                  <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={26} />
+                </View>
+              )}
+            </Each>
+            <If when={props.comp.traits.length > 4}>
+              <Text class="text-xs text-muted-foreground">+{props.comp.traits.length - 4}</Text>
+            </If>
+          </View>
+          <Text class="truncate text-xs text-muted-foreground">
+            {props.comp.traits.map((trait) => trait.name).slice(0, 3).join(" · ") || "无羁绊数据"}
+          </Text>
+        </View>
+        <View class="flex-row items-end gap-2">
+          <MiniStat label="前四率" value={formatPercent(props.comp.top4Rate)} />
+          <MiniStat label="登顶率" value={formatPercent(props.comp.topRate)} />
+          <MiniStat label="出场率" value={formatPercent(props.comp.pickRate)} />
+        </View>
+      </View>
+
+      <View class="w-full flex-row items-center justify-end gap-1">
+        <Text class="text-xs text-muted-foreground">查看详情</Text>
+        <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
+      </View>
+    </Button>
+  );
+}

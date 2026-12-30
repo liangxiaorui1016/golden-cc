@@ -1,0 +1,709 @@
+"""jcc 命令行入口（Click）。"""
+
+from __future__ import annotations
+
+import functools
+import json
+from dataclasses import dataclass
+from typing import Any, Callable
+
+import click
+
+from . import __version__, service
+from .cache import Cache
+from .errors import JccError
+from .formatting import fnum, fpct, render_table, short_text
+
+
+@dataclass
+class State:
+    as_json: bool
+    cache: Cache
+
+
+def guard(fn):
+    """把可预期错误转成统一输出与退出码 1。"""
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any):
+        ctx = click.get_current_context()
+        state: State = ctx.find_object(State)
+        try:
+            return fn(*args, **kwargs)
+        except JccError as exc:
+            if state.as_json:
+                click.echo(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+            else:
+                click.echo(f"错误: {exc}", err=True)
+            ctx.exit(1)
+
+    return wrapper
+
+
+def _emit(state: State, data: dict[str, Any], render: Callable[[dict[str, Any]], str]) -> None:
+    if state.as_json:
+        payload = {"ok": True}
+        payload.update(data)
+        click.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        click.echo(render(data))
+
+
+@click.group(
+    context_settings={"help_option_names": ["-h", "--help"]},
+    no_args_is_help=True,
+)
+@click.option("--json", "as_json", is_flag=True, help="以 JSON 输出（机器可读，全局选项放在子命令前）")
+@click.option("--no-cache", is_flag=True, help="本次不读写本地缓存")
+@click.option("--refresh", is_flag=True, help="忽略已有缓存，强制重新请求")
+@click.option("--cache-ttl", type=int, default=3600, show_default=True, help="缓存有效期（秒）")
+@click.version_option(__version__, "--version", prog_name="jcc")
+@click.pass_context
+def cli(ctx: click.Context, as_json: bool, no_cache: bool, refresh: bool, cache_ttl: int) -> None:
+    """金铲铲之战（国服）数据 CLI / MCP：dataj 统计 + 腾讯官方公开源 + maomi 静态页。
+
+    示例:
+      jcc status
+      jcc comps --limit 5
+      jcc comp 150 --full
+      jcc hero 娑娜 --limit 5
+      jcc --json official lineups --limit 5
+      jcc maomi comps --limit 5
+    """
+    ctx.obj = State(
+        as_json=as_json,
+        cache=Cache(ttl=cache_ttl, enabled=not no_cache, refresh=refresh),
+    )
+
+
+def _set_option(fn):
+    return click.option(
+        "--set",
+        "set_id",
+        type=int,
+        default=None,
+        metavar="N",
+        help="赛季 setId（默认取环境变量 JCC_SET，否则 19）",
+    )(fn)
+
+
+# ---------------- status / info ----------------
+
+def _render_status(data: dict[str, Any]) -> str:
+    rows = []
+    for s in data.get("sources", []):
+        name = s.get("source")
+        ok = "OK" if s.get("ok") else "失败"
+        if name == "dataj":
+            version = s.get("gameVersion") or "-"
+            note = (
+                f"{s.get('battleCount', '-')} 场 | {s.get('detail', '')}"
+                if s.get("ok")
+                else s.get("error", "")
+            )
+        elif name == "official":
+            version = s.get("officialVersion") or "-"
+            note = (
+                f"{s.get('seasonName', '')} | {s.get('detail', '')}".strip(" |")
+                if s.get("ok")
+                else s.get("error", "")
+            )
+        else:
+            version = "-"
+            note = s.get("detail", "") if s.get("ok") else s.get("error", "")
+        rows.append([name, ok, version, short_text(note, 70)])
+    return render_table(["数据源", "状态", "版本", "说明"], rows)
+
+
+@cli.command("status", help="探测三个数据源可用性与最新版本")
+@click.pass_obj
+@guard
+def status_cmd(state: State) -> None:
+    _emit(state, service.status(state.cache), _render_status)
+
+
+@cli.command("info", help="显示工具版本与内置信息（不联网）")
+@click.pass_obj
+@guard
+def info_cmd(state: State) -> None:
+    _emit(state, service.infos(), lambda d: json.dumps(d, ensure_ascii=False, indent=2))
+
+
+# ---------------- dataj: comps / comp ----------------
+
+def _render_comps(data: dict[str, Any]) -> str:
+    rows = []
+    for c in data.get("comps", []):
+        heroes = c.get("heroes") or []
+        core = [
+            h.get("heroName") or h.get("name") or ""
+            for h in heroes
+            if h.get("isCarry") or h.get("isCore")
+        ]
+        if not core:
+            core = [h.get("heroName") or h.get("name") or "" for h in heroes[:3]]
+        rows.append(
+            [
+                c.get("compId"),
+                c.get("tier"),
+                c.get("name"),
+                ", ".join(x for x in core if x),
+                fnum(c.get("avgPlacement")),
+                fpct(c.get("top4Rate")),
+                fpct(c.get("topRate")),
+                fpct(c.get("pickRate")),
+                c.get("sampleCount"),
+            ]
+        )
+    header = (
+        f"版本 {data.get('gameVersion')} | 共 {data.get('total')} 套，"
+        f"匹配 {data.get('matched')}，显示 {data.get('count')} 套"
+    )
+    return header + "\n" + render_table(
+        ["ID", "梯队", "阵容", "核心", "均排", "前四%", "登顶%", "出场%", "样本"], rows
+    )
+
+
+@cli.command("comps", help="阵容梯队（dataj /comp/rank）")
+@_set_option
+@click.option("--version", default=None, help="游戏版本（默认自动取最新）")
+@click.option("--tier", default=None, help="按梯队过滤，如 S / A")
+@click.option("--limit", type=int, default=20, show_default=True, help="最多显示条数")
+@click.pass_obj
+@guard
+def comps_cmd(state: State, set_id: int | None, version: str | None, tier: str | None, limit: int) -> None:
+    data = service.comps(state.cache, set_id=set_id, version=version, tier=tier, limit=limit)
+    _emit(state, data, _render_comps)
+
+
+def _fmt_value(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _render_comp(data: dict[str, Any]) -> str:
+    c = data.get("comp") or {}
+    lines = [
+        f"{c.get('name')}  (compId={c.get('compId')}, 梯队={c.get('tier') or '-'})",
+        f"均排 {fnum(c.get('avgPlacement'))} | 前四 {fpct(c.get('top4Rate'))} | "
+        f"登顶 {fpct(c.get('topRate'))} | 出场 {fpct(c.get('pickRate'))} | 样本 {c.get('sampleCount')}",
+        f"阵容码: {c.get('gameCode') or '-'}",
+        "",
+        "英雄:",
+    ]
+    hero_name = {}
+    for h in c.get("heroes") or []:
+        hero_name[str(h.get("heroId"))] = h.get("heroName")
+        role = ""
+        if h.get("isCarry"):
+            role = "主C"
+        elif h.get("isSubCarry"):
+            role = "副C"
+        elif h.get("isCore"):
+            role = "核心"
+        lines.append(
+            f"  - {h.get('heroName')}  {h.get('price')}费 {role}  站位 {h.get('position') or '-'}".rstrip()
+        )
+    traits = ", ".join(t.get("name", "") for t in (c.get("traits") or []))
+    lines.append(f"羁绊: {traits or '-'}")
+    equip_names = {
+        str(e.get("equipId")): e.get("name", "") for e in (data.get("equipStats") or [])
+    }
+    by_hero: dict[str, list[str]] = {}
+    for e in c.get("equips") or []:
+        by_hero.setdefault(str(e.get("heroId")), []).append(str(e.get("equipId")))
+    if by_hero:
+        lines.append("装备:")
+        for hid, ids in by_hero.items():
+            names = [equip_names.get(i) or f"#{i}" for i in ids]
+            lines.append(f"  - {hero_name.get(hid, hid)}: {', '.join(names)}")
+    if c.get("conditions"):
+        lines.append("条件: " + "; ".join(_fmt_value(x) for x in c["conditions"]))
+    if data.get("hexStats"):
+        lines.append("")
+        lines.append("强化符文 (按出场率 Top 10):")
+        hexes = sorted(data["hexStats"], key=lambda x: x.get("playRate") or 0, reverse=True)[:10]
+        rows = [
+            [
+                h.get("name"),
+                fnum(h.get("avgPlacement")),
+                fpct(h.get("top4Rate")),
+                fpct(h.get("topRate")),
+                fpct(h.get("playRate")),
+                h.get("sampleCount"),
+                ",".join(h.get("rounds") or []),
+            ]
+            for h in hexes
+        ]
+        lines.append(render_table(["海克斯", "均排", "前四%", "登顶%", "出场%", "样本", "阶段"], rows))
+    if data.get("equipStats"):
+        lines.append("")
+        lines.append("装备 (按出场率 Top 10):")
+        equips = sorted(data["equipStats"], key=lambda x: x.get("playRate") or 0, reverse=True)[:10]
+        rows = [
+            [
+                e.get("name"),
+                e.get("type") or "-",
+                fnum(e.get("avgPlacement")),
+                fpct(e.get("top4Rate")),
+                fpct(e.get("topRate")),
+                fpct(e.get("playRate")),
+                e.get("sampleCount"),
+            ]
+            for e in equips
+        ]
+        lines.append(render_table(["装备", "类型", "均排", "前四%", "登顶%", "出场%", "样本"], rows))
+    if data.get("heroStats"):
+        lines.append("")
+        lines.append("阵容内英雄统计 (按出场率 Top 10):")
+        heroes = sorted(data["heroStats"], key=lambda x: x.get("playRate") or 0, reverse=True)[:10]
+        rows = [
+            [
+                h.get("heroName"),
+                h.get("price"),
+                fnum(h.get("avgPlacement")),
+                fpct(h.get("top4Rate")),
+                fpct(h.get("topRate")),
+                fpct(h.get("playRate")),
+                h.get("sampleCount"),
+            ]
+            for h in heroes
+        ]
+        lines.append(render_table(["英雄", "费用", "均排", "前四%", "登顶%", "出场%", "样本"], rows))
+    trend = (data.get("trend") or {}).get("trend") or []
+    if trend:
+        last = trend[-1]
+        lines.append("")
+        lines.append(
+            f"最新趋势 ({last.get('date')}): 均排 {fnum(last.get('avgPlacement'))} | "
+            f"前四 {fpct(last.get('top4Rate'))} | 出场 {fpct(last.get('playRate'))} | 样本 {last.get('sampleCount')}"
+        )
+    builds = data.get("battleBuilds") or []
+    if builds:
+        lines.append("")
+        lines.append("人口构筑 (battle-builds):")
+        rows = []
+        for group in builds[:6]:
+            items = group.get("builds") or []
+            top = items[0] if items else {}
+            rows.append(
+                [
+                    group.get("peopleNum"),
+                    len(items),
+                    top.get("sampleCount"),
+                    fpct(top.get("winRate")),
+                    top.get("buildKey"),
+                ]
+            )
+        lines.append(render_table(["人口", "构筑数", "最大样本", "胜率", "buildKey"], rows))
+    return "\n".join(lines)
+
+
+@cli.command("comp", help="单套阵容详情（加 --full 拉取统计明细/走势/构筑）")
+@click.argument("comp_id")
+@_set_option
+@click.option("--version", default=None, help="游戏版本（默认自动取最新）")
+@click.option("--full", is_flag=True, help="附带英雄/海克斯/装备统计、走势、人口构筑")
+@click.pass_obj
+@guard
+def comp_cmd(
+    state: State, comp_id: str, set_id: int | None, version: str | None, full: bool
+) -> None:
+    data = service.comp(state.cache, comp_id, set_id=set_id, version=version, full=full)
+    _emit(state, data, _render_comp)
+
+
+# ---------------- dataj: 统计页 ----------------
+
+def _render_stats(data: dict[str, Any]) -> str:
+    kind = data.get("kind")
+    rows = []
+    for r in data.get("rows", []):
+        if kind == "hero":
+            equips = ", ".join(e.get("name", "") for e in (r.get("recommendedEquips") or [])[:3])
+            note = f"{r.get('price')}费" + (f" | {equips}" if equips else "")
+        elif kind == "equip":
+            note = ", ".join(h.get("name", "") for h in (r.get("recommendedHeroes") or [])[:3])
+        elif kind == "hex":
+            note = "阶段: " + ",".join(r.get("rounds") or [])
+        else:
+            note = f"traitId={r.get('traitId')}" if r.get("traitId") else ""
+        rows.append(
+            [
+                r.get("name"),
+                fnum(r.get("avgPlacement")),
+                fpct(r.get("top4Rate")),
+                fpct(r.get("topRate")),
+                fpct(r.get("playRate")),
+                r.get("sampleCount"),
+                note,
+            ]
+        )
+    header = (
+        f"{kind} 统计 | 版本 {data.get('gameVersion')} | 共 {data.get('total')} 条，"
+        f"显示 {data.get('count')} 条"
+    )
+    return header + "\n" + render_table(
+        ["名称", "均排", "前四%", "登顶%", "出场%", "样本", "备注"], rows
+    )
+
+
+def _stats_command(kind: str, label: str):
+    @cli.command(kind, help=f"{label}统计（dataj /{kind}）")
+    @click.argument("query", required=False)
+    @_set_option
+    @click.option("--version", default=None, help="游戏版本（默认自动取最新）")
+    @click.option(
+        "--sort",
+        default=None,
+        help="排序字段：avgPlacement(默认)/top4Rate/topRate/playRate/sampleCount/name",
+    )
+    @click.option("--limit", type=int, default=20, show_default=True, help="最多显示条数")
+    @click.pass_obj
+    @guard
+    def _cmd(
+        state: State,
+        query: str | None,
+        set_id: int | None,
+        version: str | None,
+        sort: str | None,
+        limit: int,
+    ) -> None:
+        data = service.stats(
+            state.cache,
+            kind,
+            set_id=set_id,
+            version=version,
+            search=query,
+            sort=sort,
+            limit=limit,
+        )
+        _emit(state, data, _render_stats)
+
+    return _cmd
+
+
+_stats_command("hero", "英雄")
+_stats_command("equip", "装备")
+_stats_command("hex", "海克斯/强化符文")
+_stats_command("trait", "羁绊")
+
+
+# ---------------- dataj: 检索器 ----------------
+
+def _render_explorer(data: dict[str, Any]) -> str:
+    ov = data.get("overview") or {}
+    lines = [
+        f"样本 {ov.get('battleCount', '-')} | 均排 {fnum(ov.get('avgPlacement'))} | "
+        f"前四 {fpct(ov.get('top4Rate'))} | 登顶 {fpct(ov.get('topRate'))}",
+        f"阵容 {len(data.get('comps') or [])} | 英雄 {len(data.get('heroes') or [])} | "
+        f"羁绊 {len(data.get('traits') or [])} | 装备 {len(data.get('equips') or [])} | "
+        f"海克斯 {len(data.get('hexes') or [])}",
+        "",
+    ]
+    comps = sorted(
+        data.get("comps") or [],
+        key=lambda c: (c.get("avgPlacement") is None, c.get("avgPlacement") or 99),
+    )[:10]
+    rows = [
+        [
+            c.get("compId"),
+            c.get("tier"),
+            c.get("name"),
+            fnum(c.get("avgPlacement")),
+            fpct(c.get("top4Rate")),
+            fpct(c.get("topRate")),
+            fpct(c.get("pickRate")),
+            c.get("sampleCount"),
+        ]
+        for c in comps
+    ]
+    lines.append(render_table(["ID", "梯队", "阵容", "均排", "前四%", "登顶%", "出场%", "样本"], rows))
+    return "\n".join(lines)
+
+
+@cli.command("explorer", help="数据检索器：按英雄/装备/羁绊/海克斯组合过滤")
+@click.option("--hero", "heroes", multiple=True, help="英雄名或 ID，可重复")
+@click.option("--equip", "equips", multiple=True, help="装备名或 ID，可重复")
+@click.option("--trait", "traits", multiple=True, help="羁绊名或 ID，可重复")
+@click.option("--hex", "hexes", multiple=True, help="海克斯名或 ID，可重复")
+@_set_option
+@click.option("--version", default=None, help="游戏版本（默认自动取最新）")
+@click.pass_obj
+@guard
+def explorer_cmd(
+    state: State,
+    heroes: tuple[str, ...],
+    equips: tuple[str, ...],
+    traits: tuple[str, ...],
+    hexes: tuple[str, ...],
+    set_id: int | None,
+    version: str | None,
+) -> None:
+    data = service.explorer(
+        state.cache,
+        set_id=set_id,
+        version=version,
+        heroes=heroes,
+        equips=equips,
+        traits=traits,
+        hexes=hexes,
+    )
+    _emit(state, data, _render_explorer)
+
+
+# ---------------- 官方公开源 ----------------
+
+@cli.group("official", help="腾讯官方公开源：赛季/阵容库/公告/资料")
+def official_group() -> None:
+    pass
+
+
+def _render_official_season(data: dict[str, Any]) -> str:
+    rows = [
+        ["模式 mode", data.get("mode")],
+        ["赛季 season", data.get("season")],
+        ["资料 id", data.get("id")],
+        ["渠道 channel", data.get("channel")],
+        ["最新官方版本", data.get("officialVersion")],
+        ["赛季名", data.get("seasonName")],
+        ["版本生效日", data.get("version_start_time")],
+        ["官方阵容库", data.get("lineupUrl")],
+    ]
+    for kind, url in (data.get("urls") or {}).items():
+        rows.append([f"{kind} 数据", url])
+    return render_table(["字段", "值"], rows)
+
+
+@official_group.command("season", help="当前赛季/最新官方版本/数据地址")
+@click.pass_obj
+@guard
+def official_season_cmd(state: State) -> None:
+    _emit(state, service.official_season(state.cache), _render_official_season)
+
+
+def _render_official_lineups(data: dict[str, Any]) -> str:
+    rows = [
+        [
+            i.get("id"),
+            short_text(i.get("name"), 36),
+            i.get("author"),
+            i.get("rel_time"),
+            i.get("shareCode") or "-",
+        ]
+        for i in data.get("items", [])
+    ]
+    header = (
+        f"共 {data.get('total')} 套（匹配 {data.get('matched')}，显示 {data.get('count')}） | "
+        f"更新 {data.get('time')}"
+    )
+    return header + "\n" + render_table(["ID", "阵容", "作者", "发布时间", "阵容码"], rows)
+
+
+@official_group.command("lineups", help="官方阵容库列表")
+@click.option("--search", default=None, help="按名称包含过滤")
+@click.option("--share-code-only", is_flag=True, help="只要带掌盟 shareCode 的")
+@click.option("--limit", type=int, default=20, show_default=True, help="最多显示条数")
+@click.pass_obj
+@guard
+def official_lineups_cmd(
+    state: State, search: str | None, share_code_only: bool, limit: int
+) -> None:
+    data = service.official_lineups(
+        state.cache, search=search, share_code_only=share_code_only, limit=limit
+    )
+    _emit(state, data, _render_official_lineups)
+
+
+def _render_official_lineup(data: dict[str, Any]) -> str:
+    it = data.get("lineup") or {}
+    d = it.get("detail") or {}
+    lines = [
+        f"#{it.get('id')} {it.get('name')}",
+        f"作者ID {it.get('author')} | 发布 {it.get('rel_time')} | 点赞 {it.get('like')} | "
+        f"shareCode {it.get('shareCode') or '-'}",
+    ]
+    for key, label in (
+        ("early_info", "前期"),
+        ("d_time", "D牌时机"),
+        ("location_info", "站位"),
+        ("equipment_info", "装备"),
+        ("hex_info", "海克斯"),
+        ("enemy_info", "对位"),
+    ):
+        if d.get(key):
+            lines.append(f"{label}: {d.get(key)}")
+    for key in (
+        "hero_location",
+        "hero_replace",
+        "levelMap",
+        "hexbuff",
+        "task_list",
+        "card_list",
+    ):
+        if d.get(key) not in (None, "", [], {}):
+            lines.append(f"{key}: {_fmt_value(d[key])}")
+    return "\n".join(lines)
+
+
+@official_group.command("lineup", help="官方阵容详情")
+@click.argument("lineup_id")
+@click.pass_obj
+@guard
+def official_lineup_cmd(state: State, lineup_id: str) -> None:
+    _emit(state, service.official_lineup(state.cache, lineup_id), _render_official_lineup)
+
+
+def _render_official_news(data: dict[str, Any]) -> str:
+    rows = [
+        [
+            i.get("id"),
+            short_text(i.get("title"), 54),
+            i.get("author"),
+            i.get("publishTime") or i.get("created"),
+        ]
+        for i in data.get("items", [])
+    ]
+    header = (
+        f"公告总数 {data.get('total')} | 显示 {len(data.get('items', []))} 条"
+        f"（start={data.get('start')} limit={data.get('limit')}）"
+    )
+    return header + "\n" + render_table(["ID", "标题", "作者", "发布时间"], rows)
+
+
+@official_group.command("news", help="官方公告列表")
+@click.option("--start", type=int, default=0, show_default=True, help="起始偏移")
+@click.option("--limit", type=int, default=10, show_default=True, help="条数")
+@click.pass_obj
+@guard
+def official_news_cmd(state: State, start: int, limit: int) -> None:
+    _emit(state, service.official_news(state.cache, start=start, limit=limit), _render_official_news)
+
+
+def _render_official_news_detail(data: dict[str, Any]) -> str:
+    lines = [
+        f"{data.get('title')}",
+        f"作者 {data.get('author')} | 时间 {data.get('publishTime') or data.get('created')}",
+        "",
+        data.get("text") or "",
+    ]
+    return "\n".join(lines)
+
+
+@official_group.command("news-detail", help="官方公告正文（纯文本）")
+@click.argument("doc_id")
+@click.pass_obj
+@guard
+def official_news_detail_cmd(state: State, doc_id: str) -> None:
+    _emit(state, service.official_news_detail(state.cache, doc_id), _render_official_news_detail)
+
+
+def _render_official_data(data: dict[str, Any]) -> str:
+    rows = []
+    for it in data.get("items", []):
+        extra = ""
+        for key in ("price", "level", "cost"):
+            if it.get(key) not in (None, ""):
+                extra = f"{key}={it.get(key)}"
+                break
+        desc = (
+            it.get("skillDesc")
+            or it.get("desc")
+            or it.get("descText")
+            or it.get("basicDesc")
+            or it.get("skillName")
+            or ""
+        )
+        rows.append([it.get("id", ""), it.get("name", ""), extra, short_text(desc, 60)])
+    header = (
+        f"官方版本 {data.get('officialVersion')} | 共 {data.get('total')} 条"
+        f"（匹配 {data.get('matched')}，显示 {data.get('count')}）"
+    )
+    return header + "\n" + render_table(["ID", "名称", "补充", "描述"], rows)
+
+
+@official_group.command("data", help="官方资料原始数据：champions/items/augments/traits")
+@click.argument("kind", type=click.Choice(["champions", "items", "augments", "traits"]))
+@click.argument("query", required=False)
+@click.option("--limit", type=int, default=20, show_default=True, help="最多显示条数")
+@click.pass_obj
+@guard
+def official_data_cmd(state: State, kind: str, query: str | None, limit: int) -> None:
+    data = service.official_data(state.cache, kind, search=query, limit=limit)
+    _emit(state, data, _render_official_data)
+
+
+# ---------------- maomi 静态页 ----------------
+
+@cli.group("maomi", help="maomitft.com 静态页（仅 /jcc/，遵守 robots）")
+def maomi_group() -> None:
+    pass
+
+
+def _render_maomi_comps(data: dict[str, Any]) -> str:
+    rows = [
+        [
+            c.get("tier"),
+            c.get("name"),
+            fnum(c.get("avgPlacement")),
+            fpct(c.get("top4Rate")),
+            fpct(c.get("topRate")),
+            fpct(c.get("pickRate")),
+            c.get("core"),
+        ]
+        for c in data.get("comps", [])
+    ]
+    header = (
+        f"共 {data.get('total')} 套（匹配 {data.get('matched')}，显示 {data.get('count')}） | "
+        "来源 maomitft.com/jcc 静态页"
+    )
+    return header + "\n" + render_table(
+        ["梯队", "阵容", "均排", "前四%", "登顶%", "出场%", "核心"], rows
+    )
+
+
+@maomi_group.command("comps", help="maomi 静态阵容表")
+@click.option("--tier", default=None, help="按梯队过滤，如 T0")
+@click.option("--search", default=None, help="按名称包含过滤")
+@click.option("--limit", type=int, default=20, show_default=True, help="最多显示条数")
+@click.pass_obj
+@guard
+def maomi_comps_cmd(
+    state: State, tier: str | None, search: str | None, limit: int
+) -> None:
+    data = service.maomi_comps(state.cache, tier=tier, search=search, limit=limit)
+    _emit(state, data, _render_maomi_comps)
+
+
+def _render_maomi_updates(data: dict[str, Any]) -> str:
+    rows = [[i.get("slug"), i.get("title")] for i in data.get("items", [])]
+    return f"共 {data.get('count')} 条\n" + render_table(["slug", "标题"], rows)
+
+
+@maomi_group.command("updates", help="maomi 更新公告索引")
+@click.pass_obj
+@guard
+def maomi_updates_cmd(state: State) -> None:
+    _emit(state, service.maomi_updates(state.cache), _render_maomi_updates)
+
+
+def _render_maomi_update(data: dict[str, Any]) -> str:
+    return f"{data.get('title')}\n{data.get('url')}\n\n{data.get('text') or ''}"
+
+
+@maomi_group.command("update", help="maomi 更新公告正文（slug，如 19-2d）")
+@click.argument("slug")
+@click.pass_obj
+@guard
+def maomi_update_cmd(state: State, slug: str) -> None:
+    _emit(state, service.maomi_update(state.cache, slug), _render_maomi_update)
+
+
+# ---------------- MCP ----------------
+
+@cli.command("mcp", help="以 stdio 方式启动 MCP 服务器（等价于 jcc-mcp）")
+def mcp_cmd() -> None:
+    from .mcp import serve
+
+    serve()

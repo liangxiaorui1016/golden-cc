@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jcc-cli"
+version = "0.1.0"
+description = "金铲铲之战（国服）数据 CLI + MCP：dataj 统计 / 腾讯官方公开源 / maomi 静态页"
+requires-python = ">=3.11"
+dependencies = ["click>=8.1"]
+
+[project.scripts]
+jcc = "jcc_cli.cli:cli"
+jcc-mcp = "jcc_cli.mcp:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

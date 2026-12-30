@@ -1,0 +1,243 @@
+/** 官方阵容详情：阶段站位（4~9 级）、海克斯推荐、阵容码与分区运营攻略。 */
+import { Clipboard, linkedSignal, resource, Scroll, Text, View } from "nsh";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+  Spinner,
+  toast,
+  ToggleGroup,
+  ToggleGroupItem,
+} from "nsh-ui";
+import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import type { OfficialSeason } from "../data/types";
+import { formatInt, timeShort } from "../format";
+import { Panel, SectionHeader } from "../ui/Panel";
+import { EmptyHint } from "../ui/EmptyHint";
+import { MetricTile } from "../ui/MetricTile";
+import { Board } from "../components/Board";
+import { GameIcon } from "../components/GameIcon";
+import {
+  boardUnitsFromOfficial,
+  lineupHexIds,
+  lineupLevels,
+  lineupReplaceHexIds,
+  officialHexName,
+} from "../components/compView";
+import { goOfficial } from "../store";
+
+const LEVELS = ["4", "5", "6", "7", "8", "9"];
+
+function StrategyCard(props: { title: string; text?: string }) {
+  return (
+    <Panel class="min-w-[320px] flex-1 gap-2 p-4">
+      <Text role="header" class="text-sm font-semibold text-foreground">{props.title}</Text>
+      <Text class="text-sm leading-relaxed text-muted-foreground">
+        {props.text || "官方作者暂未填写这一节。"}
+      </Text>
+    </Panel>
+  );
+}
+
+function HexGroup(props: { title: string; ids: string[]; season: OfficialSeason | null }) {
+  return (
+    <View class="gap-2">
+      <Text class="text-xs font-medium text-muted-foreground">{props.title}</Text>
+      <If when={props.ids.length > 0} else={<Text class="text-xs text-muted-foreground">暂无</Text>}>
+        <View class="flex-row flex-wrap gap-2">
+          <Each of={props.ids} key={(id) => id}>
+            {(id) => (
+              <View class="flex-row items-center gap-1.5 rounded-lg border border-border bg-muted/30 p-1.5">
+                <GameIcon name={officialHexName(props.season, id())} src={props.season?.hexes[id()]?.icon} size={28} />
+                <Text class="max-w-24 truncate text-xs text-foreground">
+                  {officialHexName(props.season, id())}
+                </Text>
+              </View>
+            )}
+          </Each>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+export function OfficialLineupDetail(props: { lineupId: string; title: string }) {
+  const data = resource(async ({ signal }) => loadOfficialLineups(signal));
+  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const lineup = () => data()?.items.find((item) => item.id === props.lineupId);
+  const season = () => seasonRes() ?? null;
+
+  const levels = () => (lineup() ? lineupLevels(lineup()!) : []);
+  const defaultLevel = () => {
+    const list = levels();
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].units.length > 0) return list[i].level;
+    }
+    return "9";
+  };
+  const level = linkedSignal(() => defaultLevel());
+  const currentUnits = () => {
+    const list = levels();
+    const found = list.find((item) => item.level === level());
+    return found?.units ?? [];
+  };
+
+  const copyCode = async () => {
+    const code = lineup()?.shareCode;
+    if (!code) return;
+    try {
+      const result = await Clipboard.writeText(code);
+      toast(result === "failed" ? "复制失败，请手动选择阵容码" : "已复制阵容码");
+    } catch {
+      toast("复制失败，请手动选择阵容码");
+    }
+  };
+
+  const loading = () => {
+    const state = data.state();
+    return state === "unresolved" || state === "pending";
+  };
+
+  return (
+    <View class="min-h-0 min-w-0 flex-1">
+      <View class="flex-row items-center gap-2 border-b border-border px-6 py-4">
+        <Button
+          variant="ghost"
+          iconOnly
+          icon="chevron-left"
+          accessibilityLabel="返回官方阵容库"
+          onPress={goOfficial}
+        />
+        <View class="min-w-0 flex-1 gap-0.5">
+          <Text role="header" class="truncate text-xl font-semibold text-foreground">
+            {lineup()?.name ?? props.title}
+          </Text>
+          <Text class="text-sm text-muted-foreground">
+            {lineup()
+              ? `作者 ${lineup()?.author || "—"} · ${timeShort(lineup()?.rel_time)} · 赞 ${formatInt(Number(lineup()?.like ?? 0))}`
+              : "读取官方阵容详情…"}
+          </Text>
+        </View>
+        <If when={lineup()?.shareCode}>
+          <Button variant="outline" size="sm" icon="copy" accessibilityLabel="复制官方阵容码" onPress={copyCode}>
+            复制阵容码
+          </Button>
+        </If>
+      </View>
+
+      <If when={data.error()}>
+        {(error) => (
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
+            <AlertTitle>官方阵容加载失败</AlertTitle>
+            <AlertDescription>{String(error())}</AlertDescription>
+            <AlertAction>
+              <Button variant="outline" size="sm" onPress={() => data.refetch()}>重试</Button>
+            </AlertAction>
+          </Alert>
+        )}
+      </If>
+
+      <If when={loading()}>
+        <View class="flex-1 items-center justify-center gap-3" accessibilityLabel="官方阵容加载中" accessibilityState={{ busy: true }}>
+          <Spinner size="lg" />
+          <Text class="text-sm text-muted-foreground">正在读取官方阵容…</Text>
+        </View>
+      </If>
+
+      <If when={!loading() && !data.error() && !!data() && !lineup()}>
+        <Empty class="border border-dashed border-border">
+          <EmptyHeader>
+            <EmptyTitle>没有找到这套官方阵容</EmptyTitle>
+            <EmptyDescription>它可能已从官方阵容库中下架。</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button variant="outline" size="sm" onPress={goOfficial}>返回官方阵容库</Button>
+          </EmptyContent>
+        </Empty>
+      </If>
+
+      <If when={lineup()}>
+        {(item) => (
+          <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
+            <View class="flex-row flex-wrap gap-2">
+              <MetricTile label="作者" value={item().author || "—"} />
+              <MetricTile label="发布时间" value={timeShort(item().rel_time)} />
+              <MetricTile label="点赞" value={formatInt(Number(item().like ?? 0))} />
+              <MetricTile label="阵容码" value={item().shareCode || "—"} />
+              <MetricTile label="可用阶段" value={`${levels().filter((l) => l.units.length > 0).map((l) => l.level).join(" / ") || "—"} 级`} />
+            </View>
+
+            <View class="flex-row flex-wrap gap-4">
+              <Panel class="min-w-[420px] flex-1 gap-3 p-4">
+                <SectionHeader
+                  title="阶段站位"
+                  hint="点击等级切换 · 前排在上"
+                  action={
+                    <ToggleGroup
+                      variant="outline"
+                      size="xs"
+                      value={[level()]}
+                      onChange={({ value }) => value[0] && level.set(value[0])}
+                      accessibilityLabel="阶段选择"
+                    >
+                      <Each of={LEVELS} key={(value) => value}>
+                        {(value) => <ToggleGroupItem value={value()}>{`${value()} 级`}</ToggleGroupItem>}
+                      </Each>
+                    </ToggleGroup>
+                  }
+                />
+                <If
+                  when={currentUnits().length > 0}
+                  else={<EmptyHint text={`官方作者没有填写 ${level()} 级的站位`} />}
+                >
+                  <Board units={boardUnitsFromOfficial(currentUnits(), season())} />
+                </If>
+                <Text class="text-xs text-muted-foreground">
+                  当前 {level()} 级 · {currentUnits().length} 名英雄；装备图标挂在英雄头像下方。
+                </Text>
+              </Panel>
+
+              <View class="w-72 flex-none gap-4">
+                <Panel class="gap-3 p-4">
+                  <SectionHeader title="海克斯推荐" hint="官方作者标注" />
+                  <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} />
+                  <HexGroup title="可替换" ids={lineupReplaceHexIds(item())} season={season()} />
+                </Panel>
+                <Panel class="gap-2 p-4">
+                  <SectionHeader title="阵容码" hint="官方阵容码 · 可复制" />
+                  <View selectable class="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <Text class="font-mono text-sm text-card-foreground">{item().shareCode || "—"}</Text>
+                  </View>
+                  <Text class="text-xs text-muted-foreground">在游戏内阵容导入处粘贴使用。</Text>
+                </Panel>
+              </View>
+            </View>
+
+            <View class="gap-2">
+              <SectionHeader title="运营攻略" hint="官方作者原文 · 分节展示" />
+              <View class="flex-row flex-wrap gap-4">
+                <StrategyCard title="前期过渡" text={item().detail.early_info} />
+                <StrategyCard title="运营节奏" text={item().detail.d_time} />
+                <StrategyCard
+                  title="站位与对位"
+                  text={[item().detail.location_info, item().detail.enemy_info].filter(Boolean).join("\n\n")}
+                />
+                <StrategyCard
+                  title="海克斯与装备"
+                  text={[item().detail.hex_info, item().detail.equipment_info].filter(Boolean).join("\n\n")}
+                />
+              </View>
+            </View>
+          </Scroll>
+        )}
+      </If>
+    </View>
+  );
+}
