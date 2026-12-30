@@ -25,7 +25,7 @@
 
 ## 2. 视觉体系
 
-主题来自 `E:\nsh-themes\nsh.json`（NSH 官方预设），复制到 `theme-nsh.json` 后合并项目语义 token；`nsh.json` 设置 `appearance: "system"`，浅色/深色都走同一套组件。
+主题以 `E:\nsh-themes\blue.json`（NSH 官方 blue 预设）的主色、表面与边框为基底，保留 nsh 的胶囊控件与 Figtree 字体，合并官方 longbridge 的彩色图表色，再补充项目语义 token；`nsh.json` 设置 `appearance: "system"`，浅色/深色都走同一套组件。组件层仍然只使用 `nsh-ui`，不复制控件、不手改单屏颜色。
 
 ### 2.1 颜色 token
 
@@ -33,14 +33,17 @@
 
 | 语义 | token 示例 | 用途 |
 | --- | --- | --- |
-| 梯度 | `tier-s` / `tier-a` / `tier-b` / `tier-c` / `tier-d` 及对应 `-soft`、`-border` | S/A/B/C/D 徽章；`null` 使用中性 `未定级` |
+| 主色与表面 | `primary` / `background` / `card` / `border` | 蓝色主操作、冷灰蓝页面底、白色卡片；深色为深海军蓝表面 |
+| 梯度 | `tier-s` / `tier-a` / `tier-b` / `tier-c` / `tier-d` 及对应 `-soft`、`-border` | S/A/B/C/D 徽章；S 级额外使用 `tier-s-from` → `tier-s-to` 金属金渐变、`tier-s-foreground` 深金文字与 `tier-s-highlight` 高光；`null` 使用中性 `未定级` |
+| 总览 Hero | `hero-from` / `hero-to` / `hero-foreground` / `hero-muted` / `hero-accent` / `hero-border` | 总览顶部赛季横幅的深蓝渐变、白色标题、金色「当前版本」徽标 |
+| 快捷入口 | `chart-1` … `chart-4` 的 15% 底色 + 同色图标 | 数据检索 / 推荐阵容 / 公告 / 我的收藏四个入口的图标底色，不再全部是灰色 |
 | 费用 | `cost-1` … `cost-5` | 六边形头像描边；同时在文字里显示“5费”等，不只靠颜色 |
 | 名次 | `rank-1` … `rank-8` | 名次分布条形图；从绿色到红色，另带排名文字与数值 |
 | 涨跌 | `up` / `down` | 平均排名好于 3.5 / 差于 4.5 的语义色 |
 | 星级/金属 | `gold` / `silver` / `bronze` | 主C文字、英雄星级圆点 |
-| 棋盘 | `board-light` / `board-dark` / `board-edge` | 4×7 棋盘交替格与边框 |
+| 棋盘 | `board-light` / `board-dark` / `board-edge` | 4×7 六边形棋盘交替槽位与外框，冷蓝色调 |
 | 羁绊图标底 | `trait-tile` / `trait-tile-foreground` | 羁绊图标为白色线稿，始终放在深色图上保证浅色/深色都清晰 |
-| 图表 | `chart-1`（主题自带） | 趋势柱 |
+| 图表 | `chart-1` … `chart-5`（青绿 / 天蓝 / 紫 / 琥珀 / 粉） | 趋势柱、阶段柱、样本条等数据序列，浅色用较深色保证对比度 |
 
 ### 2.2 字体与密度
 
