@@ -46,7 +46,7 @@ async function capture(colorScheme: "light" | "dark") {
   await app.waitFor("资料库 · 成装", { timeout: 30000 });
   await app.type("label:搜索装备", "石像鬼石板甲");
   await app.waitFor("石像鬼石板甲", { timeout: 30000 });
-  await app.hover("role:button[查看石像鬼石板甲] >> nth=0");
+  await app.hover("label:预览石像鬼石板甲 >> nth=0");
   await app.wait(1200);
   await app.screenshot(`shots/stats-equip-hover-${colorScheme}.png`);
   await app.press("role:button[查看石像鬼石板甲] >> nth=0");

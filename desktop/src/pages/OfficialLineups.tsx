@@ -34,14 +34,19 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
       size="sm"
       accessibilityLabel={`查看${props.lineup.name}`}
       onPress={props.onOpen}
-      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
     >
       <View class="w-full flex-row items-start gap-3">
         <View class="min-w-0 flex-1 gap-1">
           <Text class="text-base font-semibold text-foreground">{props.lineup.name}</Text>
-          <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+          <View class="flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text class="text-xs text-muted-foreground">{timeShort(props.lineup.rel_time)}</Text>
+            <Text class="text-xs text-muted-foreground">·</Text>
             <Text class="text-xs text-muted-foreground">赞 {formatInt(Number(props.lineup.like ?? 0))}</Text>
+            <Text class="text-xs text-muted-foreground">·</Text>
+            <Text class="text-xs text-muted-foreground">
+              {units().length > 0 ? `${units().length} 名英雄` : "站位数据待补充"}
+            </Text>
           </View>
         </View>
         <View class="flex-none rounded-lg bg-muted px-2 py-1">
@@ -65,15 +70,6 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
         </Each>
       </View>
 
-      <View class="w-full flex-row items-center justify-between gap-2 border-t border-border pt-2">
-        <Text class="text-xs text-muted-foreground">
-          {units().length > 0 ? `${units().length} 名英雄` : "站位数据待补充"}
-        </Text>
-        <View class="flex-row items-center gap-1">
-          <Text class="text-xs text-muted-foreground">查看阶段站位</Text>
-          <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
-        </View>
-      </View>
     </Button>
   );
 }

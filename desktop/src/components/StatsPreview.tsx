@@ -65,7 +65,7 @@ export function StatsPreview(props: {
   };
 
   return (
-    <View class="w-80 gap-3">
+    <View class="w-full gap-2.5">
       <View class="flex-row items-center gap-3">
         <If when={kind() === "equip"}>
           <GameIcon name={equip().name} src={equip().picture} size={52} />
@@ -81,7 +81,7 @@ export function StatsPreview(props: {
           <Text class="truncate text-xs text-muted-foreground">{meta()}</Text>
         </View>
       </View>
-      <Text class="text-xs leading-relaxed text-muted-foreground">
+      <Text class="w-full text-xs leading-relaxed text-muted-foreground">
         {shortenText(description(), 72) || "暂无说明"}
       </Text>
       <View class="flex-row items-center gap-2 border-t border-border pt-2">

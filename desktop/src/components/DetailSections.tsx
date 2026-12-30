@@ -129,7 +129,7 @@ export function CompHexStats(props: { compId: string; gameVersion: string }) {
           <View class="flex-row flex-wrap gap-2">
             <Each of={rows()} key={(hex) => String(hex.hexId)}>
               {(hex) => (
-                <View class="min-w-[250px] flex-1 flex-row items-center gap-2 rounded-lg border border-border bg-muted/30 p-2">
+                <View class="min-w-[250px] flex-1 flex-row items-center gap-2 rounded-lg bg-background p-2">
                   <GameIcon name={hex().name} src={hex().icon} size={36} />
                   <View class="min-w-0 flex-1 gap-0.5">
                     <Text class="truncate text-sm font-medium text-foreground">{hex().name}</Text>
@@ -173,7 +173,7 @@ export function CompEquipStats(props: { compId: string; gameVersion: string; sea
           <View class="flex-row flex-wrap gap-2">
             <Each of={rows()} key={(equip) => String(equip.equipId)}>
               {(equip) => (
-                <View class="min-w-[250px] flex-1 flex-row items-center gap-2 rounded-lg border border-border bg-muted/30 p-2">
+                <View class="min-w-[250px] flex-1 flex-row items-center gap-2 rounded-lg bg-background p-2">
                   <GameIcon name={equip().name} src={equip().picture} size={36} />
                   <View class="min-w-0 flex-1 gap-0.5">
                     <Text class="truncate text-sm font-medium text-foreground">{equip().name}</Text>

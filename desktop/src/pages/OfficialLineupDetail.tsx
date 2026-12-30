@@ -21,7 +21,7 @@ import type { OfficialSeason } from "../data/types";
 import { formatInt, timeShort } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
 import { GameIcon } from "../components/GameIcon";
@@ -56,7 +56,7 @@ function HexGroup(props: { title: string; ids: string[]; season: OfficialSeason 
         <View class="flex-row flex-wrap gap-2">
           <Each of={props.ids} key={(id) => id}>
             {(id) => (
-              <View class="flex-row items-center gap-1.5 rounded-lg border border-border bg-muted/30 p-1.5">
+              <View class="flex-row items-center gap-1.5 rounded-lg border border-border bg-background p-1.5">
                 <GameIcon name={officialHexName(props.season, id())} src={props.season?.hexes[id()]?.icon} size={28} />
                 <Text class="max-w-24 truncate text-xs text-foreground">
                   {officialHexName(props.season, id())}
@@ -184,12 +184,17 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
       <If when={lineup()}>
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
-            <View class="flex-row flex-wrap gap-2">
-              <MetricTile label="发布时间" value={timeShort(item().rel_time)} />
-              <MetricTile label="点赞" value={formatInt(Number(item().like ?? 0))} />
-              <MetricTile label="阵容码" value={item().shareCode || "—"} />
-              <MetricTile label="可用阶段" value={`${levels().filter((l) => l.units.length > 0).map((l) => l.level).join(" / ") || "—"} 级`} />
-            </View>
+            <StatStrip
+              items={[
+                { label: "发布时间", value: timeShort(item().rel_time) },
+                { label: "点赞", value: formatInt(Number(item().like ?? 0)) },
+                { label: "阵容码", value: item().shareCode || "—" },
+                {
+                  label: "可用阶段",
+                  value: `${levels().filter((l) => l.units.length > 0).map((l) => l.level).join(" / ") || "—"} 级`,
+                },
+              ]}
+            />
 
             <View class="flex-row flex-wrap gap-4">
               <Panel class="min-w-[420px] flex-1 gap-3 p-4">
@@ -243,7 +248,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                       </Button>
                     }
                   />
-                  <View selectable class="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                  <View selectable class="rounded-lg border border-border bg-background px-3 py-2">
                     <Text class="font-mono text-sm text-card-foreground">{item().shareCode || "—"}</Text>
                   </View>
                   <Text class="text-xs text-muted-foreground">在游戏内阵容导入处粘贴使用。</Text>

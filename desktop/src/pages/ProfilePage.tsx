@@ -1,6 +1,16 @@
 /** 我的数据：微信扫码登录、绑定角色、个人资料与近期对局图表。 */
 import { computed, effect, Image, resource, Scroll, Text, View } from "nsh";
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button, Icon, Input, Spinner } from "nsh-ui";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  Icon,
+  Input,
+  Spinner,
+  Tooltip,
+} from "nsh-ui";
 import { loadOfficialSeason } from "../data/official";
 import type { OfficialSeason } from "../data/types";
 import {
@@ -30,7 +40,7 @@ import { firstChar, formatDelta, formatInt, formatPercent } from "../format";
 import { DistributionBars } from "../components/DistributionBars";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { EmptyHint } from "../ui/EmptyHint";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { PageHeader } from "../ui/PageHeader";
 
@@ -191,7 +201,6 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
     <View class="min-h-0 min-w-0 flex-1">
       <PageHeader
         title="我的数据"
-        eyebrow={subtitle()}
         actions={
           <View class="flex-row items-center gap-2">
             <Button variant="outline" size="sm" loading={profileStage() === "loading"} onPress={loadProfile}>
@@ -214,31 +223,40 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
               </If>
             </View>
             <View class="min-w-0 flex-1 gap-1">
-              <Text role="header" class="truncate text-xl font-semibold text-foreground">{nickname()}</Text>
+              <Text role="header" class="truncate text-xl font-semibold tracking-tight text-foreground">
+                {nickname()}
+              </Text>
               <Text class="truncate text-sm text-muted-foreground">{subtitle()}</Text>
               <If when={rankTitle()}>
-                <Text class="truncate text-sm font-medium text-foreground">{rankTitle()}</Text>
+                <Text class="truncate text-sm font-medium text-gold">{rankTitle()}</Text>
               </If>
             </View>
             <If when={stat().game_rank?.rank_url}>
-              {(src) => <Image src={src()} accessible={false} class="size-20 flex-none" />}
+              {(src) => (
+                <View class="size-16 flex-none items-center justify-center overflow-hidden rounded-2xl bg-background">
+                  <Image src={src()} accessible={false} class="size-14" />
+                </View>
+              )}
             </If>
           </View>
           <If when={(basic().achievements ?? []).length > 0}>
             <View class="flex-row flex-wrap items-center gap-2 border-t border-border pt-3">
+              <Text class="pr-1 text-xs text-muted-foreground">成就</Text>
               <Each of={basic().achievements ?? []} key={(item, index) => `${item.id ?? item.name ?? "ach"}-${index}`}>
                 {(achievement) => (
-                  <View class="size-9 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                    <If
-                      when={achievement().icon}
-                      else={
-                        <Text class="text-xs font-semibold text-muted-foreground">
-                          {firstChar(achievement().name ?? "成")}
-                        </Text>
-                      }
-                    >
-                      {(src) => <Image src={src()} accessible={false} class="h-full w-full" />}
-                    </If>
+                  <View tooltip={<Tooltip>{achievement().name || "成就"}</Tooltip>}>
+                    <View class="size-9 items-center justify-center overflow-hidden rounded-lg bg-background">
+                      <If
+                        when={achievement().icon}
+                        else={
+                          <Text class="text-xs font-semibold text-muted-foreground">
+                            {firstChar(achievement().name ?? "成")}
+                          </Text>
+                        }
+                      >
+                        {(src) => <Image src={src()} accessible={false} class="h-full w-full" />}
+                      </If>
+                    </View>
                   </View>
                 )}
               </Each>
@@ -246,13 +264,15 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
           </If>
         </Panel>
 
-        <View class="flex-row flex-wrap gap-2">
-          <MetricTile label="总场次" value={formatInt(total())} />
-          <MetricTile label="吃鸡" value={formatInt(top1())} />
-          <MetricTile label="前四" value={formatInt(top4())} />
-          <MetricTile label="前四率" value={formatPercent(top4Rate())} />
-          <MetricTile label="吃鸡率" value={formatPercent(firstRate())} />
-        </View>
+        <StatStrip
+          items={[
+            { label: "总场次", value: formatInt(total()) },
+            { label: "吃鸡", value: formatInt(top1()) },
+            { label: "前四", value: formatInt(top4()) },
+            { label: "前四率", value: formatPercent(top4Rate()) },
+            { label: "吃鸡率", value: formatPercent(firstRate()) },
+          ]}
+        />
 
         <If when={battles().length > 0} else={<EmptyHint text="最近没有可见的对局。" />}>
           <View class="flex-row flex-wrap gap-4">
@@ -265,13 +285,13 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
               <PlacementBars battles={battles()} />
             </Panel>
           </View>
-          <View class="flex-row flex-wrap gap-4">
+          <View class="flex-row flex-wrap items-start gap-4">
             <Panel class="min-w-[380px] flex-1 gap-3 p-4">
               <SectionHeader title="常用英雄" hint="按出场次数" />
               <HeroUsage battles={battles()} season={season()} />
             </Panel>
             <Panel class="min-w-[300px] flex-1 gap-3 p-4">
-              <SectionHeader title="胜率" />
+              <SectionHeader title="胜率" hint="按当前赛季场次" />
               <PersonalRateBars top4Rate={top4Rate()} firstRate={firstRate()} />
             </Panel>
           </View>
@@ -332,9 +352,22 @@ function LoginCard() {
         : "请使用微信扫描二维码";
   return (
     <Panel class="w-[420px] items-center gap-4 p-6">
+      <View class="items-center gap-2">
+        <View class="size-12 items-center justify-center rounded-2xl bg-background">
+          <Icon name="user" size="md" class="text-foreground" />
+        </View>
+        <Text class="text-base font-semibold text-foreground">微信扫码登录</Text>
+        <Text class="text-center text-sm text-muted-foreground">
+          登录后查看个人段位、场次与近期对局图表。
+        </Text>
+      </View>
       <If when={showQr()}>
         <If when={qrImage()}>
-          {(src) => <Image src={src()} accessible={false} class="size-56 rounded-xl border border-border bg-muted" />}
+          {(src) => (
+            <View class="rounded-2xl border border-border bg-background p-2">
+              <Image src={src()} accessible={false} class="size-52" />
+            </View>
+          )}
         </If>
         <Text class="text-sm text-muted-foreground">{hint()}</Text>
         <If when={qrState() !== "exchanging"}>
@@ -349,8 +382,6 @@ function LoginCard() {
         <Text class="text-sm text-muted-foreground">正在获取二维码…</Text>
       </If>
       <If when={qrState() === "idle" || qrState() === "expired" || qrState() === "cancelled"}>
-        <Text class="text-base font-semibold text-foreground">微信扫码登录</Text>
-        <Text class="text-sm text-muted-foreground">扫码后在这里查看个人对局与图表。</Text>
         <Button onPress={startQrLogin}>{qrState() === "idle" ? "微信扫码登录" : "重新获取二维码"}</Button>
       </If>
       <If when={loginError()}>
@@ -402,7 +433,7 @@ function BindCard() {
                     size="sm"
                     accessibilityLabel={`选择${user().userName || user().userId}`}
                     onPress={() => chooseBind(user())}
-                    class="h-auto w-full flex-row items-center justify-start gap-3 rounded-lg border border-border px-3 py-2 text-left"
+                    class="h-auto w-full flex-row items-center justify-start gap-3 rounded-lg bg-background px-3 py-2 text-left"
                   >
                     <View class="min-w-0 flex-1 gap-0.5">
                       <Text class="truncate text-sm font-medium text-foreground">

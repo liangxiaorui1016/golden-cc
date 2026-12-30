@@ -24,7 +24,7 @@ import { formatCompact, formatNumber, formatPercent, timeShort } from "../format
 import { favorites } from "../favorites";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
@@ -76,16 +76,16 @@ function QuickTile(props: { icon: IconName; title: string; desc: string; onPress
       size="sm"
       accessibilityLabel={`打开${props.title}`}
       onPress={props.onPress}
-      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
     >
-      <View class="size-9 flex-none items-center justify-center rounded-lg bg-muted">
+      <View class="size-9 flex-none items-center justify-center rounded-xl bg-background">
         <Icon name={props.icon} size="sm" class="text-foreground" />
       </View>
       <View class="min-w-0 flex-1 gap-0.5">
         <Text class="text-sm font-semibold text-foreground">{props.title}</Text>
         <Text class="truncate text-xs text-muted-foreground">{props.desc}</Text>
       </View>
-      <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
+      <Icon name="chevron-right" size="xs" class="text-muted-foreground/70" />
     </Button>
   );
 }
@@ -108,9 +108,17 @@ function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | unde
         else={<Text class="py-4 text-center text-xs text-muted-foreground">暂无数据</Text>}
       >
         <View class="gap-1">
+          <View class="flex-row items-center gap-2 border-b border-border pb-1">
+            <View class="min-w-0 flex-1" />
+            <Text class="w-16 flex-none text-right text-xs text-muted-foreground">前四率</Text>
+            <Text class="w-14 flex-none text-right text-xs text-muted-foreground">出场率</Text>
+          </View>
           <Each of={top()} key={(row) => `${props.kind}-${rowName(row)}`}>
-            {(row) => (
+            {(row, index) => (
               <View class="h-10 flex-row items-center gap-2">
+                <Text class="w-4 flex-none text-xs tabular-nums text-muted-foreground">
+                  {index() + 1}
+                </Text>
                 <If when={props.kind === "hero"}>
                   <HeroPortrait
                     name={rowName(row())}
@@ -222,27 +230,17 @@ export function Home() {
           />
         </View>
 
-        <Panel class="gap-3 p-4">
+        <View class="gap-3">
           <SectionHeader title="赛季概览" />
-          <View class="flex-row flex-wrap gap-2">
-            <MetricTile label="赛季" value={season()?.seasonName ?? "—"} class="min-w-28" />
-            <MetricTile
-              label="阵容"
-              value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"}
-              class="min-w-28"
-            />
-            <MetricTile
-              label="英雄"
-              value={statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—"}
-              class="min-w-28"
-            />
-            <MetricTile
-              label="装备"
-              value={statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—"}
-              class="min-w-28"
-            />
-          </View>
-        </Panel>
+          <StatStrip
+            items={[
+              { label: "赛季", value: season()?.seasonName ?? "—" },
+              { label: "阵容", value: rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—" },
+              { label: "英雄", value: statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—" },
+              { label: "装备", value: statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—" },
+            ]}
+          />
+        </View>
 
         <View class="gap-3">
           <SectionHeader

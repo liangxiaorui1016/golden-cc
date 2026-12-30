@@ -133,42 +133,44 @@ export function CompList() {
         }
       />
 
-      <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
-        <View class="min-w-48 flex-1">
-          <Input
+      <View class="px-6 pb-4">
+        <View class="flex-row flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+          <View class="min-w-48 flex-1">
+            <Input
+              size="sm"
+              placeholder="搜索阵容、英雄或羁绊…"
+              accessibilityLabel="搜索阵容"
+              value={compQuery()}
+              onChange={({ value }) => compQuery.set(value)}
+            />
+          </View>
+          <Select
+            class="w-32"
             size="sm"
-            placeholder="搜索阵容、英雄或羁绊…"
-            accessibilityLabel="搜索阵容"
-            value={compQuery()}
-            onChange={({ value }) => compQuery.set(value)}
+            items={tierItems()}
+            value={compTier()}
+            onChange={({ value }) => compTier.set(value ?? "all")}
+            accessibilityLabel="梯队筛选"
           />
+          <Select
+            class="w-48"
+            size="sm"
+            items={SORT_OPTIONS}
+            value={compSort()}
+            onChange={({ value }) => compSort.set(value ?? "avgPlacement")}
+            accessibilityLabel="排序方式"
+          />
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            value={[compView()]}
+            onChange={({ value }) => value[0] && compView.set(value[0])}
+            accessibilityLabel="视图切换"
+          >
+            <ToggleGroupItem value="card" accessibilityLabel="卡片">卡片</ToggleGroupItem>
+            <ToggleGroupItem value="table" accessibilityLabel="表格">表格</ToggleGroupItem>
+          </ToggleGroup>
         </View>
-        <Select
-          class="w-32"
-          size="sm"
-          items={tierItems()}
-          value={compTier()}
-          onChange={({ value }) => compTier.set(value ?? "all")}
-          accessibilityLabel="梯队筛选"
-        />
-        <Select
-          class="w-48"
-          size="sm"
-          items={SORT_OPTIONS}
-          value={compSort()}
-          onChange={({ value }) => compSort.set(value ?? "avgPlacement")}
-          accessibilityLabel="排序方式"
-        />
-        <ToggleGroup
-          variant="outline"
-          size="sm"
-          value={[compView()]}
-          onChange={({ value }) => value[0] && compView.set(value[0])}
-          accessibilityLabel="视图切换"
-        >
-          <ToggleGroupItem value="card" accessibilityLabel="卡片">卡片</ToggleGroupItem>
-          <ToggleGroupItem value="table" accessibilityLabel="表格">表格</ToggleGroupItem>
-        </ToggleGroup>
       </View>
 
       <If when={data.error()}>

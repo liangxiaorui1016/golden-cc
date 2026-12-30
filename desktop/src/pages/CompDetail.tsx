@@ -14,7 +14,7 @@ import { loadOfficialSeason } from "../data/official";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
 import { TierBadge } from "../components/TierBadge";
@@ -137,22 +137,27 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
       <If when={comp()}>
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
-            <View class="flex-row flex-wrap gap-2">
-              <MetricTile label="平均排名" value={formatNumber(item().avgPlacement)} tone={avgTone(item().avgPlacement)} />
-              <MetricTile label="前四率" value={formatPercent(item().top4Rate)} />
-              <MetricTile label="登顶率" value={formatPercent(item().topRate)} />
-              <MetricTile label="出场率" value={formatPercent(item().pickRate)} />
-              <MetricTile label="样本场次" value={formatCompact(item().sampleCount)} />
-            </View>
+            <StatStrip
+              items={[
+                { label: "平均排名", value: formatNumber(item().avgPlacement), tone: avgTone(item().avgPlacement) },
+                { label: "前四率", value: formatPercent(item().top4Rate) },
+                { label: "登顶率", value: formatPercent(item().topRate) },
+                { label: "出场率", value: formatPercent(item().pickRate) },
+                { label: "样本场次", value: formatCompact(item().sampleCount) },
+              ]}
+            />
 
             <View class="flex-row flex-wrap gap-4">
-              <Panel class="min-w-[420px] flex-1 gap-3 p-4">
-                <SectionHeader title="站位棋盘" hint="4×7 · 前排在上、后排在下" />
-                <Board units={boardUnitsFromComp(item(), season())} />
-                <Text class="text-xs text-muted-foreground">
-                  头像描边表示费用，底部角标是推荐装备；鼠标悬停可查看英雄名与主C标记。
-                </Text>
-              </Panel>
+              <View class="min-w-[420px] flex-1 gap-4">
+                <Panel class="gap-3 p-4">
+                  <SectionHeader title="站位棋盘" hint="4×7 · 前排在上、后排在下" />
+                  <Board units={boardUnitsFromComp(item(), season())} />
+                  <Text class="text-xs text-muted-foreground">
+                    头像描边表示费用，底部角标是推荐装备；鼠标悬停可查看英雄名与主C标记。
+                  </Text>
+                </Panel>
+                <Roster comp={item()} season={season()} />
+              </View>
 
               <View class="w-72 flex-none gap-4">
                 <Panel class="gap-2.5 p-4">
@@ -161,7 +166,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                     <View class="flex-row flex-wrap gap-2">
                       <Each of={item().traits} key={(trait) => trait.id}>
                         {(trait) => (
-                          <View class="flex-row items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2 py-1">
+                          <View class="flex-row items-center gap-1.5 rounded-full border border-border bg-background px-2 py-1">
                             <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, season())} size={22} />
                             <Text class="text-xs text-foreground">{trait().name}</Text>
                           </View>
@@ -199,15 +204,13 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                         </Button>
                       }
                     />
-                    <View selectable class="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <View selectable class="rounded-lg border border-border bg-background px-3 py-2">
                       <Text class="font-mono text-sm text-card-foreground">{item().gameCode}</Text>
                     </View>
                   </Panel>
                 </If>
               </View>
             </View>
-
-            <Roster comp={item()} season={season()} />
 
             <View class="flex-row flex-wrap gap-4">
               <CompHeroStats compId={props.compId} gameVersion={props.gameVersion} season={season()} />

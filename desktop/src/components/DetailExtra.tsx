@@ -13,7 +13,7 @@ import { SectionFailed, SectionLoading } from "./DetailSections";
 function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) {
   const heroes = () => (props.build.heroes ?? []).slice(0, 8);
   return (
-    <View class="flex-row items-center gap-2 rounded-lg border border-border bg-muted/30 p-2">
+    <View class="flex-row items-center gap-2 rounded-lg bg-background p-2">
       <View class="min-w-0 flex-1 flex-row flex-wrap items-end gap-1">
         <Each of={heroes()} key={(hero, index) => `${hero.heroId}-${index}`}>
           {(hero) => {
@@ -131,7 +131,7 @@ export function Roster(props: { comp: CompDetail; season: OfficialSeason | null 
           {(hero) => {
             const gears = () => heroGears(hero(), gearMap(), props.season);
             return (
-              <View class="min-w-[190px] flex-1 flex-row items-center gap-2 rounded-lg border border-border bg-muted/30 p-2">
+              <View class="min-w-[190px] flex-1 flex-row items-center gap-2 rounded-lg bg-background p-2">
                 <HeroPortrait
                   name={hero().heroName}
                   picture={compHeroPicture(hero(), props.season)}

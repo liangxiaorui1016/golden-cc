@@ -36,7 +36,8 @@ test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与�
   await app.waitFor("均排");
   await app.waitFor("前四");
   await app.press("label:卡片");
-  await app.waitFor("查看详情");
+  await app.waitFor("琴女17");
+  await app.waitFor("平均排名");
 
   await app.type("label:搜索阵容", "不存在");
   await app.waitFor("没有匹配的阵容");
@@ -190,7 +191,7 @@ test("数据检索：选择英雄后按 AND 条件检索并查看结果", async 
   await app.waitFor("1,234");
   await app.waitFor("琴女17");
   await app.press("role:button[清空条件]");
-  await app.waitFor("选择至少一个条件后点「开始检索」，即可按手牌反查阵容。");
+  await app.waitFor("从手牌开始反查");
 });
 
 test("公告：列表 → 正文 → 返回", async () => {
@@ -215,7 +216,7 @@ test("资料库：装备/海克斯/羁绊悬浮简介、点开详情与返回", 
   await app.press("role:button[装备]");
   await app.waitFor("资料库 · 成装");
   await app.waitFor("蓝霸符");
-  await app.hover("role:button[查看蓝霸符]");
+  await app.hover("label:预览蓝霸符");
   await app.waitFor("+50 法力值。携带者施放技能后回复 20 法力值。", { timeout: 15000 });
   await app.press("role:button[查看蓝霸符]");
   await app.waitFor("合成路径");
@@ -230,7 +231,7 @@ test("资料库：装备/海克斯/羁绊悬浮简介、点开详情与返回", 
   await app.press("role:button[海克斯]");
   await app.waitFor("资料库 · 强化符文");
   await app.waitFor("升级咯！");
-  await app.hover("role:button[查看升级咯！]");
+  await app.hover("label:预览升级咯！");
   await app.waitFor("即刻获得 8 经验值，购买经验时额外获得 2 经验值。", { timeout: 15000 });
   await app.press("role:button[查看升级咯！]");
   await app.waitFor("适用阶段");
@@ -242,13 +243,22 @@ test("资料库：装备/海克斯/羁绊悬浮简介、点开详情与返回", 
   await app.press("role:button[羁绊]");
   await app.waitFor("资料库 · 羁绊");
   await app.waitFor("爵士乐");
-  await app.hover("role:button[查看爵士乐]");
+  await app.hover("label:预览爵士乐");
   await app.waitFor("每拥有 1 个激活羁绊，队伍获得额外生命与伤害加成。", { timeout: 15000 });
   await app.press("role:button[查看爵士乐]");
   await app.waitFor("激活档位");
   await app.waitFor("所属英雄");
   await app.waitFor("伊莉丝");
   await app.waitFor("获得 1.5% 生命与伤害加成。");
+  await app.press("label:返回羁绊列表");
+  await app.waitFor("资料库 · 羁绊");
+
+  await app.waitFor("K/DA");
+  await app.press("role:button[查看K/DA]");
+  await app.waitFor("激活档位");
+  await app.waitFor("施放技能所消耗的法力值降低8%。");
+  await app.waitFor("8%【生命上限】护盾值，持续8秒。");
+  await app.waitFor("在8秒内衰减的45%【攻击速度】。");
   await app.press("label:返回羁绊列表");
   await app.waitFor("资料库 · 羁绊");
 });

@@ -1,6 +1,6 @@
 /** 阵容卡片：整卡可点（语义 Button），以英雄头像、装备角标、羁绊图标与指标为主体。 */
 import { Text, View } from "nsh";
-import { Button, Icon, Tooltip } from "nsh-ui";
+import { Button, Tooltip } from "nsh-ui";
 import type { CompSummary, OfficialSeason } from "../data/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
@@ -30,7 +30,7 @@ export function CompCard(props: {
       size="sm"
       accessibilityLabel={`查看${props.comp.name}`}
       onPress={props.onOpen}
-      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
     >
       <View class="w-full flex-row items-center gap-3">
         <TierBadge tier={props.comp.tier} />
@@ -68,7 +68,7 @@ export function CompCard(props: {
         </If>
       </View>
 
-      <View class="w-full flex-row items-end justify-between gap-3">
+      <View class="w-full flex-row items-end justify-between gap-3 border-t border-border pt-3">
         <View class="min-w-0 flex-1 gap-1.5">
           <View class="flex-row items-center gap-1">
             <Each of={traitEntries()} key={(trait) => trait.id}>
@@ -93,10 +93,6 @@ export function CompCard(props: {
         </View>
       </View>
 
-      <View class="w-full flex-row items-center justify-end gap-1">
-        <Text class="text-xs text-muted-foreground">查看详情</Text>
-        <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
-      </View>
     </Button>
   );
 }

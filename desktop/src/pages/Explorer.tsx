@@ -7,6 +7,7 @@ import {
   AlertTitle,
   Button,
   Combobox,
+  Icon,
   type SelectItem,
 } from "nsh-ui";
 import { fetchExplorer, fetchStats } from "../data/dataj";
@@ -27,7 +28,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { LoadingCards } from "../ui/LoadingCards";
 import { EmptyHint } from "../ui/EmptyHint";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { CompCard } from "../components/CompCard";
 import { openComp } from "../store";
 
@@ -212,7 +213,15 @@ export function Explorer() {
           </Panel>
 
           <If when={!requested() && !searching()}>
-            <EmptyHint text="选择至少一个条件后点「开始检索」，即可按手牌反查阵容。" />
+            <Panel class="items-center gap-2 px-6 py-8">
+              <View class="size-11 items-center justify-center rounded-2xl bg-background">
+                <Icon name="search" size="md" class="text-muted-foreground" />
+              </View>
+              <Text class="text-sm font-medium text-foreground">从手牌开始反查</Text>
+              <Text class="text-center text-xs text-muted-foreground">
+                选择至少一个英雄、装备、羁绊或海克斯，再点「开始检索」。
+              </Text>
+            </Panel>
           </If>
 
           <If when={result.error()}>
@@ -233,14 +242,20 @@ export function Explorer() {
 
           <If when={requested() && !searching() && !result.error() ? resultsReady() : null}>
             {(ready) => (
-              <View class="gap-4">
-                <View class="flex-row flex-wrap gap-2">
-                  <MetricTile label="命中阵容" value={`${ready().comps.length} 套`} />
-                  <MetricTile label="相关对局" value={formatCompact(ready().overview?.battleCount)} />
-                  <MetricTile label="平均排名" value={formatNumber(ready().overview?.avgPlacement)} />
-                  <MetricTile label="前四率" value={formatPercent(ready().overview?.top4Rate)} />
-                  <MetricTile label="登顶率" value={formatPercent(ready().overview?.topRate)} />
-                </View>
+              <View class="gap-3">
+                <SectionHeader
+                  title="检索结果"
+                  hint={`${ready().comps.length} 套阵容 · 相关对局 ${formatCompact(ready().overview?.battleCount)}`}
+                />
+                <StatStrip
+                  items={[
+                    { label: "命中阵容", value: `${ready().comps.length} 套` },
+                    { label: "相关对局", value: formatCompact(ready().overview?.battleCount) },
+                    { label: "平均排名", value: formatNumber(ready().overview?.avgPlacement) },
+                    { label: "前四率", value: formatPercent(ready().overview?.top4Rate) },
+                    { label: "登顶率", value: formatPercent(ready().overview?.topRate) },
+                  ]}
+                />
                 <If
                   when={ready().comps.length > 0}
                   else={<EmptyHint text="没有同时满足这些条件的阵容，去掉一个条件再试一次。" />}

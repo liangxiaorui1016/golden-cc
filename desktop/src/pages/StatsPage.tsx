@@ -1,5 +1,5 @@
 /** 英雄/装备/海克斯/羁绊资料库：真实图片 + 虚拟化数据表、搜索、排序与独立状态；装备/海克斯/羁绊支持悬浮预览与详情。 */
-import { computed, linkedSignal, List, resource, signal, Text, View } from "nsh";
+import { computed, linkedSignal, List, resource, signal, Text, View, type JSX } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -100,12 +100,20 @@ function MetricCell(props: { value: string; label?: string; class?: string }) {
   );
 }
 
-function StatsIdentity(props: { row: AnyRow; kind: StatsKind }) {
+function StatsIdentity(props: {
+  row: AnyRow;
+  kind: StatsKind;
+  iconSlot?: (content: JSX.Element) => JSX.Element;
+}) {
   const row = () => props.row;
   const hero = () => row() as HeroStatsRow;
   const equip = () => row() as EquipStatsRow;
   const hex = () => row() as HexStatsRow;
   const trait = () => row() as TraitStatsRow;
+  const icon = (content: JSX.Element) => {
+    const slot = props.iconSlot;
+    return slot ? slot(content) : content;
+  };
   return (
     <View class="min-w-0 flex-1 flex-row items-center gap-2.5">
       <If when={props.kind === "hero"}>
@@ -117,13 +125,13 @@ function StatsIdentity(props: { row: AnyRow; kind: StatsKind }) {
         />
       </If>
       <If when={props.kind === "equip"}>
-        <GameIcon name={equip().name} src={equip().picture} size={36} />
+        {icon(<GameIcon name={equip().name} src={equip().picture} size={36} />)}
       </If>
       <If when={props.kind === "hex"}>
-        <GameIcon name={hex().name} src={hex().icon} size={36} />
+        {icon(<GameIcon name={hex().name} src={hex().icon} size={36} />)}
       </If>
       <If when={props.kind === "trait"}>
-        <TraitIcon name={trait().name} picture={trait().picture} size={36} />
+        {icon(<TraitIcon name={trait().name} picture={trait().picture} size={36} />)}
       </If>
       <View class="min-w-0 flex-1 gap-0.5">
         <Text class="truncate text-sm font-medium text-foreground">{rowName(row())}</Text>
@@ -161,7 +169,7 @@ function Recommended(props: { row: AnyRow; kind: StatsKind }) {
 
 function StatsHeader(props: { kind: StatsKind }) {
   return (
-    <View class="mx-6 flex-row items-center gap-2 border-b border-border px-2 pb-2">
+    <View class="mx-2 flex-row items-center gap-2 border-b border-border px-2 pt-3 pb-2">
       <View class="min-w-0 flex-1">
         <Text class="text-xs text-muted-foreground">
           {props.kind === "hero" ? "英雄" : props.kind === "equip" ? "装备" : props.kind === "hex" ? "海克斯" : "羁绊"}
@@ -181,11 +189,16 @@ function StatsHeader(props: { kind: StatsKind }) {
   );
 }
 
-function StatsRowContent(props: { row: AnyRow; kind: StatsKind }) {
+function StatsRowContent(props: {
+  row: AnyRow;
+  kind: StatsKind;
+  season?: OfficialSeason | null;
+  iconSlot?: (content: JSX.Element) => JSX.Element;
+}) {
   const row = () => props.row;
   return (
     <View class="w-full flex-row items-center gap-2">
-      <StatsIdentity row={row()} kind={props.kind} />
+      <StatsIdentity row={row()} kind={props.kind} iconSlot={props.iconSlot} />
       <Recommended row={row()} kind={props.kind} />
       <Text class="w-12 flex-none text-right text-sm font-semibold tabular-nums text-foreground">
         {formatNumber(metric(row(), "avgPlacement"))}
@@ -213,36 +226,43 @@ function StatsRow(props: {
   onOpen?: () => void;
 }) {
   const row = () => props.row;
+  const triggerIcon = (content: JSX.Element) => (
+    <HoverCard
+      class="w-96"
+      openDelay={180}
+      closeDelay={120}
+      placement="right"
+      align="start"
+      trigger={
+        <View class="flex-none" accessibilityLabel={`预览${rowName(row())}`}>
+          {content}
+        </View>
+      }
+    >
+      <StatsPreview
+        kind={props.kind as StatDetailKind}
+        row={row() as StatDetailRow}
+        season={props.season}
+      />
+    </HoverCard>
+  );
   return (
     <If
       when={props.kind === "hero"}
       else={
-        <HoverCard
-          class="w-80"
-          openDelay={250}
-          closeDelay={150}
-          trigger={
-            <Button
-              variant="ghost"
-              size="sm"
-              accessibilityLabel={`查看${rowName(row())}`}
-              onPress={() => props.onOpen?.()}
-              class="h-14 w-full flex-row items-center justify-start gap-2 rounded-none border-b border-border px-2 text-left transition-colors duration-150 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
-            >
-              <StatsRowContent row={row()} kind={props.kind} />
-            </Button>
-          }
+        <Button
+          variant="ghost"
+          size="sm"
+          accessibilityLabel={`查看${rowName(row())}`}
+          onPress={() => props.onOpen?.()}
+          class="h-14 w-full flex-row items-center justify-start gap-2 rounded-none border-b border-border px-2 text-left transition-colors duration-150 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
         >
-          <StatsPreview
-            kind={props.kind as StatDetailKind}
-            row={row() as StatDetailRow}
-            season={props.season}
-          />
-        </HoverCard>
+          <StatsRowContent row={row()} kind={props.kind} season={props.season} iconSlot={triggerIcon} />
+        </Button>
       }
     >
       <View class="h-14 flex-row items-center gap-2 border-b border-border px-2">
-        <StatsRowContent row={row()} kind={props.kind} />
+        <StatsRowContent row={row()} kind={props.kind} season={props.season} />
       </View>
     </If>
   );
@@ -319,24 +339,26 @@ export function StatsPage(props: { kind: StatsKind }) {
       <If when={!selectedRow()}>
         <PageHeader title={meta().title} eyebrow={meta().eyebrow} subtitle={subtitle()} />
 
-        <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">
-          <View class="min-w-48 flex-1">
-            <Input
+        <View class="px-6 pb-4">
+          <View class="flex-row flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+            <View class="min-w-48 flex-1">
+              <Input
+                size="sm"
+                placeholder={meta().placeholder}
+                accessibilityLabel={`搜索${meta().noun}`}
+                value={query()}
+                onChange={({ value }) => query.set(value)}
+              />
+            </View>
+            <Select
+              class="w-48"
               size="sm"
-              placeholder={meta().placeholder}
-              accessibilityLabel={`搜索${meta().noun}`}
-              value={query()}
-              onChange={({ value }) => query.set(value)}
+              items={SORT_OPTIONS}
+              value={sortKey()}
+              onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
+              accessibilityLabel="排序方式"
             />
           </View>
-          <Select
-            class="w-48"
-            size="sm"
-            items={SORT_OPTIONS}
-            value={sortKey()}
-            onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
-            accessibilityLabel="排序方式"
-          />
         </View>
 
         <If when={data.error()}>
@@ -359,7 +381,7 @@ export function StatsPage(props: { kind: StatsKind }) {
           <If
             when={rows().length > 0}
             else={
-              <Empty class="border border-dashed border-border">
+              <Empty class="mx-6 mb-6 border border-dashed border-border">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <Icon name="search" />
@@ -373,23 +395,25 @@ export function StatsPage(props: { kind: StatsKind }) {
               </Empty>
             }
           >
-            <StatsHeader kind={kind()} />
-            <List
-              each={rows()}
-              keyExtractor={(row) => rowId(row, kind())}
-              estimatedItemSize={58}
-              contentClass="px-6 pb-6"
-              class="flex-1"
-            >
-              {(row) => (
-                <StatsRow
-                  row={row()}
-                  kind={kind()}
-                  season={season()}
-                  onOpen={() => selectedId.set(rowId(row(), kind()))}
-                />
-              )}
-            </List>
+            <View class="mx-6 mb-6 min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+              <StatsHeader kind={kind()} />
+              <List
+                each={rows()}
+                keyExtractor={(row) => rowId(row, kind())}
+                estimatedItemSize={58}
+                contentClass="px-2 pb-2"
+                class="min-h-0 flex-1"
+              >
+                {(row) => (
+                  <StatsRow
+                    row={row()}
+                    kind={kind()}
+                    season={season()}
+                    onOpen={() => selectedId.set(rowId(row(), kind()))}
+                  />
+                )}
+              </List>
+            </View>
           </If>
         </If>
       </If>

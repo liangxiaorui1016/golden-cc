@@ -87,22 +87,51 @@ export function hexDescription(entry: OfficialSeasonEntry | undefined): string {
 export function traitDescription(entries: OfficialSeasonEntry[]): string {
   const first = entries[0];
   if (!first) return "";
-  const prefix = clean(first["prefix"]);
-  if (prefix) return prefix;
-  return clean(first["desc"]).replace(/\{\d+\}/g, "");
+  let text = clean(first["prefix"]) || clean(first["desc"]) || clean(first["realDesc"]);
+  text = text.replace(/\{\d+\}/g, "").trim();
+  // 有的羁绊把全部档位写在同一段文案里（如 K/DA），说明只保留档位标记之前的部分。
+  const marker = text.search(/[（(]\s*\d+\s*[）)]/);
+  if (marker > 0) text = text.slice(0, marker).trim();
+  return text;
+}
+
+function stripTierMarker(text: string): string {
+  return clean(text)
+    .replace(/^[（(]\s*\d+\s*[）)]\s*/, "")
+    .replace(/\s*\|\s*$/, "")
+    .trim();
+}
+
+/** 把一段“（2）…（4）…（6）…”的羁绊文案按档位门槛拆开；没有档位标记时返回空表。 */
+function tierTextByThreshold(text: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const re = /[（(]\s*(\d+)\s*[）)]/g;
+  const markers: { threshold: string; start: number; end: number }[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    markers.push({ threshold: match[1], start: match.index, end: match.index + match[0].length });
+  }
+  for (let index = 0; index < markers.length; index++) {
+    const marker = markers[index];
+    const next = index + 1 < markers.length ? markers[index + 1].start : text.length;
+    const body = stripTierMarker(text.slice(marker.end, next));
+    if (marker.threshold && !map.has(marker.threshold)) map.set(marker.threshold, body);
+  }
+  return map;
 }
 
 export function traitTiers(entries: OfficialSeasonEntry[]): StatTraitTier[] {
+  const shared = entries.map((entry) => clean(entry["desc2"])).find(Boolean) ?? "";
+  const byThreshold = shared ? tierTextByThreshold(shared) : new Map<string, string>();
+  const parts = shared.includes("|") ? shared.split("|").map((part) => stripTierMarker(part)) : [];
   return entries.map((entry, index) => {
     const level = clean(entry["level"]) || String(index + 1);
     const threshold =
       clean(entry["num"]) || clean(entry["numList"]).split("|")[index] || String(index + 1);
-    let body = clean(entry["realDesc"]);
-    if (!body) {
-      const parts = clean(entry["desc2"]).split("|");
-      body = parts[index] ?? "";
-    }
-    body = body.replace(/^\(\d+\)\s*/, "");
+    let body = byThreshold.get(threshold) ?? "";
+    if (!body && parts.length === entries.length) body = parts[index] ?? "";
+    if (!body) body = stripTierMarker(clean(entry["realDesc"]));
+    if (!body && entries.length === 1 && shared) body = stripTierMarker(shared);
     return { level, threshold, text: body };
   });
 }

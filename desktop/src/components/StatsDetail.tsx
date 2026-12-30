@@ -25,7 +25,7 @@ import {
 } from "../data/statInfo";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { MetricTile } from "../ui/MetricTile";
+import { StatStrip } from "../ui/StatStrip";
 import { GameIcon } from "./GameIcon";
 import { HeroPortrait } from "./HeroPortrait";
 import { ItemIcon } from "./ItemIcon";
@@ -75,9 +75,8 @@ function HeroGrid(props: { heroes: HeroItem[] }) {
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
   const points = () => props.stats ?? [];
-  const max = () => Math.max(1, ...points().map((point) => point.sampleCount ?? 0));
   const height = (value: number | null | undefined) =>
-    Math.max(8, Math.round(8 + ((value ?? 0) / max()) * 66));
+    Math.max(8, Math.round(8 + (Math.max(0, Math.min(100, value ?? 0)) / 100) * 66));
   return (
     <If when={points().length > 0} else={<Text class="text-sm text-muted-foreground">暂无阶段数据</Text>}>
       <View class="gap-2">
@@ -108,6 +107,7 @@ function RoundBars(props: { stats?: RoundStat[] | null }) {
             )}
           </Each>
         </View>
+        <Text class="text-xs text-muted-foreground">柱高为前四率，下方数字为样本量</Text>
       </View>
     </If>
   );
@@ -115,17 +115,15 @@ function RoundBars(props: { stats?: RoundStat[] | null }) {
 
 function TierList(props: { tiers: StatTraitTier[] }) {
   return (
-    <View class="gap-2">
+    <View class="gap-0">
       <Each of={props.tiers} key={(tier) => `${tier.level}-${tier.threshold}`}>
         {(tier) => (
-          <View class="flex-row items-start gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
-            <View class="size-8 flex-none items-center justify-center rounded-full bg-muted">
-              <Text class="text-sm font-semibold tabular-nums text-foreground">
-                {tier().threshold}
-              </Text>
+          <View class="flex-row items-start gap-3 border-b border-border py-2.5">
+            <View class="h-7 min-w-9 flex-none items-center justify-center rounded-full border border-border bg-background px-2">
+              <Text class="text-xs font-semibold tabular-nums text-foreground">{tier().threshold}</Text>
             </View>
             <Text class="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
-              {tier().text || "—"}
+              {tier().text || "这一档暂无说明"}
             </Text>
           </View>
         )}
@@ -189,40 +187,37 @@ export function StatsDetail(props: {
           accessibilityLabel={`返回${label()}列表`}
           onPress={props.onBack}
         />
-        <View class="min-w-0 flex-1 gap-0.5">
-          <Text role="header" class="truncate text-xl font-semibold text-foreground">
-            {row().name}
-          </Text>
-          <Text class="text-sm text-muted-foreground">{label()} · 详细资料</Text>
+        <View class="min-w-0 flex-1 flex-row items-center gap-3">
+          <If when={kind() === "equip"}>
+            <GameIcon name={equip().name} src={equip().picture} size={56} />
+          </If>
+          <If when={kind() === "hex"}>
+            <GameIcon name={hex().name} src={hex().icon} size={56} />
+          </If>
+          <If when={kind() === "trait"}>
+            <TraitIcon name={trait().name} picture={trait().picture} size={56} />
+          </If>
+          <View class="min-w-0 flex-1 gap-0.5">
+            <Text role="header" class="truncate text-xl font-semibold tracking-tight text-foreground">
+              {row().name}
+            </Text>
+            <Text class="truncate text-sm text-muted-foreground">{meta()}</Text>
+          </View>
         </View>
       </View>
 
       <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
-        <Panel class="gap-4 p-5">
-          <View class="flex-row items-center gap-5">
-            <If when={kind() === "equip"}>
-              <GameIcon name={equip().name} src={equip().picture} size={104} />
-            </If>
-            <If when={kind() === "hex"}>
-              <GameIcon name={hex().name} src={hex().icon} size={104} />
-            </If>
-            <If when={kind() === "trait"}>
-              <TraitIcon name={trait().name} picture={trait().picture} size={104} />
-            </If>
-            <View class="min-w-0 flex-1 gap-1">
-              <Text role="header" class="truncate text-2xl font-semibold text-foreground">
-                {row().name}
-              </Text>
-              <Text class="text-sm text-muted-foreground">{meta()}</Text>
-            </View>
-          </View>
-          <If when={description()}>
-            <Text class="text-sm leading-relaxed text-muted-foreground">{description()}</Text>
+        <Panel class="gap-3 p-5">
+          <If
+            when={description()}
+            else={<Text class="text-sm leading-relaxed text-muted-foreground">暂无说明</Text>}
+          >
+            <Text class="text-sm leading-relaxed text-card-foreground">{description()}</Text>
           </If>
           <If when={kind() === "equip" && recipe().length > 0}>
             <View class="gap-2 border-t border-border pt-3">
               <Text class="text-xs font-medium text-muted-foreground">合成路径</Text>
-              <View class="flex-row items-center gap-3">
+              <View class="flex-row items-center gap-3 self-start rounded-lg bg-background p-3">
                 <View class="items-center gap-1">
                   <ItemIcon name={recipe()[0].name} picture={recipe()[0].picture} size={52} />
                   <Text class="w-24 truncate text-center text-xs text-muted-foreground">
@@ -250,16 +245,19 @@ export function StatsDetail(props: {
           </If>
         </Panel>
 
-        <View class="flex-row flex-wrap gap-4">
-          <Panel class="min-w-[360px] flex-1 gap-3 p-4">
-            <SectionHeader title="核心指标" />
-            <View class="flex-row flex-wrap gap-2">
-              <MetricTile label="平均排名" value={formatNumber(row().avgPlacement)} />
-              <MetricTile label="前四率" value={formatPercent(row().top4Rate)} />
-              <MetricTile label="登顶率" value={formatPercent(row().topRate)} />
-              <MetricTile label="出场率" value={formatPercent(row().playRate)} />
-              <MetricTile label="样本" value={formatCompact(row().sampleCount)} />
-            </View>
+        <StatStrip
+          items={[
+            { label: "平均排名", value: formatNumber(row().avgPlacement) },
+            { label: "前四率", value: formatPercent(row().top4Rate) },
+            { label: "登顶率", value: formatPercent(row().topRate) },
+            { label: "出场率", value: formatPercent(row().playRate) },
+            { label: "样本", value: formatCompact(row().sampleCount) },
+          ]}
+        />
+
+        <View class="flex-row flex-wrap items-start gap-4">
+          <Panel class="min-w-[280px] flex-1 gap-3 p-4">
+            <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
             <RateBars
               top4Rate={row().top4Rate}
               topRate={row().topRate}

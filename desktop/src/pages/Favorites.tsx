@@ -41,7 +41,7 @@ export function Favorites() {
             <View class="gap-2">
               <Each of={comps()} key={(item) => item.compId}>
                 {(item) => (
-                  <View class="flex-row items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+                  <View class="flex-row items-center gap-3 rounded-lg bg-background px-3 py-2.5">
                     <TierBadge tier={item().tier ?? null} />
                     <View class="min-w-0 flex-1 gap-0.5">
                       <Text class="truncate text-sm font-medium text-foreground">{item().name}</Text>
@@ -89,7 +89,7 @@ export function Favorites() {
             <View class="gap-2">
               <Each of={official()} key={(item) => item.lineupId}>
                 {(item) => (
-                  <View class="flex-row items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
+                  <View class="flex-row items-center gap-3 rounded-lg bg-background px-3 py-2.5">
                     <View class="min-w-0 flex-1 gap-0.5">
                       <Text class="truncate text-sm font-medium text-foreground">{item().name}</Text>
                       <Text class="text-xs text-muted-foreground">推荐阵容</Text>

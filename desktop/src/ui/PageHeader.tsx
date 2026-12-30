@@ -3,12 +3,12 @@ import { Text, View, type JSX } from "nsh";
 
 export function PageHeader(props: { title: string; subtitle?: string; actions?: JSX.Element; eyebrow?: string }) {
   return (
-    <View class="flex-row flex-wrap items-end justify-between gap-4 px-6 pt-5 pb-4">
+    <View class="flex-row flex-wrap items-end justify-between gap-4 px-6 pt-6 pb-4">
       <View class="min-w-0 flex-1 gap-1">
         <If when={props.eyebrow}>
           <Text class="text-xs font-medium tracking-wide text-muted-foreground">{props.eyebrow}</Text>
         </If>
-        <Text role="header" class="text-2xl font-semibold text-foreground">{props.title}</Text>
+        <Text role="header" class="text-2xl font-semibold tracking-tight text-foreground">{props.title}</Text>
         <If when={props.subtitle}>
           <Text class="text-sm text-muted-foreground">{props.subtitle}</Text>
         </If>

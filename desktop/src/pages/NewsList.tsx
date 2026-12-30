@@ -19,6 +19,7 @@ import { fetchOfficialNews } from "../data/official";
 import { timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
+import { Panel } from "../ui/Panel";
 import { errorText } from "../ui/errorText";
 import { newsQuery, openNews } from "../store";
 
@@ -90,7 +91,7 @@ export function NewsList() {
       </If>
 
       <If when={!loading() && !data.error() && !!data()}>
-        <Scroll class="flex-1" contentClass="gap-2 px-6 pb-6" fadingEdgeLength={12}>
+        <Scroll class="flex-1" contentClass="px-6 pb-6" fadingEdgeLength={12}>
           <If
             when={items().length > 0}
             else={
@@ -108,28 +109,36 @@ export function NewsList() {
               </Empty>
             }
           >
-            <Each of={items()} key={(item) => item.id}>
-              {(item) => (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  accessibilityLabel={`查看公告${item().title}`}
-                  onPress={() => openNews(item().id, item().title)}
-                  class="h-auto w-full flex-row items-center justify-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
-                >
-                  <View class="w-20 flex-none gap-0.5">
-                    <Text class="text-xs tabular-nums text-muted-foreground">
-                      {timeShort(item().publishTime || item().created).slice(0, 10)}
+            <Panel class="overflow-hidden">
+              <Each of={items()} key={(item) => item.id}>
+                {(item, index) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    accessibilityLabel={`查看公告${item().title}`}
+                    onPress={() => openNews(item().id, item().title)}
+                    class={
+                      index() < items().length - 1
+                        ? "h-auto w-full flex-row items-center justify-start gap-3 rounded-none border-b border-border px-4 py-3 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+                        : "h-auto w-full flex-row items-center justify-start gap-3 rounded-none px-4 py-3 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+                    }
+                  >
+                    <View class="w-20 flex-none gap-0.5">
+                      <Text class="text-xs tabular-nums text-muted-foreground">
+                        {timeShort(item().publishTime || item().created).slice(0, 10)}
+                      </Text>
+                      <Text class="text-xs tabular-nums text-muted-foreground">
+                        {timeShort(item().publishTime || item().created).slice(11, 16)}
+                      </Text>
+                    </View>
+                    <Text class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                      {item().title}
                     </Text>
-                    <Text class="text-xs tabular-nums text-muted-foreground">
-                      {timeShort(item().publishTime || item().created).slice(11, 16)}
-                    </Text>
-                  </View>
-                  <Text class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{item().title}</Text>
-                  <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
-                </Button>
-              )}
-            </Each>
+                    <Icon name="chevron-right" size="xs" class="text-muted-foreground/70" />
+                  </Button>
+                )}
+              </Each>
+            </Panel>
           </If>
         </Scroll>
       </If>
