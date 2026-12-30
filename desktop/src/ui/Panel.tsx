@@ -9,11 +9,11 @@ export function Panel(props: { children?: JSX.Element; class?: string }) {
   );
 }
 
-export function SectionHeader(props: { title: string; hint?: string; action?: JSX.Element }) {
+export function SectionHeader(props: { title: string; hint?: string; action?: JSX.Element; accent?: string }) {
   return (
     <View class="flex-row items-center justify-between gap-3">
       <View class="min-w-0 flex-1 flex-row items-center gap-2">
-        <View class="h-3.5 w-1 flex-none rounded-full bg-primary" />
+        <View class={`h-3.5 w-1 flex-none rounded-full ${props.accent ?? "bg-primary"}`} />
         <View class="min-w-0 flex-1 flex-row items-baseline gap-2">
           <Text role="header" class="flex-none text-sm font-semibold leading-tight text-foreground">
             {props.title}

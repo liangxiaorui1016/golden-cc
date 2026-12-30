@@ -117,11 +117,20 @@ function HeroStat(props: { label: string; value: string }) {
 
 function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | undefined; onMore: () => void }) {
   const top = () => topRows(props.kind, props.rows);
+  const accent = () =>
+    props.kind === "hero"
+      ? "bg-chart-1"
+      : props.kind === "equip"
+        ? "bg-chart-4"
+        : props.kind === "hex"
+          ? "bg-chart-3"
+          : "bg-chart-2";
   return (
     <Panel class="min-w-[250px] flex-1 gap-2 p-4">
       <SectionHeader
         title={props.title}
         hint="按出场率"
+        accent={accent()}
         action={
           <Button variant="ghost" size="sm" accessibilityLabel={`查看全部${props.title}`} onPress={props.onMore}>
             全部

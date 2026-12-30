@@ -107,6 +107,8 @@ export function StatsDetail(props: {
   const hex = () => row() as HexStatsRow;
   const trait = () => row() as TraitStatsRow;
   const label = () => (kind() === "equip" ? "装备" : kind() === "hex" ? "海克斯" : "羁绊");
+  const accent = () =>
+    kind() === "equip" ? "bg-chart-4" : kind() === "hex" ? "bg-chart-3" : "bg-chart-2";
   const equipInfo = () => equipEntry(season(), equip().equipId, equip().name);
   const hexInfo = () => hexEntry(season(), props.hexInfoId ?? hex().hexId, hex().name);
   const traitRows = () => traitTierEntries(season(), trait().traitId, trait().name);
@@ -220,7 +222,7 @@ export function StatsDetail(props: {
         <If when={kind() === "equip"}>
           <View class="flex-row flex-wrap items-stretch gap-4">
             <Panel class="min-w-[220px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+              <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
               <RateBars
                 top4Rate={row().top4Rate}
                 topRate={row().topRate}
@@ -228,7 +230,7 @@ export function StatsDetail(props: {
               />
             </Panel>
             <Panel class="min-w-[440px] flex-[2] gap-3 p-4">
-              <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} />
+              <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} accent={accent()} />
               <If
                 when={heroes().length > 0}
                 else={<Text class="text-sm text-muted-foreground">暂无推荐英雄</Text>}
@@ -242,7 +244,7 @@ export function StatsDetail(props: {
         <If when={kind() === "hex"}>
           <View class="flex-row flex-wrap items-stretch gap-4">
             <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+              <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
               <RateBars
                 top4Rate={row().top4Rate}
                 topRate={row().topRate}
@@ -250,25 +252,25 @@ export function StatsDetail(props: {
               />
             </Panel>
             <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-              <SectionHeader title="适用阶段" hint={rounds().join(" / ") || undefined} />
+              <SectionHeader title="适用阶段" hint={rounds().join(" / ") || undefined} accent={accent()} />
               <RoundBars stats={hex().roundStats} />
             </Panel>
           </View>
         </If>
 
         <If when={kind() === "trait"}>
-          <View class="flex-row flex-wrap items-stretch gap-4">
+          <View class="flex-row flex-wrap items-start gap-4">
             <View class="min-w-[300px] flex-[2] flex-col gap-4">
               <Panel class="gap-3 p-4">
-                <SectionHeader title="核心占比" hint="按 0–100% 绘制" />
+                <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
                 <RateBars
                   top4Rate={row().top4Rate}
                   topRate={row().topRate}
                   playRate={row().playRate}
                 />
               </Panel>
-              <Panel class="min-w-0 flex-1 gap-3 p-4">
-                <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} />
+              <Panel class="min-w-0 gap-3 p-4">
+                <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} accent={accent()} />
                 <If
                   when={heroes().length > 0}
                   else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
@@ -278,7 +280,7 @@ export function StatsDetail(props: {
               </Panel>
             </View>
             <Panel class="min-w-[360px] flex-[3] gap-3 p-4">
-              <SectionHeader title="激活档位" hint={`${tiers().length} 档`} />
+              <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
               <If
                 when={tiers().length > 0}
                 else={<Text class="text-sm text-muted-foreground">暂无档位数据</Text>}
