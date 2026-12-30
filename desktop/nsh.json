@@ -28,6 +28,15 @@
         "long.open.weixin.qq.com"
       ]
     },
+    "webview": {
+      "hosts": [
+        "bilibili.com",
+        "*.bilibili.com",
+        "*.bilivideo.com",
+        "*.hdslb.com"
+      ]
+    },
+    "openUrl": { "schemes": ["https"] },
     "clipboard": true,
     "windows": true,
     "application": true
