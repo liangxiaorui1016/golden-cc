@@ -16,6 +16,16 @@ function avgTone(value: number | null | undefined): string {
   return "text-foreground";
 }
 
+function tierBorder(tier: string | null | undefined): string {
+  const value = (tier ?? "").trim().toUpperCase();
+  if (value === "S") return "border-tier-s-border";
+  if (value === "A") return "border-tier-a-border";
+  if (value === "B") return "border-tier-b-border";
+  if (value === "C") return "border-tier-c-border";
+  if (value === "D") return "border-tier-d-border";
+  return "border-border";
+}
+
 export function CompCard(props: {
   comp: CompSummary;
   season: OfficialSeason | null;
@@ -30,7 +40,7 @@ export function CompCard(props: {
       size="sm"
       accessibilityLabel={`查看${props.comp.name}`}
       onPress={props.onOpen}
-      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+      class={`h-auto min-w-[480px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border ${tierBorder(props.comp.tier)} bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none`}
     >
       <View class="w-full flex-row items-center gap-3">
         <TierBadge tier={props.comp.tier} />
@@ -48,7 +58,7 @@ export function CompCard(props: {
         </View>
       </View>
 
-      <View class="w-full flex-row items-end gap-2">
+      <View class="w-full flex-row items-end gap-1.5">
         <Each of={heroes().slice(0, 7)} key={(hero) => hero.id}>
           {(hero) => (
             <HeroPortrait
@@ -57,12 +67,12 @@ export function CompCard(props: {
               price={hero().price}
               star={hero().heroStarNum}
               items={heroGears(hero(), view().gearMap, props.season)}
-              size={44}
+              size={56}
             />
           )}
         </Each>
         <If when={heroes().length > 7}>
-          <View class="h-11 w-16 flex-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/40">
+          <View class="h-16 w-16 flex-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/40">
             <Text class="text-sm font-semibold text-muted-foreground">+{heroes().length - 7}</Text>
           </View>
         </If>
@@ -74,7 +84,7 @@ export function CompCard(props: {
             <Each of={traitEntries()} key={(trait) => trait.id}>
               {(trait) => (
                 <View tooltip={<Tooltip>{trait().name}</Tooltip>}>
-                  <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={26} />
+                  <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={28} />
                 </View>
               )}
             </Each>

@@ -24,13 +24,13 @@ import { formatCompact, formatNumber, formatPercent, timeShort } from "../format
 import { favorites } from "../favorites";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { StatStrip } from "../ui/StatStrip";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { GameIcon } from "../components/GameIcon";
 import { TraitIcon } from "../components/TraitIcon";
+import { buildCompView, compHeroPicture } from "../components/compView";
 import {
   goComps,
   goExplorer,
@@ -69,17 +69,33 @@ function topRows(kind: StatsKind, rows: AnyRow[] | undefined, limit = 5): AnyRow
   return out;
 }
 
-function QuickTile(props: { icon: IconName; title: string; desc: string; onPress: () => void }) {
+const QUICK_TONES = {
+  blue: { icon: "bg-chart-2/15 text-chart-2" },
+  amber: { icon: "bg-chart-4/15 text-chart-4" },
+  violet: { icon: "bg-chart-3/15 text-chart-3" },
+  teal: { icon: "bg-chart-1/15 text-chart-1" },
+} as const;
+
+type QuickTone = keyof typeof QUICK_TONES;
+
+function QuickTile(props: {
+  icon: IconName;
+  title: string;
+  desc: string;
+  tone: QuickTone;
+  onPress: () => void;
+}) {
+  const tone = () => QUICK_TONES[props.tone];
   return (
     <Button
       variant="ghost"
       size="sm"
       accessibilityLabel={`打开${props.title}`}
       onPress={props.onPress}
-      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left transition-colors duration-150 hover:border-primary/35 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
     >
-      <View class="size-9 flex-none items-center justify-center rounded-xl bg-background">
-        <Icon name={props.icon} size="sm" class="text-foreground" />
+      <View class={`size-10 flex-none items-center justify-center rounded-xl ${tone().icon}`}>
+        <Icon name={props.icon} size="sm" />
       </View>
       <View class="min-w-0 flex-1 gap-0.5">
         <Text class="text-sm font-semibold text-foreground">{props.title}</Text>
@@ -87,6 +103,15 @@ function QuickTile(props: { icon: IconName; title: string; desc: string; onPress
       </View>
       <Icon name="chevron-right" size="xs" class="text-muted-foreground/70" />
     </Button>
+  );
+}
+
+function HeroStat(props: { label: string; value: string }) {
+  return (
+    <View class="flex-row items-baseline gap-1.5 rounded-full bg-hero-foreground/10 px-3 py-1">
+      <Text class="text-xs text-hero-muted">{props.label}</Text>
+      <Text class="text-xs font-semibold tabular-nums text-hero-foreground">{props.value}</Text>
+    </View>
   );
 }
 
@@ -202,14 +227,26 @@ export function Home() {
   };
 
   const season = (): OfficialSeason | null => seasonRes() ?? null;
-  const subtitle = () => season()?.seasonName ?? "";
+
+  const heroArt = computed(() => {
+    const comp = topComps()[0];
+    if (!comp) return [];
+    return buildCompView(comp)
+      .sortedHeroes.slice(0, 4)
+      .map((hero) => ({
+        key: hero.id,
+        name: hero.heroName,
+        picture: compHeroPicture(hero, season()),
+        price: hero.price,
+        star: hero.heroStarNum,
+      }));
+  });
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
       <PageHeader
         title="总览"
         eyebrow="金铲铲国服 · 当前版本"
-        subtitle={subtitle()}
         actions={
           <Button variant="outline" size="sm" loading={refreshing()} onPress={refreshAll}>
             刷新全部
@@ -218,27 +255,60 @@ export function Home() {
       />
 
       <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>
+        <View class="overflow-hidden rounded-2xl border border-hero-border bg-linear-to-br from-hero-from to-hero-to">
+          <View class="flex-row flex-wrap items-center gap-5 px-6 py-5">
+            <View class="min-w-[280px] flex-1 gap-1.5">
+              <View class="flex-row items-center gap-2">
+                <Text class="text-xs font-medium tracking-wide text-hero-muted">赛季概览</Text>
+                <View class="rounded-full bg-hero-accent/20 px-2 py-0.5">
+                  <Text class="text-xs font-semibold text-hero-accent">当前版本</Text>
+                </View>
+              </View>
+              <Text class="text-[26px] font-semibold leading-8 tracking-tight text-hero-foreground">
+                {season()?.seasonName ?? "当前赛季"}
+              </Text>
+              <Text class="text-sm text-hero-muted">
+                金铲铲国服 · {topComps()[0]?.name ?? "正在读取强势阵容"}
+              </Text>
+              <View class="flex-row flex-wrap gap-2 pt-1">
+                <HeroStat label="阵容" value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"} />
+                <HeroStat label="英雄" value={statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—"} />
+                <HeroStat label="装备" value={statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—"} />
+              </View>
+            </View>
+            <View class="flex-row flex-wrap items-center gap-5">
+              <If when={heroArt().length > 0}>
+                <View class="flex-row items-end gap-1.5">
+                  <Each of={heroArt()} key={(hero) => hero.key}>
+                    {(hero) => (
+                      <HeroPortrait
+                        name={hero().name}
+                        picture={hero().picture}
+                        price={hero().price}
+                        star={hero().star}
+                        size={58}
+                      />
+                    )}
+                  </Each>
+                </View>
+              </If>
+              <Button variant="secondary" size="sm" onPress={goComps}>
+                查看强势阵容
+              </Button>
+            </View>
+          </View>
+        </View>
+
         <View class="flex-row flex-wrap gap-4">
-          <QuickTile icon="search" title="数据检索" desc="按手牌反查阵容" onPress={goExplorer} />
-          <QuickTile icon="archive" title="推荐阵容" desc="阵容与运营思路" onPress={goOfficial} />
-          <QuickTile icon="info" title="公告" desc="版本更新与活动" onPress={goNews} />
+          <QuickTile icon="search" title="数据检索" desc="按手牌反查阵容" tone="blue" onPress={goExplorer} />
+          <QuickTile icon="archive" title="推荐阵容" desc="阵容与运营思路" tone="amber" onPress={goOfficial} />
+          <QuickTile icon="info" title="公告" desc="版本更新与活动" tone="violet" onPress={goNews} />
           <QuickTile
             icon="check"
             title="我的收藏"
             desc={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
+            tone="teal"
             onPress={goFavorites}
-          />
-        </View>
-
-        <View class="gap-3">
-          <SectionHeader title="赛季概览" />
-          <StatStrip
-            items={[
-              { label: "赛季", value: season()?.seasonName ?? "—" },
-              { label: "阵容", value: rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—" },
-              { label: "英雄", value: statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—" },
-              { label: "装备", value: statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—" },
-            ]}
           />
         </View>
 
