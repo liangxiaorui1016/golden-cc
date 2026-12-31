@@ -37,7 +37,12 @@
     },
     "openUrl": { "schemes": ["https"] },
     "clipboard": true,
-    "windows": true,
+    "windows": {
+      "kinds": ["normal", "dialog", "panel", "popup", "overlay"],
+      "levels": ["floating"],
+      "max": 2,
+      "overlay": true
+    },
     "application": true
   }
 }
