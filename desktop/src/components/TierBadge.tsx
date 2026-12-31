@@ -1,36 +1,60 @@
-/** 梯度徽章：S 级用金属金渐变，A/B/C/D 各有语义 token，null 显示“未定级”。 */
+/** 梯度徽章：v2 哑光六边形单字母徽章（外圈梯队色环 + 哑光纯色内牌 + 粗体单字母）。 */
 import { Text, View } from "nsh";
 
-function tierClasses(tier: string | null | undefined): string {
+const BADGE_CLIP = "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)";
+const DEFAULT_SIZE = 44;
+
+const TIER_STYLES = {
+  S: { ring: "bg-tier-s-ring", plate: "bg-tier-s-plate", ink: "text-tier-s-ink" },
+  A: { ring: "bg-tier-a-ring", plate: "bg-tier-a-plate", ink: "text-tier-a-ink" },
+  B: { ring: "bg-tier-b-ring", plate: "bg-tier-b-plate", ink: "text-tier-b-ink" },
+  C: { ring: "bg-tier-c-ring", plate: "bg-tier-c-plate", ink: "text-tier-c-ink" },
+  D: { ring: "bg-tier-d-ring", plate: "bg-tier-d-plate", ink: "text-tier-d-ink" },
+} as const;
+
+const NEUTRAL_STYLE = { ring: "bg-border", plate: "bg-muted", ink: "text-muted-foreground" } as const;
+
+function normalizeTier(tier: string | null | undefined): keyof typeof TIER_STYLES | "" {
   const value = (tier ?? "").trim().toUpperCase();
-  if (value === "A") return "border-tier-a-border bg-tier-a-soft text-tier-a";
-  if (value === "B") return "border-tier-b-border bg-tier-b-soft text-tier-b";
-  if (value === "C") return "border-tier-c-border bg-tier-c-soft text-tier-c";
-  if (value === "D") return "border-tier-d-border bg-tier-d-soft text-tier-d";
-  return "border-border bg-muted text-muted-foreground";
+  if (value === "S" || value === "A" || value === "B" || value === "C" || value === "D") return value;
+  return "";
 }
 
 export function TierBadge(props: { tier?: string | null; size?: number; class?: string }) {
-  const value = () => (props.tier ?? "").trim().toUpperCase();
-  const label = () => (value() ? `${value()} 级` : "未定级");
-  const size = () => props.size ?? 34;
-  if (value() === "S") {
-    return (
-      <View
-        class={`relative flex-none items-center justify-center overflow-hidden rounded-lg border border-tier-s-border bg-linear-to-br from-tier-s-from to-tier-s-to px-2.5 ${props.class ?? ""}`}
-        style={{ minWidth: size(), height: size() }}
-      >
-        <View class="absolute left-1 right-1 top-1 h-px rounded-full bg-tier-s-highlight" />
-        <Text class="text-sm font-bold text-tier-s-foreground">{label()}</Text>
-      </View>
-    );
-  }
+  const tier = () => normalizeTier(props.tier);
+  const styles = () => (tier() ? TIER_STYLES[tier() as keyof typeof TIER_STYLES] : NEUTRAL_STYLE);
+  const letter = () => tier() || "—";
+  const label = () => (tier() ? `${tier()} 级` : "未定级");
+  const size = () => (props.size && props.size > 0 ? props.size : DEFAULT_SIZE);
+  const height = () => Math.round(size() * 1.12);
+  const inset = () => Math.max(1.5, Math.round(size() * 0.05));
+  const fontSize = () => Math.round(size() * 0.5);
+
   return (
     <View
-      class={`flex-none items-center justify-center rounded-lg border px-2 ${tierClasses(props.tier)} ${props.class ?? ""}`}
-      style={{ minWidth: size(), height: size() }}
+      class={`relative flex-none ${styles().ring} ${props.class ?? ""}`}
+      style={{ width: size(), height: height(), clipPath: BADGE_CLIP }}
+      role="image"
+      accessibilityLabel={label()}
     >
-      <Text class="text-sm font-semibold">{label()}</Text>
+      <View
+        class={`items-center justify-center ${styles().plate}`}
+        style={{
+          position: "absolute",
+          left: inset(),
+          top: inset(),
+          right: inset(),
+          bottom: inset(),
+          clipPath: BADGE_CLIP,
+        }}
+      >
+        <Text
+          class={styles().ink}
+          style={{ fontSize: fontSize(), lineHeight: fontSize(), fontWeight: 800, textAlign: "center" }}
+        >
+          {letter()}
+        </Text>
+      </View>
     </View>
   );
 }
