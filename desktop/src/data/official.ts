@@ -216,7 +216,7 @@ let appliedSeasonNetworkSeq = 0;
 const SLIM_FIELDS = {
   heroes: ["price", "class", "species"],
   equips: ["price", "type", "basicDesc", "desc", "synthesis1", "synthesis2"],
-  traits: ["level", "num", "numList", "checkId", "prefix", "desc", "realDesc", "desc2"],
+  traits: ["level", "num", "numList", "checkId", "color", "prefix", "desc", "realDesc", "desc2"],
   hexes: ["level", "desc"],
 } as const;
 
