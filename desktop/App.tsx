@@ -21,6 +21,8 @@ import { AiSkillsPage } from "./src/pages/AiSkillsPage";
 import { AiMcpPage } from "./src/pages/AiMcpPage";
 import { AboutPage } from "./src/pages/AboutPage";
 import { SettingsPage } from "./src/pages/SettingsPage";
+import { EquipQuickPage } from "./src/pages/EquipQuickPage";
+import { OverlayPage } from "./src/pages/OverlayPage";
 import { currentRoute, initAppearance } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
@@ -145,6 +147,10 @@ function CurrentPage() {
         <AboutPage />
       ) : page() === "settings" ? (
         <SettingsPage />
+      ) : page() === "equip-quick" ? (
+        <EquipQuickPage />
+      ) : page() === "overlay" ? (
+        <OverlayPage />
       ) : statsKind() === "hero" ? (
         <StatsPage kind="hero" />
       ) : statsKind() === "equip" ? (

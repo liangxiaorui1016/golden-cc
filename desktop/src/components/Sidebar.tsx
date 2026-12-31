@@ -8,8 +8,10 @@ import {
   goAiSkills,
   goChanges,
   goComps,
+  goEquipQuick,
   goExplorer,
   goFavorites,
+  goOverlay,
   goHome,
   goNews,
   goOfficial,
@@ -52,6 +54,13 @@ const GROUPS: NavGroup[] = [
       { key: "stats:equip", label: "装备", icon: "tag", onPress: () => goStats("equip") },
       { key: "stats:hex", label: "海克斯", icon: "folder", onPress: () => goStats("hex") },
       { key: "stats:trait", label: "羁绊", icon: "layout-dashboard", onPress: () => goStats("trait") },
+    ],
+  },
+  {
+    label: "工具",
+    items: [
+      { key: "equip-quick", label: "装备速查", icon: "tag", onPress: goEquipQuick },
+      { key: "overlay", label: "悬浮窗", icon: "eye", onPress: goOverlay },
     ],
   },
   {

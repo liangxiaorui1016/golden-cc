@@ -22,7 +22,9 @@ export type Route =
   | { name: "ai-skills" }
   | { name: "ai-mcp" }
   | { name: "about" }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "equip-quick" }
+  | { name: "overlay" };
 
 const route = signal<Route>({ name: "comps" });
 
@@ -116,6 +118,14 @@ export function goSettings() {
   route.set({ name: "settings" });
 }
 
+export function goEquipQuick() {
+  route.set({ name: "equip-quick" });
+}
+
+export function goOverlay() {
+  route.set({ name: "overlay" });
+}
+
 export type Appearance = "system" | "light" | "dark";
 
 const APPEARANCE_KEY = "appearance";
@@ -168,6 +178,8 @@ export function activeNav() {
   if (r.name === "ai-mcp") return "ai-mcp";
   if (r.name === "about") return "about";
   if (r.name === "settings") return "settings";
+  if (r.name === "equip-quick") return "equip-quick";
+  if (r.name === "overlay") return "overlay";
   return `stats:${r.kind}`;
 }
 
