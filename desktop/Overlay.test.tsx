@@ -1,4 +1,4 @@
-import { expect, open, test, type LayoutTreeNode } from "nsh/test";
+import { expect, open, test, type AccessibilityNode, type LayoutTreeNode } from "nsh/test";
 import { DATAJ, GTIMG_JS, network, openOptions } from "./test-fixtures";
 
 function countType(nodes: LayoutTreeNode[], type: string): number {
@@ -6,6 +6,12 @@ function countType(nodes: LayoutTreeNode[], type: string): number {
     (sum, node) => sum + (node.type === type ? 1 : 0) + countType(node.children ?? [], type),
     0,
   );
+}
+
+function namesByRole(node: AccessibilityNode | null, role: string): string[] {
+  if (!node) return [];
+  const own = node.role === role ? [node.name] : [];
+  return own.concat(...(node.children ?? []).map((child) => namesByRole(child, role)));
 }
 
 function findNode(nodes: LayoutTreeNode[], testID: string): LayoutTreeNode | null {
@@ -139,6 +145,15 @@ test("悬浮窗页面：预览显示强势阵容棋盘与英雄图标", async ()
   expect(imagesUnder(app.layoutTree(), "overlay-heroes")).toBeGreaterThanOrEqual(3);
   expect(imagesUnder(app.layoutTree(), "overlay-traits")).toBeGreaterThanOrEqual(1);
 
+  const dots = findNode(app.layoutTree(), "overlay-dots");
+  expect(dots).not.toBeNull();
+  expect(dots!.children.length).toBe(3);
+
+  const buttons = namesByRole(app.accessibility(), "button");
+  expect(buttons.filter((name) => name.includes("上一套"))).toEqual(["上一套阵容"]);
+  expect(buttons.filter((name) => name.includes("下一套"))).toEqual(["下一套阵容"]);
+  expect(buttons.some((name) => name.includes("关闭悬浮窗"))).toBe(false);
+
   await app.press("label:悬浮窗开关");
   await app.waitFor("琴女17");
   expect(app.texts().join(" ")).toContain("悬浮窗");
@@ -147,6 +162,7 @@ test("悬浮窗页面：预览显示强势阵容棋盘与英雄图标", async ()
 test("悬浮窗：下一套与上一套轮换阵容并换站位", async () => {
   const app = await open("./OverlayHarness.tsx", openOptions);
   await app.waitFor("琴女17");
+  await app.waitUntil(() => app.accessibility("label:下一套阵容")?.disabled === false);
 
   await app.press("label:下一套阵容");
   await app.waitFor("6护卫");

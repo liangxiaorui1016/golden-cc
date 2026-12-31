@@ -2,7 +2,7 @@
 
 NSH 原生桌面应用（TSX + `nsh-ui`），面向金铲铲之战国服：阵容/统计/检索 + 推荐阵容/公告 + 个人数据，以真实英雄头像、装备/羁绊/海克斯图标、4×7 棋盘、指标卡和图表作为界面主体。
 
-界面不展示数据源、来源、标注名字或上游版本等字样；错误提示也不暴露上游地址与原始报错。左侧分组为「主页 / 阵容 / 资料库 / AI / 更多」，最下方有「登录」入口：微信扫码后可查看个人区服、段位、场次与近况图表。
+界面不展示数据源、来源、标注名字或上游版本等字样；错误提示也不暴露上游地址与原始报错。左侧分组为「主页 / 阵容 / 资料库 / 工具 / AI / 更多」，最下方有「登录」入口：微信扫码后可查看个人区服、段位、场次与近况图表。
 
 - 应用 id：`com.liangxiaorui.jccdesktop`
 - 版本：`0.3.0`
@@ -107,6 +107,14 @@ nsh run
 - Skills 页：6 张游戏美术卡片（版本强势阵容 / 装备分配 / 海克斯选择 / 过渡与节奏 / 手牌反查 / 对局复盘），每张用真实英雄头像、装备/海克斯图标或羁绊图标做主体，只配名称与一行说明；鼠标悬浮用 HoverCard 预览完整提示词，点击卡片复制提示词并 toast「已复制提示词」。顶部一条「先去 MCP 接入」的提示条（带官方图标与「去 MCP」按钮）。
 - MCP 页：顶部官方图标 + `jcc MCP` + 16 个工具总数 +「查看配置 / 复制配置」；下方 7 张游戏美术分组卡（阵容 / 统计与检索 / 推荐阵容 / 公告与资料 / 补充排行 / 版本变动 / 系统），每张显示真实图标、分组名、一行说明与工具数量；配置 JSON 放在「查看配置」Dialog 里（等宽、可选中、可复制）。
 
+### 10.5 工具 · 装备速查 / 对局悬浮窗
+- 侧栏在「资料库」与「AI」之间新增「工具」分组：装备速查（icon `tag`）与悬浮窗（icon `eye`），两页各自独立、互不嵌套。
+- 装备速查（`EquipQuickPage`）：页头「装备速查」+ 眉题「工具」，主体是 10×10 合成矩阵——顶部一行与左侧一列是基础装备官方图标（官方 `equip.js` 里 `type: "基础装备"` 的条目，按 id 排序），交叉格是能合成的成品官方图标（按 `synthesis1` / `synthesis2` 建对索引，对角线是同件合成，无成品的格留空）；格子尺寸随面板自适应（26–46px）。鼠标悬浮格出 HoverCard（成品 32px 图标 + 名称，锚在右侧）；点击格在底部结果区显示「散件 56px + 散件 56px = 成品 64px + 名称」等式，成品可点开装备详情弹窗。未选中时结果区不显示任何文案；加载为骨架，失败给重试。
+- 对局悬浮窗（`OverlayPage` + `src/overlay.ts`）：开启后弹出独立置顶无边框小窗 `420×452`（`id: "overlay"`、`kind: "overlay"`、`title: "悬浮窗"`、`level: "floating"`、`frame: "none"`、`titleBar: { style: "hidden", controls: "app" }`、`resizable: false`、`restoreBounds: false`、`taskbar: false`、`transparent: true`、`focusable: false`、`activate: false`；初始位置在主屏 `visibleBounds` 右侧留 24px、顶部留 80px）。窗口是**纯展示**：根节点自绘 `rounded-2xl border border-border bg-card` 卡片，内容从上到下为「顶栏（官方 logo 24px + 阵容名一行截断 + 当前套数小圆点）→ 4×7 站位棋盘 → 英雄行（每个上阵英雄官方头像 44px + 下方独立一行装备官方图标 16px，最多 3 件，自动换行）→ 羁绊行（官方羁绊图标 26px，贴窗底）」；窗内没有任何可点控件（非激活浮窗收不到鼠标点击）。
+- 悬浮窗数据：现用阵容取 `fetchCompRank` 当前版本梯队前 6 套，或「我的收藏」的 `favorites().comps`；选中后以 `${gameVersion}\0${compId}` 为键 `fetchCompDetail` 取站位，`loadOfficialSeason` 提供英雄/装备/羁绊官方图；棋盘用 `<Board interactive={false} />`（关掉跨窗的悬停简介层）。预览与真实窗共用同一份 `OverlayContent`。
+- 全局热键（`nsh/desktop` 的 `GlobalShortcut`）：`Ctrl+Shift+O` 显示/隐藏悬浮窗（未开启时开启），`Ctrl+Shift+I` 下一套阵容；`register` 返回 false 时页面显示「热键被占用」，headless 宿主下该状态为空不显示。`stopOverlay()` 会 `unregisterAll` 热键、关窗并复位索引与热键状态。
+- 悬浮窗页面：左侧面板 = 官方 logo +「对局悬浮窗」+「开启悬浮窗 / 关闭悬浮窗」+ 两块键帽式热键提示（`Kbd`）+ 一行「强势阵容 / 我的收藏」`ToggleGroup` 与「上一套 / 下一套」按钮（少于 2 套时禁用）；右侧「预览」按真实窗尺寸 1:1 渲染 `OverlayContent`，切换按钮同时驱动预览与真实悬浮窗。
+
 ### 11. 更多 · 关于
 - 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「版本变动 / 公告 / 我的收藏 / 设置 / 关于」。
 - 关于页：官方图标品牌区、一句话说明、版本 / 构建 / 界面语言三格指标（不展示数据源、上游版本或署名）。
@@ -129,7 +137,7 @@ nsh run
 | --- | --- | --- |
 | dataj | 版本、梯队、阵容详情、阵容补充数据、检索器 | `https://www.dataj.cc/api/web`，`setId=19`；检索器 `POST /explorer/query`（`version` 字段，HTTP 201、body `code=200`） |
 | dataj SSR | 英雄/装备/海克斯/羁绊统计 | `https://www.dataj.cc/{hero,equip,hex,trait}?setId=19&gameVersion=...`，解析 Next.js RSC 里的 `"initialRows"` |
-| 腾讯官方 | 当前赛季英雄/装备/羁绊/海克斯图标与名称 | `basicConfig.js` → `versiondataconfig.js` → `chess.js` / `equip.js` / `trait.js` / `hex.js` |
+| 腾讯官方 | 当前赛季英雄/装备/羁绊/海克斯图标与名称；装备速查的合成对（`equip.js` 的 `synthesis1` / `synthesis2`）与「基础装备」分类 | `basicConfig.js` → `versiondataconfig.js` → `chess.js` / `equip.js` / `trait.js` / `hex.js` |
 | 腾讯官方 | 官方阵容库（49 套） | `lineup_urls` 的 `Mode19_S20` 模板替换 `${channel}` |
 | 腾讯官方 | 官方公告列表与正文 | `apps.game.qq.com/cmc/cross` 与 `complexDetail`（md5 签名） |
 | 个人数据 | 微信扫码登录、个人角色、段位、赛季统计与最近对局 | `mlol.qt.qq.com` 非公开接口；扫码 SDK `open.weixin.qq.com` / `long.open.weixin.qq.com` |
@@ -157,16 +165,22 @@ nsh run
 ```json
 "capabilities": {
   "network": {
-      "hosts": ["www.dataj.cc", "jcc.qq.com", "game.gtimg.cn", "apps.game.qq.com", "*.gtimg.cn", "q.qlogo.cn", "mlol.qt.qq.com", "open.weixin.qq.com", "long.open.weixin.qq.com"]
+      "hosts": ["www.dataj.cc", "jcc.qq.com", "game.gtimg.cn", "apps.game.qq.com", "*.gtimg.cn", "q.qlogo.cn", "mlol.qt.qq.com", "open.weixin.qq.com", "long.open.weixin.qq.com", "api.bilibili.com", "*.hdslb.com", "*.bilivideo.com", "*.biliapi.net", "*.akamaized.net", "*.acgvideo.com"]
   },
+  "openUrl": { "schemes": ["https"] },
   "clipboard": true,
-  "windows": true,
+  "windows": {
+    "kinds": ["normal", "dialog", "panel", "popup", "overlay"],
+    "levels": ["floating"],
+    "max": 2,
+    "overlay": true
+  },
   "application": true
 }
 ```
 
-- `network`：覆盖 API、SSR 页面、官方配置/资料/阵容/公告 JSON、gtimg/qlogo 图片、登录与个人接口。
-- `clipboard`：阵容码复制；`windows`：`Window` 与 `desktop` 窗口属性；`application`：标准菜单/托盘等应用能力。
+- `network`：覆盖 API、SSR 页面、官方配置/资料/阵容/公告 JSON、gtimg/qlogo 图片、登录与个人接口、B 站视频检索与播放；`openUrl` 只放开 https 外链。
+- `clipboard`：阵容码/提示词/配置/阵容码复制；`windows`：`Window` 与 `desktop` 窗口属性，对象形式声明可开的窗口种类（含 `overlay`）、层级 `floating`、同时最多 2 个窗口、允许悬浮窗能力的 `overlay: true`（对局悬浮窗依赖这四项）；`application`：标准菜单/托盘等应用能力。
 - 收藏、登录会话与赛季/基础配置快照持久化使用 NSH 核心模块 `Storage`（`golden-cc.favorites.v1`、`golden-cc.official-season.v1`、`golden-cc.basic-config.v1` 等，`nsh.json` 无需额外权限声明）。
 - 设置页的外观偏好用键 `appearance`（值 `light` / `dark`；选「跟随系统」时删掉该键，启动即按 `nsh.json` 的 `appearance: "system"` 跟随系统）。
 
@@ -181,6 +195,10 @@ desktop/
   App.test.tsx                # 行为测试（桩数据）15 条（含登录与角色绑定、AI、侧边栏收起、托盘注册）
   screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
   settings.test.tsx           # 设置页外观切换与持久化（4 条，含浅/深截图，落 tmp/round6）
+  Overlay.test.tsx            # 悬浮窗页面与悬浮窗内容（5 条，含 1 条截图落 tmp/overlay-page.png）
+  OverlayHarness.tsx          # 悬浮窗测试挂载入口（只挂 OverlayPage + 加载收藏）
+  EquipQuick.test.tsx         # 装备速查合成矩阵与等式结果区
+  EquipQuickHarness.tsx       # 装备速查测试挂载入口
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
   theme-nsh.json              # 墨蓝 + 金主题 token（暖纸浅色 / 墨黑蓝深色）
   nsh.json                    # 应用清单/capabilities/窗口首帧默认
@@ -188,6 +206,7 @@ desktop/
     store.ts                  # 路由、跨页筛选状态与外观偏好（setColorScheme + Storage）
     favorites.ts              # 收藏（Storage 持久化）
     profile.ts                # 登录、角色绑定、个人数据状态
+    overlay.ts                # 对局悬浮窗：状态 signal、开窗/关窗、display 定位、全局热键注册与注销
     format.ts
     data/
       http.ts
@@ -198,7 +217,9 @@ desktop/
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
     components/               # AppTitleBar/HeroPortrait/Board/TierBadge/DetailHero/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
-    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/SettingsPage/HexDetailPage
+      overlay/OverlayContent.tsx   # 悬浮窗内容（顶栏 + 4×7 棋盘 + 英雄行 + 羁绊行），窗口与页面预览共用
+      equipQuick/                  # 装备速查：EquipMatrix（10×10 合成矩阵）/ EquipResult（等式结果区）/ EquipArt / matrix.ts（合成对索引）
+    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/SettingsPage/HexDetailPage/EquipQuickPage/OverlayPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单
 ```
@@ -304,6 +325,7 @@ Python 侧（CLI/MCP）：`pytest` 77 条通过（2026-12-31 合并 F03/F17 后�
 - 装备/海克斯/羁绊详情依赖已加载的官方赛季资料；该请求失败时仍显示数字与图表，但说明、合成、档位与所属英雄可能缺失。
 - 官方没有「每档专属」的羁绊/档位美术（S20 `trait.js` 只有 `picture` / `icon_dark` 两个图片字段且各档相同；官方阵容模拟器与 Riot/TFT 侧也只有通用档位六边形 / 档位色），因此激活档位每行只用通用官方档位六边形 + 阈值数字，见 DESIGN.md 7.7 的实查证据。
 - 未实现：maomi 静态页、数据源状态页、Explorer 高级规则编排、阵容对比、个人单局详情/好友排行。
+- 对局悬浮窗：非激活浮窗收不到鼠标点击（NSH 侧 `activate: false` 的行为），所以窗内只能纯展示，切换阵容要用页面按钮或 `Ctrl+Shift+I`；悬浮窗状态（是否开启、来源档、当前索引）不写入 `Storage`，重启应用后回到未开启与「强势阵容」第 1 套；`register` 返回 false 时显示的「热键被占用」只在真机出现，headless 宿主里该状态为空；悬浮窗内容与页面预览共用同一份 signal，但两者是各自独立的渲染实例，窗口只在打开期间存在。
 - 设置页外观：只在无头 Win32 宿主截图与测试验证，未在真实 `nsh run` 窗口目检点击与方向键手感；「跟随系统」用 `Storage.removeItem` 清偏好，未接 `Storage.on("change")`，另一个窗口/实例改外观不会即时同步；侧边栏「设置」与 AI · MCP 共用 `settings` 图标。
 
 ## 参考手册与文件（实际读过）
@@ -361,3 +383,12 @@ Skills：
 - 新增 `StatsData.test.tsx` 4 条（`normalizeStatsRows` 口径 2 条 + 资料库羁绊列表 / 总览资料榜单 / 数据检索选项 2 条 UI 回归）与 `StatsListHarness.tsx`；`test-fixtures.ts` 的 K/DA 夹具改为真实三档行（含 `traitTierId` 85630101/102/103），旧夹具每羁绊只有一行掩盖了这个 bug。
 - 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **66 tests: 66 passed, 0 failed**。
 - 截图自查：`tmp/round7/stats-trait-list-{light,dark}.png`、`stats-trait-search-{light,dark}.png`、`stats-trait-detail-{light,dark}.png`。
+
+## 验证记录（2027-01-01，工具：装备速查 / 对局悬浮窗）
+
+- 侧栏新增「工具」分组（装备速查 + 悬浮窗），两条 lane 并行实现后合入 main。
+- 装备速查：10×10 合成矩阵（基础装备官方图标做表头与左列，交叉格为成品官方图标，对角线同件合成）+ 底部等式结果区（散件 + 散件 = 成品，成品可开装备详情弹窗）；数据只来自官方 `equip.js`；`EquipQuick.test.tsx` 覆盖矩阵与合成结果。
+- 对局悬浮窗：真机（主控在 `nsh run`）实测确认 `Window.open` 开窗成功、位置尺寸正确（420×452，主屏右侧留 24px、顶部 80px）、`Ctrl+Shift+O` 显示/隐藏与 `Ctrl+Shift+I` 下一套可用；同时实测非激活浮窗（`activate: false`）收不到鼠标点击 → 悬浮窗改为**纯展示**：窗内去掉上一套 / 下一套 / 关闭按钮，只留官方 logo + 阵容名一行截断 + 当前套数小圆点，其余内容为 4×7 站位棋盘、英雄行（官方头像 44px + 装备图标 16px）、羁绊行（官方图标 26px）。所有可点控制移到「悬浮窗」页面（开关按钮、来源切换、上一套 / 下一套）与两个全局热键。
+- 版面：窗高按内容收到 452（上一轮从 596 收窄），棋盘与英雄行、羁绊行填满窗高，无大片空白；窗口属性保持 `level: "floating"` / `frame: "none"` / `focusable: false` / `activate: false`。
+- 验证（本 lane）：`nsh check` 0 类型错误；`nsh build` 通过（474.6 KB js、11 assets）；`nsh test Overlay.test.tsx --target windows --headless` = **5 tests: 5 passed, 0 failed**（页面预览与英雄/羁绊图、下一套与上一套轮换、收藏来源切换、收藏空态、满编九人填满窗高 + 截图）。截图另行在深色下自查一次（临时改测试跑完即回滚）。
+- 文档：本文件补「工具」章节、悬浮窗与装备速查数据/热键/窗口属性、`capabilities.windows` 对象说明与项目结构；`DESIGN.md` 同步信息架构、两页视觉结构、动效清单与本轮核对。
