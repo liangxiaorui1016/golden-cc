@@ -16,6 +16,13 @@ function avgTone(value: number | null | undefined): string {
   return "text-foreground";
 }
 
+function rateTone(value: number | null | undefined, upAt: number, downAt: number): "default" | "up" | "down" {
+  if (value === null || value === undefined || Number.isNaN(value)) return "default";
+  if (value >= upAt) return "up";
+  if (value < downAt) return "down";
+  return "default";
+}
+
 function tierBorder(tier: string | null | undefined): string {
   const value = (tier ?? "").trim().toUpperCase();
   if (value === "S") return "border-tier-s-border";
@@ -97,8 +104,12 @@ export function CompCard(props: {
           </Text>
         </View>
         <View class="flex-row items-end gap-2">
-          <MiniStat label="前四率" value={formatPercent(props.comp.top4Rate)} />
-          <MiniStat label="登顶率" value={formatPercent(props.comp.topRate)} />
+          <MiniStat
+            label="前四率"
+            value={formatPercent(props.comp.top4Rate)}
+            tone={rateTone(props.comp.top4Rate, 55, 45)}
+          />
+          <MiniStat label="登顶率" value={formatPercent(props.comp.topRate)} tone={rateTone(props.comp.topRate, 15, 8)} />
           <MiniStat label="出场率" value={formatPercent(props.comp.pickRate)} />
         </View>
       </View>

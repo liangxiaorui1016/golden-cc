@@ -85,8 +85,10 @@ export function Sidebar() {
               {(group) => (
                 <View class="gap-1">
                   <View class="flex-row items-center gap-2 px-2">
-                    <Text class="text-xs font-medium tracking-wider text-muted-foreground">{group().label}</Text>
-                    <View class="h-px flex-1 bg-border" />
+                    <View class="size-1.5 flex-none rounded-full bg-gold" />
+                    <Text class="text-xs font-semibold tracking-wider text-sidebar-foreground">
+                      {group().label}
+                    </Text>
                   </View>
                   <Each of={group().items} key={(item) => item.key}>
                     {(item) => {
