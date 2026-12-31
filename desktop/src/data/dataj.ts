@@ -18,6 +18,7 @@ import type {
   PieceKind,
   StatsKind,
   StatsRowMap,
+  TraitTierStatsRow,
 } from "./types";
 import { fetchJson, fetchText } from "./http";
 
@@ -324,6 +325,161 @@ const STATS_URL: Record<StatsKind, string> = {
   trait: "trait",
 };
 
+const STATS_ENTITY_FIELD: Record<StatsKind, string> = {
+  hero: "heroId",
+  equip: "equipId",
+  hex: "hexId",
+  trait: "traitId",
+};
+
+const STATS_WEIGHTED_FIELDS = ["avgPlacement", "top4Rate", "topRate"] as const;
+
+function numeric(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function rowSamples(record: Record<string, unknown>): number {
+  const value = numeric(record["sampleCount"]);
+  return value === null ? 0 : value;
+}
+
+function statsGroupKey(kind: StatsKind, record: Record<string, unknown>): string {
+  const id = record[STATS_ENTITY_FIELD[kind]];
+  if (id !== undefined && id !== null && String(id).trim() !== "") return `id:${String(id).trim()}`;
+  const name = typeof record["name"] === "string" ? record["name"].trim() : "";
+  return name ? `name:${name}` : "";
+}
+
+function mergedMetrics(
+  records: Record<string, unknown>[],
+): Record<string, number | null> {
+  let samples = 0;
+  let sampleSeen = false;
+  let playRate = 0;
+  let playSeen = false;
+  const totals: Record<string, number> = {};
+  const weights: Record<string, number> = {};
+  for (const record of records) {
+    const count = numeric(record["sampleCount"]);
+    if (count !== null) {
+      samples += count;
+      sampleSeen = true;
+    }
+    const rate = numeric(record["playRate"]);
+    if (rate !== null) {
+      playRate += rate;
+      playSeen = true;
+    }
+    if (count === null || count <= 0) continue;
+    for (const field of STATS_WEIGHTED_FIELDS) {
+      const metric = numeric(record[field]);
+      if (metric === null) continue;
+      totals[field] = (totals[field] ?? 0) + metric * count;
+      weights[field] = (weights[field] ?? 0) + count;
+    }
+  }
+  const result: Record<string, number | null> = {
+    sampleCount: sampleSeen ? samples : null,
+    playRate: playSeen ? round2(playRate) : null,
+  };
+  for (const field of STATS_WEIGHTED_FIELDS) {
+    const weight = weights[field] ?? 0;
+    if (weight > 0) {
+      result[field] = round2((totals[field] ?? 0) / weight);
+      continue;
+    }
+    let fallback: number | null = null;
+    for (const record of records) {
+      const metric = numeric(record[field]);
+      if (metric === null) continue;
+      fallback = metric;
+      break;
+    }
+    result[field] = fallback;
+  }
+  return result;
+}
+
+function traitTierOf(record: Record<string, unknown>): TraitTierStatsRow {
+  const tier: TraitTierStatsRow = { traitTierId: String(record["traitTierId"] ?? "") };
+  const samples = numeric(record["sampleCount"]);
+  const playRate = numeric(record["playRate"]);
+  const avgPlacement = numeric(record["avgPlacement"]);
+  const top4Rate = numeric(record["top4Rate"]);
+  const topRate = numeric(record["topRate"]);
+  if (samples !== null) tier.sampleCount = samples;
+  if (playRate !== null) tier.playRate = playRate;
+  if (avgPlacement !== null) tier.avgPlacement = avgPlacement;
+  if (top4Rate !== null) tier.top4Rate = top4Rate;
+  if (topRate !== null) tier.topRate = topRate;
+  return tier;
+}
+
+export function normalizeStatsRows<K extends StatsKind>(
+  kind: K,
+  rows: readonly StatsRowMap[K][],
+): StatsRowMap[K][] {
+  const groups = new Map<string, StatsRowMap[K][]>();
+  const ordered: { key: string; rows: StatsRowMap[K][] }[] = [];
+  for (const row of rows) {
+    const record = row as unknown as Record<string, unknown>;
+    const key = statsGroupKey(kind, record);
+    if (!key) {
+      ordered.push({ key: "", rows: [row] });
+      continue;
+    }
+    const existing = groups.get(key);
+    if (existing) {
+      existing.push(row);
+      continue;
+    }
+    const group: StatsRowMap[K][] = [row];
+    groups.set(key, group);
+    ordered.push({ key, rows: group });
+  }
+  const out: StatsRowMap[K][] = [];
+  for (const entry of ordered) {
+    const group = entry.rows;
+    const records = group.map((row) => row as unknown as Record<string, unknown>);
+    let base = records[0];
+    for (const record of records) {
+      if (rowSamples(record) > rowSamples(base)) base = record;
+    }
+    const merged: Record<string, unknown> = { ...base };
+    if (records.length > 1) {
+      const metrics = mergedMetrics(records);
+      for (const [field, value] of Object.entries(metrics)) merged[field] = value;
+    }
+    if (kind === "trait") {
+      const tiers = records
+        .map(traitTierOf)
+        .sort(
+          (left, right) =>
+            (right.sampleCount ?? -1) - (left.sampleCount ?? -1) ||
+            String(left.traitTierId).localeCompare(String(right.traitTierId)),
+        );
+      merged["tiers"] = tiers;
+      merged["traitTierId"] = tiers[0]?.traitTierId ?? String(base["traitTierId"] ?? "");
+    }
+    out.push(merged as unknown as StatsRowMap[K]);
+  }
+  return out;
+}
+
+export function statsEntityId(kind: StatsKind, row: StatsRowMap[StatsKind]): string {
+  const record = row as unknown as Record<string, unknown>;
+  if (kind === "trait") return String(record["traitId"] ?? "");
+  return String(record[STATS_ENTITY_FIELD[kind]] ?? "");
+}
+
+export function statsRowKey(kind: StatsKind, row: StatsRowMap[StatsKind]): string {
+  return `${kind}-${statsEntityId(kind, row)}`;
+}
+
 const statsCache = new Map<string, { at: number; rows: unknown[] }>();
 const STATS_TTL = 5 * 60 * 1000;
 
@@ -343,7 +499,7 @@ export async function fetchStats<K extends StatsKind>(
   if (hit && Date.now() - hit.at < STATS_TTL) return hit.rows as StatsRowMap[K][];
   const url = `${DATAJ_SITE}/${STATS_URL[kind]}?setId=${setId}&gameVersion=${encodeURIComponent(gameVersion)}`;
   const html = await fetchText(url, { signal, headers: { Accept: "text/html" } });
-  const rows = (extractInitialRows(html) ?? []) as StatsRowMap[K][];
+  const rows = normalizeStatsRows(kind, (extractInitialRows(html) ?? []) as StatsRowMap[K][]);
   statsCache.set(key, { at: Date.now(), rows });
   return rows;
 }

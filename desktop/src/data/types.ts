@@ -241,9 +241,18 @@ export interface HexStatsRow {
   roundStats?: RoundStat[];
 }
 
-export interface TraitStatsRow {
+export interface TraitTierStatsRow {
   traitTierId: number | string;
-  traitId?: number | string;
+  sampleCount?: number | null;
+  playRate?: number | null;
+  avgPlacement?: number | null;
+  top4Rate?: number | null;
+  topRate?: number | null;
+}
+
+export interface TraitStatsRow {
+  traitTierId?: number | string;
+  traitId: number | string;
   name: string;
   picture?: string | null;
   sampleCount?: number | null;
@@ -251,6 +260,7 @@ export interface TraitStatsRow {
   avgPlacement?: number | null;
   top4Rate?: number | null;
   topRate?: number | null;
+  tiers?: TraitTierStatsRow[];
 }
 
 export interface StatsRowMap {

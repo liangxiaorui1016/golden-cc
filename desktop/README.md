@@ -81,11 +81,13 @@ nsh run
 - 通过 NSH `Storage` 持久化（key `golden-cc.favorites.v1`，JSON 字符串），跨次启动保留。
 
 ### 8. 资料库
-英雄 / 装备 / 海克斯 / 羁绊四个页面，共用 `StatsPage`，本次实测约 110 / 139 / 299 / 97 条：
+英雄 / 装备 / 海克斯 / 羁绊四个页面，共用 `StatsPage`，本次实测约 110 / 139 / 299 / 48 条（羁绊按羁绊合并档位后 48 条）：
+- 统计行粒度：数据源每行是一个实体的一行，但羁绊的一行是「羁绊 × 激活档位」（`traitTierId`，48 个羁绊共 96 行），所以取数层统一归一化成「一个实体一行」：羁绊按 `traitId` 合并（样本求和；平均排名 / 前四率 / 登顶率按样本加权；出场率相加），与数据源自己的羁绊级聚合（`/stats/trait/{traitId}/detail`）实测一致；英雄同名不同 `heroId` 是不同棋子（官方也是独立条目与技能），不合并；装备与海克斯按各自 id 一行。归一化在 `dataj.ts` 的 `fetchStats` 出口完成，总览榜单、资料库四页、数据检索选项、悬浮预览与详情页统一吃到实体行。
 - 真实图片：英雄头像、装备图标、海克斯图标、羁绊图（白色线稿放在深色方块上，浅色/深色都清晰）。
 - 英雄行显示推荐装备图标，装备行显示推荐英雄头像。
 - 装备 / 海克斯 / 羁绊的图片支持鼠标悬浮预览（HoverCard：大图 + 一句说明 + 均排/前四/出场三个数字），预览锚定在图片右侧；点击整行进入详情页。
 - 羁绊详情按官方档位门槛拆分每一档的说明；有的羁绊把全部档位写在同一段文字里（如 K/DA），也会逐档显示，不再出现只有第一个档位有文字的情况。每一档只用官方档位六边形（青铜/白银/黄金/棱彩，35×40，门槛数字压在图上），不再每行重复同一张羁绊图与自绘档位色环；羁绊大图只保留在顶部 hero。
+- 羁绊行的副标题显示官方激活门槛（如 `激活 3 / 5 / 7 / 10 / 13 / 15`）；羁绊详情里的每档右侧显示该档自己的均排与样本，数据源没有该档行时显示「暂无数据」，不再把各档当成列表里的多条羁绊。
 - 装备详情：大图、基础属性与效果说明、合成路径（两件组件图 + 成品图）、核心指标与「推荐英雄」1:2 并排（头像 60px、统一列宽、样本量条）；核心占比指标条在等高面板中铺满。
 - 海克斯详情：大图、效果说明、强化等级、核心指标与「适用阶段」两列并排（各阶段前四率与样本阶段卡）；核心占比与适用阶段等高且无底部留白。
 - 羁绊详情：大图、效果说明、左列「核心占比 + 所属英雄」与右列「激活档位」并排（不强行拉伸面板高度）。
@@ -352,3 +354,10 @@ Skills：
 - 激活档位：实查确认官方没有「每档专属」羁绊/档位美术（S20 `trait.js` 108 条只有 `picture` / `icon_dark` 且 K/DA 6 档完全相同；官方阵容模拟器只有通用 `synergy-level-{0..4}.png`；Riot/TFT `cdragon/tft` 每条羁绊只有 1 个 `icon`；候选分档 URL 全 404。证据见 DESIGN.md 7.7）。因此每档改为只用官方档位六边形（`assets/trait-tier-*.png`，35×40，门槛数字 `text-sm` 字重 600 压在图上，青铜/白银/黄金 `text-hero-foreground`、棱彩 `text-hero-from`）+ 说明；删掉每行重复的羁绊图与自绘档位色环，`TraitTierBadge` 并入 `TraitTierIcon`，`EntityDialog` 档位行同步；羁绊大图只保留在顶部 hero。
 - 借 `StatsDetail.test.tsx` 更新档位断言（35×40、单列对齐、阈值数字落在六边形内、档位色计数不变）；修掉 `StatsDetailGuestHarness.tsx` 里 `price: "5"` 的类型错误。
 - 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **58 tests: 58 passed, 0 failed**。
+### 第八轮（统计行按实体归一化：修掉同一实体多行）
+- 复现与根因：dataj 四个统计页的 `initialRows` 实测 hero 110 行 / 110 个 `heroId`、equip 139 行 / 139 个 `equipId`、hex 299 行 / 299 个 `hexId`、trait 96 行但只有 48 个 `traitId`。羁绊的行粒度是「羁绊 × 激活档位」（`traitTierId` 就是官方 `trait.js` 的档位条目 id，K/DA 5 行 = 3/5/7/10/15 档），列表按行渲染就把同一羁绊排了多行；`/api/web/stats/{hero,equip,hex,trait}` 与 SSR 同源同行，不是多数据源冲突。数据源自己的羁绊级聚合 `/stats/trait/{traitId}/detail`（K/DA：37909 样本、均排 4.2、前四 56.38、登顶 13.53、出场 1.95）与「按样本加权合并各档」的算法一致（差的 56 样本是数据源省略了出场率 0.00% 的第 5 档）。
+- 修法：`src/data/dataj.ts` 的 `fetchStats` 出口统一归一化 `normalizeStatsRows`（一个实体一行：trait 按 `traitId`，hero / equip / hex 按各自 id；样本求和、平均排名 / 前四率 / 登顶率按样本加权、出场率相加；`traitTierId` 保留样本最多档位作检索代表 id，`tiers` 保留每档明细）。`StatsPage` 行 id 改用 `statsRowKey`（`trait-<traitId>`），`Explorer` 羁绊选项用代表档位 id（检索接口实测任意档位 id 结果相同），`Home` 榜单 key 同步；英雄同名不同 `heroId` 是不同棋子，按 id 保留。
+- 界面：羁绊列表行副标题显示官方激活门槛（`激活 3 / 5 / 7 / 10 / 13 / 15`）；羁绊详情「激活档位」每档右侧补该档自己的均排与样本（数据源没有该档行时显示「暂无数据」）。
+- 新增 `StatsData.test.tsx` 4 条（`normalizeStatsRows` 口径 2 条 + 资料库羁绊列表 / 总览资料榜单 / 数据检索选项 2 条 UI 回归）与 `StatsListHarness.tsx`；`test-fixtures.ts` 的 K/DA 夹具改为真实三档行（含 `traitTierId` 85630101/102/103），旧夹具每羁绊只有一行掩盖了这个 bug。
+- 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **66 tests: 66 passed, 0 failed**。
+- 截图自查：`tmp/round7/stats-trait-list-{light,dark}.png`、`stats-trait-search-{light,dark}.png`、`stats-trait-detail-{light,dark}.png`。

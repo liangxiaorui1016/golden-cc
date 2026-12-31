@@ -6,6 +6,7 @@ import type {
   OfficialSeason,
   RoundStat,
   TraitStatsRow,
+  TraitTierStatsRow,
 } from "../data/types";
 import {
   equipDescriptionParts,
@@ -55,8 +56,13 @@ function RoundBars(props: { stats: RoundStat[]; tone: string }) {
   );
 }
 
-function TierList(props: { tiers: StatTraitTier[] }) {
+interface TierRow extends StatTraitTier {
+  stats: TraitTierStatsRow | null;
+}
+
+function TierList(props: { tiers: TierRow[] }) {
   const tiers = () => props.tiers;
+  const showStats = () => tiers().some((tier) => !!tier.stats);
   return (
     <View class="gap-0">
       <Each of={tiers()} key={(tier) => `${tier.level}-${tier.threshold}`}>
@@ -67,6 +73,21 @@ function TierList(props: { tiers: StatTraitTier[] }) {
             <TraitTierIcon threshold={tier().threshold} color={tier().color} size={40} />
             <If when={tier().text}>
               <Text class="min-w-0 flex-1 text-sm leading-6 text-muted-foreground">{tier().text}</Text>
+            </If>
+            <If when={showStats()}>
+              <View class="w-20 flex-none items-end gap-0.5">
+                <If
+                  when={!!tier().stats}
+                  else={<Text class="text-xs text-muted-foreground">暂无数据</Text>}
+                >
+                  <Text class="text-sm font-semibold tabular-nums text-foreground">
+                    {formatNumber(tier().stats?.avgPlacement)}
+                  </Text>
+                  <Text class="text-xs tabular-nums text-muted-foreground">
+                    {`样本 ${formatCompact(tier().stats?.sampleCount)}`}
+                  </Text>
+                </If>
+              </View>
             </If>
           </View>
         )}
@@ -137,6 +158,17 @@ export function StatsDetail(props: {
     const text = comparable(tier.text ?? "");
     return text && text === mainText() ? "" : tier.text;
   };
+
+  const tierStats = (tier: StatTraitTier): TraitTierStatsRow | null => {
+    if (!tier.id) return null;
+    for (const row of trait().tiers ?? []) {
+      if (String(row.traitTierId) === tier.id) return row;
+    }
+    return null;
+  };
+
+  const tierRows = (): TierRow[] =>
+    tiers().map((tier) => ({ ...tier, text: tierText(tier), stats: tierStats(tier) }));
 
   const hasRecipe = () => kind() === "equip" && recipe().length > 0;
   const hasHeroes = () => kind() === "equip" && heroes().length > 0;
@@ -264,7 +296,7 @@ export function StatsDetail(props: {
         <If when={kind() === "trait" && tiers().length > 0}>
           <Panel class="gap-3 p-4">
             <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
-            <TierList tiers={tiers().map((tier) => ({ ...tier, text: tierText(tier) }))} />
+            <TierList tiers={tierRows()} />
           </Panel>
         </If>
 

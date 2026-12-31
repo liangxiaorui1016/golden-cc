@@ -58,7 +58,8 @@ function rowId(kind: PickKind, row: AnyRow): string {
   if (kind === "hero") return String((row as HeroStatsRow).heroId ?? "");
   if (kind === "equip") return String((row as EquipStatsRow).equipId ?? "");
   if (kind === "hex") return String((row as HexStatsRow).hexId ?? "");
-  return String((row as TraitStatsRow).traitTierId ?? "");
+  const trait = row as TraitStatsRow;
+  return String(trait.traitTierId ?? trait.traitId ?? "");
 }
 
 /** 同名条目只保留样本量最大的一行（与 CLI 名称解析口径一致），选项按样本量倒序。 */

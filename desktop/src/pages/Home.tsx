@@ -10,7 +10,7 @@ import {
   Icon,
   type IconName,
 } from "nsh-ui";
-import { fetchCompRank, fetchStats } from "../data/dataj";
+import { fetchCompRank, fetchStats, statsRowKey } from "../data/dataj";
 import { compsArtworkUrls, prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import { fetchOfficialNews, loadOfficialSeason } from "../data/official";
 import type { EntityRef } from "../data/entity";
@@ -176,7 +176,7 @@ function TopPanel(props: {
             <Text class="w-16 flex-none text-right text-xs text-muted-foreground">前四率</Text>
             <Text class="w-14 flex-none text-right text-xs text-muted-foreground">出场率</Text>
           </View>
-          <Each of={top()} key={(row) => `${props.kind}-${rowName(row)}`}>
+          <Each of={top()} key={(row) => statsRowKey(props.kind, row)}>
             {(row, index) => (
               <View class="h-10 flex-row items-center gap-2">
                 <Text class="w-4 flex-none text-xs tabular-nums text-muted-foreground">

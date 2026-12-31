@@ -18,10 +18,10 @@ import {
   Select,
   type SelectItem,
 } from "nsh-ui";
-import { fetchStats } from "../data/dataj";
+import { fetchStats, statsRowKey } from "../data/dataj";
 import { prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import { loadOfficialSeason } from "../data/official";
-import type { StatDetailKind, StatDetailRow } from "../data/statInfo";
+import { traitTierEntries, type StatDetailKind, type StatDetailRow } from "../data/statInfo";
 import { errorText } from "../ui/errorText";
 import type {
   EquipStatsRow,
@@ -61,10 +61,7 @@ const SORT_OPTIONS: SelectItem[] = [
 ];
 
 function rowId(row: AnyRow, kind: StatsKind): string {
-  if (kind === "hero") return `hero-${(row as HeroStatsRow).heroId}`;
-  if (kind === "equip") return `equip-${(row as EquipStatsRow).equipId}`;
-  if (kind === "hex") return `hex-${(row as HexStatsRow).hexId}`;
-  return `trait-${(row as TraitStatsRow).traitTierId}`;
+  return statsRowKey(kind, row);
 }
 
 function rowName(row: AnyRow): string {
@@ -105,6 +102,7 @@ function MetricCell(props: { value: string; label?: string; class?: string }) {
 function StatsIdentity(props: {
   row: AnyRow;
   kind: StatsKind;
+  season: OfficialSeason | null;
   iconSlot?: (content: JSX.Element) => JSX.Element;
 }) {
   const row = () => props.row;
@@ -115,6 +113,21 @@ function StatsIdentity(props: {
   const icon = (content: JSX.Element) => {
     const slot = props.iconSlot;
     return slot ? slot(content) : content;
+  };
+  const traitThresholds = () => {
+    const entries = traitTierEntries(props.season, trait().traitId, trait().name);
+    const first = entries[0];
+    if (!first) return "";
+    const list = first["numList"];
+    if (typeof list === "string" && list.trim()) {
+      return list
+        .split("|")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(" / ");
+    }
+    const num = first["num"];
+    return num === undefined || num === null ? "" : String(num);
   };
   return (
     <View class="min-w-0 flex-1 flex-row items-center gap-2.5">
@@ -144,6 +157,9 @@ function StatsIdentity(props: {
           <Text class="truncate text-xs text-muted-foreground">
             {hex().rounds?.join(" / ") || "阶段未知"}
           </Text>
+        </If>
+        <If when={props.kind === "trait" && !!traitThresholds()}>
+          <Text class="truncate text-xs text-muted-foreground">{`激活 ${traitThresholds()}`}</Text>
         </If>
       </View>
     </View>
@@ -200,7 +216,7 @@ function StatsRowContent(props: {
   const row = () => props.row;
   return (
     <View class="w-full flex-row items-center gap-2">
-      <StatsIdentity row={row()} kind={props.kind} iconSlot={props.iconSlot} />
+      <StatsIdentity row={row()} kind={props.kind} season={props.season ?? null} iconSlot={props.iconSlot} />
       <Recommended row={row()} kind={props.kind} />
       <Text class="w-12 flex-none text-right text-sm font-semibold tabular-nums text-foreground">
         {formatNumber(metric(row(), "avgPlacement"))}

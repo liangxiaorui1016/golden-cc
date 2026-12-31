@@ -10,6 +10,7 @@ export type StatDetailKind = "equip" | "hex" | "trait";
 export type StatDetailRow = EquipStatsRow | HexStatsRow | TraitStatsRow;
 
 export interface StatTraitTier {
+  id: string;
   level: string;
   threshold: string;
   text: string;
@@ -233,7 +234,7 @@ export function traitTiers(entries: OfficialSeasonEntry[]): StatTraitTier[] {
     if (!body && entries.length === 1 && shared) body = stripTierMarker(shared);
     const picture = clean(entry["picture"]) || clean(entry["icon_dark"]) || fallbackPicture;
     const color = code(entry["color"]) || tierColorFallback(entries.length, level);
-    return { level, threshold, text: body, color, picture };
+    return { id: code(entry["id"]), level, threshold, text: body, color, picture };
   });
 }
 
