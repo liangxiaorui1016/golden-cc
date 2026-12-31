@@ -69,9 +69,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`sidebar-*`、`home-*` 截图；`nsh test`。
 
 ### T09 数据表达：图表去报表味
-- [ ] 名次分布 / 核心占比 / 趋势图统一：条高、圆角、基线、数值对齐，颜色只用语义 token；
-- [ ] 去掉图内解释性长句，数字列右对齐、千分位一致；
-- [ ] 文字与数值同时表达，不只靠颜色。
+- [x] 名次分布 / 核心占比 / 趋势图统一：条高、圆角、基线、数值对齐，颜色只用语义 token；
+- [x] 去掉图内解释性长句，数字列右对齐、千分位一致；
+- [x] 文字与数值同时表达，不只靠颜色。
 - 验收：`comp-detail-*`、`stats-equip-detail-*` 截图。
 
 ### T10 数据新鲜度与刷新反馈
@@ -105,3 +105,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T06 详情页空面板 | 完成 | 装备详情改为 `items-start` 自适应高度；`stats-equip-detail-{light,dark}.png`、新增 1024 窄窗截图测试（`comp-detail-1024-*`、`stats-equip-detail-1024-*`、`home-1024-*`）1/1 通过 |
 | 2026-12-31 | T07 总览构图 | 完成 | 金色高光线、`py-6`、区块 `gap-6`、快捷入口金色 hover + 箭头位移、1024 四卡一排；`home-{light,dark}`、`home-1024-light` 核对；live+narrow 截图测试 3/3 通过 |
 | 2026-12-31 | T08 图标一致性 | 完成 | `icon-stroke-width: 1.75`、侧边栏选中项金色图标、阵容排行 icon 改 `file`、分组标签/分隔线收敛；icon-only 按钮全有 `accessibilityLabel`（脚本扫描）；`comp-detail-1024-dark.png` 核对，narrow + profile 截图测试 2/2 通过 |
+| 2026-12-31 | T09 图表数据表达 | 完成 | 名次分布拆成「百分比 / 样本」两列右对齐，条高 16→12；核心占比条高 12→10；趋势图去掉「柱越高越稳」；`comp-detail-light.png` 核对；App 测试 14/14 + live light 截图 1/1 通过 |

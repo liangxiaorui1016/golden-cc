@@ -25,7 +25,7 @@ export function RateBars(props: {
         {(row) => (
           <View class="flex-row items-center gap-2">
             <Text class="w-14 flex-none text-xs text-muted-foreground">{row().label}</Text>
-            <View class="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+            <View class="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
               <View
                 class={`h-full rounded-full ${row().tone}`}
                 style={{ width: `${clampPercent(row().value).toFixed(1)}%` as `${number}%` }}

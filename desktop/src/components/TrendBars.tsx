@@ -19,7 +19,6 @@ export function TrendBars(props: { points?: TrendPoint[] | null }) {
             <View class="size-2 rounded-full bg-chart-1" />
             <Text class="text-xs text-muted-foreground">前四率</Text>
           </View>
-          <Text class="text-xs text-muted-foreground">柱越高越稳</Text>
         </View>
         <View class="h-28 flex-row items-end gap-1.5 border-b border-border pb-1">
           <Each of={points()} key={(point) => point.date}>

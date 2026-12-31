@@ -34,14 +34,17 @@ export function DistributionBars(props: { entries?: PlaceDistEntry[] | null; sam
           {(item) => (
             <View class="flex-row items-center gap-2">
               <Text class="w-12 flex-none text-xs text-muted-foreground">第 {item().ranking} 名</Text>
-              <View class="h-4 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+              <View class="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                 <View
                   class={`h-full rounded-full ${rankBg(item().ranking)}`}
                   style={{ width: `${item().width.toFixed(1)}%` as `${number}%` }}
                 />
               </View>
-              <Text class="w-24 flex-none text-right text-xs tabular-nums text-muted-foreground">
-                {formatPercent(item().percent)} · {formatInt(item().count)}
+              <Text class="w-12 flex-none text-right text-xs font-medium tabular-nums text-foreground">
+                {formatPercent(item().percent)}
+              </Text>
+              <Text class="w-14 flex-none text-right text-xs tabular-nums text-muted-foreground">
+                {formatInt(item().count)}
               </Text>
             </View>
           )}

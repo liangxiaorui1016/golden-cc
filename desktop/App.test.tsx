@@ -57,7 +57,8 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("平均排名");
   await app.waitFor("名次分布");
   await app.waitFor("第 1 名");
-  await app.waitFor("42.3% · 1,890");
+  await app.waitFor("42.3%");
+  await app.waitFor("1,890");
   await app.waitFor("阵容码");
   await app.waitFor("【阵容码】#琴女17#TEST");
   await app.press("label:复制阵容码");
