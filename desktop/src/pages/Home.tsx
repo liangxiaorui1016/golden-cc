@@ -5,14 +5,9 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
+  Badge,
   Button,
   Icon,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
   type IconName,
 } from "nsh-ui";
 import { fetchCompRank, fetchStats } from "../data/dataj";
@@ -77,43 +72,29 @@ function topRows(kind: StatsKind, rows: AnyRow[] | undefined, limit = 5): AnyRow
   return out;
 }
 
-const QUICK_TONES = {
-  blue: { icon: "bg-chart-2/15 text-chart-2" },
-  amber: { icon: "bg-chart-4/15 text-chart-4" },
-  violet: { icon: "bg-chart-3/15 text-chart-3" },
-  teal: { icon: "bg-chart-1/15 text-chart-1" },
-} as const;
-
-type QuickTone = keyof typeof QUICK_TONES;
-
 function QuickTile(props: {
   icon: IconName;
   title: string;
-  desc: string;
-  tone: QuickTone;
+  hint?: string;
+  badge?: string;
   onPress: () => void;
 }) {
-  const tone = () => QUICK_TONES[props.tone];
   return (
     <Button
       variant="outline"
-      size="lg"
+      size="md"
+      icon={props.icon}
       accessibilityLabel={`打开${props.title}`}
+      accessibilityHint={props.hint}
       onPress={props.onPress}
-      class="h-auto min-w-[180px] flex-1 justify-start p-0"
+      class="flex-1"
     >
-      <Item size="md" class="min-w-0 flex-1">
-        <ItemMedia variant="icon" class={tone().icon}>
-          <Icon name={props.icon} />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{props.title}</ItemTitle>
-          <ItemDescription class="truncate">{props.desc}</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Icon name="chevron-right" size="sm" class="text-muted-foreground" />
-        </ItemActions>
-      </Item>
+      {props.title}
+      <If when={props.badge}>
+        <Badge variant="secondary" class="tabular-nums">
+          {props.badge}
+        </Badge>
+      </If>
     </Button>
   );
 }
@@ -348,15 +329,15 @@ export function Home() {
           </View>
         </View>
 
-        <View class="flex-row flex-wrap gap-4">
-          <QuickTile icon="search" title="数据检索" desc="按手牌反查阵容" tone="blue" onPress={goExplorer} />
-          <QuickTile icon="archive" title="推荐阵容" desc="阵容与运营思路" tone="amber" onPress={goOfficial} />
-          <QuickTile icon="info" title="公告" desc="版本更新与活动" tone="violet" onPress={goNews} />
+        <View class="flex-row flex-wrap gap-2">
+          <QuickTile icon="search" title="数据检索" hint="按手牌反查阵容" onPress={goExplorer} />
+          <QuickTile icon="archive" title="推荐阵容" hint="阵容与运营思路" onPress={goOfficial} />
+          <QuickTile icon="info" title="公告" hint="版本更新与活动" onPress={goNews} />
           <QuickTile
             icon="check"
             title="我的收藏"
-            desc={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
-            tone="teal"
+            hint={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
+            badge={`${favorites().comps.length + favorites().official.length}`}
             onPress={goFavorites}
           />
         </View>
