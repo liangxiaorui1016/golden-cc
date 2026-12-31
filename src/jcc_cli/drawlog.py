@@ -33,9 +33,23 @@ from .drawstats import (
     wilson_interval,
 )
 from .errors import JccError
-from .odds import DEFAULT_LEVEL_ODDS, SHOP_SIZE
 
 SOURCES = ("manual", "csv", "ocr", "synthetic")
+
+SHOP_SIZE = 5
+# 云顶 S19 参考口径的等级费用概率（1–10 级，各费用百分比）。
+DEFAULT_LEVEL_ODDS = {
+    1: (100, 0, 0, 0, 0),
+    2: (100, 0, 0, 0, 0),
+    3: (75, 25, 0, 0, 0),
+    4: (55, 30, 15, 0, 0),
+    5: (45, 33, 20, 2, 0),
+    6: (30, 40, 25, 5, 0),
+    7: (19, 30, 35, 15, 1),
+    8: (18, 25, 32, 22, 3),
+    9: (10, 20, 25, 35, 10),
+    10: (5, 10, 20, 40, 25),
+}
 
 # 样本量提示（不是硬性门禁；分析结果里会明确标出是否偏小）。
 RECOMMENDED_SHOPS = 500

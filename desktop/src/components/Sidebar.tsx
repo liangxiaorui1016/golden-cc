@@ -12,7 +12,6 @@ import {
   goFavorites,
   goHome,
   goNews,
-  goOdds,
   goOfficial,
   goProfile,
   goStats,
@@ -42,7 +41,6 @@ const GROUPS: NavGroup[] = [
     items: [
       { key: "comps", label: "阵容排行", icon: "file", onPress: goComps },
       { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer },
-      { key: "odds", label: "概率计算器", icon: "activity", onPress: goOdds },
       { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial },
     ],
   },

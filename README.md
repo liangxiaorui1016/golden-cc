@@ -86,9 +86,9 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。配置示例（把 `
 }
 ```
 
-安装 `pip install -e .` 后可直接用命令 `jcc-mcp`。共 17 个工具：
+安装 `pip install -e .` 后可直接用命令 `jcc-mcp`。共 16 个工具：
 
-`jcc_info`, `jcc_status`, `jcc_comps`, `jcc_comp`, `jcc_stats`, `jcc_explorer`, `jcc_official_season`, `jcc_official_lineups`, `jcc_official_lineup`, `jcc_official_news`, `jcc_official_news_detail`, `jcc_official_data`, `jcc_maomi_comps`, `jcc_maomi_updates`, `jcc_maomi_update`, `jcc_odds`, `jcc_changes`。
+`jcc_info`, `jcc_status`, `jcc_comps`, `jcc_comp`, `jcc_stats`, `jcc_explorer`, `jcc_official_season`, `jcc_official_lineups`, `jcc_official_lineup`, `jcc_official_news`, `jcc_official_news_detail`, `jcc_official_data`, `jcc_maomi_comps`, `jcc_maomi_updates`, `jcc_maomi_update`, `jcc_changes`。
 
 ## 合规与限流
 

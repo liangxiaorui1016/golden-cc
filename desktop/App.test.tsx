@@ -406,7 +406,6 @@ test("侧边栏 AI 分组与关于：Skills / MCP / 关于", async () => {
   expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
 
   await app.press("role:button[关于]");
-  await app.waitFor("功能一览");
   await app.waitFor("0.3.0");
   await app.waitFor("金铲铲助手");
   expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);

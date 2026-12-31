@@ -201,23 +201,6 @@ maomi 更新公告索引
 
 以 stdio 方式启动 MCP 服务器（等价于 jcc-mcp）
 
-### `jcc odds`
-
-抽卡概率计算器（纯数学，不读取游戏）：当前商店/刷新 N 次命中率、期望刷新与金币
-
-| 参数 | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `--level` integer | integer | Sentinel.UNSET | 等级 1–10 |
-| `--target` text | text | Sentinel.UNSET | 目标：名称:费用[:已移除张数]，如 娑娜:5:2；也可 费用:已移除 |
-| `--gold` integer | integer | — | 当前金币（可选） |
-| `--rolls` integer | integer | 1 | 刷新次数 |
-| `--roll-cost` integer | integer | 2 | 每次刷新金币 |
-| `--shop-size` integer | integer | 5 | 商店格数 |
-| `--pool` text | text | — | 每英雄牌池基数：30,25,18,10,9 |
-| `--counts` text | text | — | 各费英雄数：15,18,16,22,19 |
-| `--pool-removed` text | text | — | 其他英雄已移除张数：1:0,2:0 |
-| `--odds` text | text | — | 覆盖本等级费用概率：19,30,35,15,1 |
-
 ### `jcc official`
 
 腾讯官方公开源：赛季/阵容库/公告/资料

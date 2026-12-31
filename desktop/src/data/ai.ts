@@ -114,10 +114,10 @@ export const MCP_GROUPS: McpGroup[] = [
   },
   {
     id: "changes",
-    name: "版本与概率",
-    summary: "版本变动与抽卡概率",
+    name: "版本变动",
+    summary: "两个版本的差异",
     art: { kind: "trait", name: "护卫" },
-    tools: ["jcc_changes", "jcc_odds"],
+    tools: ["jcc_changes"],
   },
   {
     id: "system",

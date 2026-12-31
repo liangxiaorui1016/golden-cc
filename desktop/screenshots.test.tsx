@@ -138,7 +138,7 @@ async function capture(colorScheme: "light" | "dark") {
   await app.screenshot(`shots/ai-mcp-${colorScheme}.png`);
 
   await app.press("role:button[关于]");
-  await app.waitFor("功能一览", { timeout: 30000 });
+  await app.waitFor("金铲铲助手", { timeout: 30000 });
   await app.wait(1500);
   await app.screenshot(`shots/about-${colorScheme}.png`);
 
@@ -214,18 +214,6 @@ test("hover screenshots (stub data): comp card and quick entry", async () => {
   await app.hover("label:打开数据检索");
   await app.wait(400);
   await app.screenshot("shots/quick-tile-hover-light.png");
-}, 60000);
-
-test("odds screenshots (stub data): light and dark", async () => {
-  for (const colorScheme of ["light", "dark"] as const) {
-    const app = await open("./App.tsx", { ...openOptions, colorScheme });
-    await app.waitFor("琴女17");
-    await app.press("role:button[概率计算器]");
-    await app.waitFor("抽卡概率计算器", { timeout: 15000 });
-    await app.waitFor("当前商店至少出 1 张");
-    await app.wait(800);
-    await app.screenshot(`shots/odds-${colorScheme}.png`);
-  }
 }, 60000);
 
 test("version changes screenshots (stub data): light and dark", async () => {

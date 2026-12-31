@@ -172,37 +172,6 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": _schema({"slug": _p("string", "公告 slug，如 19-2d")}, ["slug"]),
     },
     {
-        "name": "jcc_odds",
-        "description": "抽卡概率计算器（静态数学，不读取游戏）：给定等级与目标牌（费用、已持有+已见张数），返回当前商店/刷新 N 次至少出 1 张的概率、期望刷新次数与期望金币。默认数值为云顶 S19 参考口径，可用 pool/counts/odds 覆盖。",
-        "inputSchema": _schema(
-            {
-                "level": _p("integer", "等级 1–10"),
-                "targets": _p(
-                    "array",
-                    "目标牌列表：[{name?, cost, removed?}]，cost 1–5，removed 为已持有+已见张数",
-                    items={
-                        "type": "object",
-                        "properties": {
-                            "name": {"type": "string"},
-                            "cost": {"type": "integer"},
-                            "removed": {"type": "integer"},
-                        },
-                        "required": ["cost"],
-                    },
-                ),
-                "gold": _p("integer", "当前金币（可选）"),
-                "rolls": _p("integer", "刷新次数，默认 1"),
-                "roll_cost": _p("integer", "每次刷新金币，默认 2"),
-                "shop_size": _p("integer", "商店格数，默认 5"),
-                "pool": _p("array", "各费每英雄牌池基数 [1..5]，默认 [30,25,18,10,9]", items={"type": "integer"}),
-                "counts": _p("array", "各费英雄数 [1..5]，默认 [15,18,16,22,19]", items={"type": "integer"}),
-                "pool_removed": _p("object", "其他英雄已移除张数，如 {\"1\":0,\"2\":0}"),
-                "odds": _p("array", "覆盖本等级费用概率 [1..5]，如 [19,30,35,15,1]", items={"type": "integer"}),
-            },
-            ["level", "targets"],
-        ),
-    },
-    {
         "name": "jcc_changes",
         "description": "两个官方版本之间的结构化变动（官方版本数据 + 官方更新公告的调整条目）：按英雄/装备/羁绊/海克斯/机制分组，列出新增/移除/数值调整；不生成解读、摘要或玩法建议。每条保留来源与日期，解析不确定的条目标待确认。",
         "inputSchema": _schema(
@@ -359,32 +328,6 @@ def _h_maomi_update(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
     return service.maomi_update(cache, str(args.get("slug") or ""))
 
 
-def _h_odds(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
-    level = _opt_int(args.get("level"))
-    targets = args.get("targets")
-    if level is None:
-        raise ValueError("缺少 level")
-    if not isinstance(targets, list) or not targets:
-        raise ValueError("targets 必须是非空数组")
-    pool = args.get("pool")
-    counts = args.get("counts")
-    odds = args.get("odds")
-    removed = args.get("pool_removed")
-    return service.odds(
-        cache,
-        level,
-        targets,
-        gold=_opt_int(args.get("gold")),
-        rolls=_opt_int(args.get("rolls")) or 1,
-        roll_cost=_opt_int(args.get("roll_cost")) or 2,
-        shop_size=_opt_int(args.get("shop_size")) or 5,
-        pool_base={i + 1: int(v) for i, v in enumerate(pool)} if isinstance(pool, list) else None,
-        hero_counts={i + 1: int(v) for i, v in enumerate(counts)} if isinstance(counts, list) else None,
-        pool_removed={int(k): int(v) for k, v in removed.items()} if isinstance(removed, dict) else None,
-        level_odds={level: tuple(int(v) for v in odds)} if isinstance(odds, list) else None,
-    )
-
-
 def _h_changes(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
     return service.changes(
         cache,
@@ -412,7 +355,6 @@ HANDLERS: dict[str, Callable[[dict[str, Any], Cache], dict[str, Any]]] = {
     "jcc_maomi_comps": _h_maomi_comps,
     "jcc_maomi_updates": _h_maomi_updates,
     "jcc_maomi_update": _h_maomi_update,
-    "jcc_odds": _h_odds,
     "jcc_changes": _h_changes,
 }
 
