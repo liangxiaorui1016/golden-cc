@@ -31,6 +31,7 @@ import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
 import { RateBars } from "./RateBars";
 import { TraitIcon } from "./TraitIcon";
+import { TraitTierIcon, traitTierBadgeClass } from "./TraitTierIcon";
 import { VideoSection } from "./VideoSection";
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
@@ -59,18 +60,23 @@ function RoundBars(props: { stats?: RoundStat[] | null }) {
   );
 }
 
-function TierList(props: { tiers: StatTraitTier[] }) {
+function TierList(props: { tiers: StatTraitTier[]; name: string }) {
   return (
     <View class="gap-0">
       <Each of={props.tiers} key={(tier) => `${tier.level}-${tier.threshold}`}>
         {(tier) => (
           <View class="flex-row items-start gap-3 border-b border-border py-2.5">
-            <View class="h-7 min-w-9 flex-none items-center justify-center rounded-full border border-border bg-background px-2">
-              <Text class="text-xs font-semibold tabular-nums text-foreground">{tier().threshold}</Text>
+            <TraitTierIcon name={props.name} picture={tier().picture} color={tier().color} size={40} />
+            <View class="min-w-0 flex-1 gap-1">
+              <Text
+                class={`self-start rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${traitTierBadgeClass(tier().color)}`}
+              >
+                {tier().threshold}
+              </Text>
+              <Text class="text-xs leading-relaxed text-muted-foreground">
+                {tier().text || "这一档暂无说明"}
+              </Text>
             </View>
-            <Text class="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
-              {tier().text || "这一档暂无说明"}
-            </Text>
           </View>
         )}
       </Each>
@@ -263,7 +269,7 @@ export function StatsDetail(props: {
                   when={tiers().length > 0}
                   else={<Text class="text-sm text-muted-foreground">暂无档位数据</Text>}
                 >
-                  <TierList tiers={tiers()} />
+                  <TierList tiers={tiers()} name={trait().name} />
                 </If>
               </Panel>
             </View>
