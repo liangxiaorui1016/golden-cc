@@ -1,6 +1,7 @@
 /** 行为测试（桩数据）：阵容排行/详情、推荐阵容、四个资料库、公告、检索、收藏与错误重试。 */
 import { expect, open, test, type StubRequest } from "nsh/test";
 import { compA, compS, DATAJ, network, openOptions } from "./test-fixtures";
+import { initTray } from "./src/tray";
 
 test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与清除、视图切换、刷新", async () => {
   const app = await open("./App.tsx", openOptions);
@@ -421,4 +422,11 @@ test("标题栏：图标切换侧边栏收起与展开", async () => {
   await app.press("label:展开侧边栏");
   await app.waitFor("总览");
   await app.waitFor("label:收起侧边栏");
+});
+
+test("托盘：启动注册图标且无桌面环境不抛错", async () => {
+  expect(() => initTray()).not.toThrow();
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("阵容排行");
+  await app.waitFor("琴女17");
 });
