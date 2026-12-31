@@ -36,7 +36,8 @@
       "toggle-padding-x-md": "10px",
       "font-sans": "Figtree, \"Microsoft YaHei UI\", \"Microsoft YaHei\", system-ui, sans-serif",
       "card-gap": "12px",
-      "card-description-font-size": "13px"
+      "card-description-font-size": "13px",
+      "font-heading": "Figtree, \"Microsoft YaHei UI\", \"Microsoft YaHei\", system-ui, sans-serif"
     },
     "light": {
       "background": "#f5f2ea",

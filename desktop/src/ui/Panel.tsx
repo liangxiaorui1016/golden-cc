@@ -15,7 +15,7 @@ export function SectionHeader(props: { title: string; hint?: string; action?: JS
       <View class="min-w-0 flex-1 flex-row items-center gap-2">
         <View class={`h-3.5 w-1 flex-none rounded-full ${props.accent ?? "bg-primary"}`} />
         <View class="min-w-0 flex-1 flex-row items-baseline gap-2">
-          <Text role="header" class="flex-none text-sm font-semibold leading-tight text-foreground">
+          <Text role="header" class="flex-none text-sm font-semibold leading-tight tracking-wide text-foreground">
             {props.title}
           </Text>
           <If when={props.hint}>

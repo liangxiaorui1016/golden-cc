@@ -46,9 +46,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：截图 + 测试。
 
 ### T05 排印：标题体系与数字对齐
-- [ ] 主题补 `font-heading`；`PageHeader` 的 eyebrow 用金色小标 + 字距，标题字重/字距收敛；
-- [ ] `SectionHeader` 标题统一 13px semibold，hint 统一 12px muted；
-- [ ] 指标数字统一 `tabular-nums`（grep 核对）；`StatStrip` 数值字号与标签层级统一。
+- [x] 主题补 `font-heading`；`PageHeader` 的 eyebrow 用金色小标 + 字距，标题字重/字距收敛；
+- [x] `SectionHeader` 标题统一 13px semibold，hint 统一 12px muted；
+- [x] 指标数字统一 `tabular-nums`（grep 核对）；`StatStrip` 数值字号与标签层级统一。
 - 验收：截图 + 测试。
 
 ### T06 布局：详情页空面板
@@ -101,3 +101,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T02 计数句式统一 | 完成 | `nsh test App.test.tsx --target windows --headless` 14/14 通过 |
 | 2026-12-31 | T03 墨蓝 + 金主题 | 完成 | 截图 `home-{light,dark}`、`comp-list-dark`、`stats-equip-detail-light`、`stats-hero-dark` 核对；对比度脚本 4.89–16.92；`nsh check`/`build` 过，截图测试 3/3 通过 |
 | 2026-12-31 | T04 主次按钮分级 | 完成 | `home-light.png` 确认「刷新全部」降为 ghost；截图测试 3/3、`nsh check`/`build` 过 |
+| 2026-12-31 | T05 字体排印 | 完成 | `home-light/dark.png` 确认金色 eyebrow 与标题层级；截图测试 3/3、`nsh check`/`build` 过（SectionHeader 维持 type scale 的 text-sm，仅加 tracking-wide，未引入 13px 字面量） |

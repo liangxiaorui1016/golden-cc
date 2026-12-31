@@ -28,7 +28,7 @@ export function StatStrip(props: { items: StatStripItem[]; class?: string; plain
               class={`min-w-0 flex-1 gap-0.5 px-4 py-3 ${index() > 0 ? "border-l border-border" : ""}`}
             >
               <Text class="text-xs text-muted-foreground">{item().label}</Text>
-              <Text class={`truncate text-xl font-semibold tabular-nums ${valueClass()}`}>
+              <Text class={`truncate text-xl font-semibold tracking-tight tabular-nums ${valueClass()}`}>
                 {item().value}
               </Text>
               <If when={item().hint}>
