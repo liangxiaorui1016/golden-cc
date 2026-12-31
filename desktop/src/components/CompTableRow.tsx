@@ -17,6 +17,13 @@ function avgTone(value: number | null | undefined): string {
   return "text-foreground";
 }
 
+function rateToneClass(value: number | null | undefined, upAt: number, downAt: number): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "text-foreground";
+  if (value >= upAt) return "text-up";
+  if (value < downAt) return "text-down";
+  return "text-foreground";
+}
+
 export function CompTableRow(props: {
   comp: CompSummary;
   season: OfficialSeason | null;
@@ -81,10 +88,14 @@ export function CompTableRow(props: {
         </Text>
       </TableCell>
       <TableCell class="w-16 flex-none items-end tabular-nums">
-        <Text class="text-sm text-foreground">{formatPercent(props.comp.top4Rate)}</Text>
+        <Text class={`text-sm ${rateToneClass(props.comp.top4Rate, 55, 45)}`}>
+          {formatPercent(props.comp.top4Rate)}
+        </Text>
       </TableCell>
       <TableCell class="w-16 flex-none items-end tabular-nums">
-        <Text class="text-sm text-foreground">{formatPercent(props.comp.topRate)}</Text>
+        <Text class={`text-sm ${rateToneClass(props.comp.topRate, 15, 8)}`}>
+          {formatPercent(props.comp.topRate)}
+        </Text>
       </TableCell>
       <TableCell class="w-16 flex-none items-end tabular-nums">
         <Text class="text-sm text-foreground">{formatPercent(props.comp.pickRate)}</Text>
