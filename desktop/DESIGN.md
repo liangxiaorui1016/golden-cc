@@ -19,6 +19,7 @@
 | 更多 | 版本变动 | 当前官方版本 vs 上一版：按英雄/装备/羁绊/海克斯/机制分组，以美术资源卡片陈列（头像/图标 + 名称 + 增强/削弱或新增/移除标签 + 一行摘要；机制条目用官方美术，缺图回退金铲铲 logo）；点击卡片弹出详情卡片看逐条改动；类别/关键词/仅增强或仅削弱筛选 |
 | 更多 | 公告 / 公告详情 | 公告列表（标题搜索，每行类型徽章），正文按段落阅读 |
 | 更多 | 我的收藏 | 本地保存的阵容与推荐阵容，可回看详情或取消收藏 |
+| 更多 | 设置 | 只有「外观」一项：跟随系统 / 浅色 / 深色三选一的分段控件，立即生效并记在本机 |
 | 更多 | 关于 | 应用品牌、版本/构建/语言与一句说明 |
 | 底部登录入口 | 登录 / 我的数据 | 微信扫码登录与角色绑定；个人页展示头像/段位/成就、指标卡、名次分布、最近对局、常用英雄与胜率等图表 |
 
@@ -121,6 +122,10 @@
 ### 关于
 - 页头 + 品牌面板（官方图标、应用名、平台/语言、一句话介绍）+ 版本/构建/界面语言三格指标条；不再放功能一览与使用说明长文。
 
+### 设置
+- 页头（eyebrow「更多」+ 标题「设置」）+ 一张 `Panel`，面板内只有一项：`Field` 包「外观」`FieldLabel`、三个选项的 `ToggleGroup`（outline、sm，胶囊分段：跟随系统 / 浅色 / 深色）与一行 `FieldDescription` 说明。
+- 选中项即时生效：`src/store.ts` 的 `setAppearance()` 调 NSH `setColorScheme`，选浅色/深色写入 `Storage("appearance")`，选跟随系统清掉该键；启动时 `initAppearance()` 恢复已存偏好，没存过就沿用 `nsh.json` 的 `appearance: "system"`。
+
 ### 公告
 - 列表：页头说明（条数）+「更新于 HH:mm」+ ghost 刷新、搜索框；整张 Panel 内是按行分隔的列表按钮（不再是每行一张卡片）：日期两行（`YYYY-MM-DD` / `HH:mm`）+ 标题（中黑）+ 右箭头；加载用 `LoadingRows`，失败 `Alert`，无结果 `Empty` + 清空搜索。
 - 详情：返回、标题与时间、正文卡片（最大宽度 3xl，段落 `text-sm leading-relaxed`）；加载 Spinner，失败 `Alert` + 重试，无正文给提示。
@@ -187,6 +192,7 @@
 - 颜色不单独表意：梯度、名次、费用均有文字/数值辅助。
 - 不展示原始英文 API 字段、数据源/来源/上游版本标注；错误提示不暴露上游地址与原始报错。
 - 窗口按钮有 `accessibilityLabel`（最小化 / 最大化或还原窗口 / 关闭窗口）；标题栏可拖动、双击最大化，系统标题栏隐藏后仍保留 NSH 的缩放边框、阴影与圆角。
+- 设置页外观分段控件为 `ToggleGroup`（`accessibilityLabel` 为「外观」），三项名称分别为「跟随系统 / 浅色 / 深色」，键盘方向键与选中态由 nsh-ui 提供；说明文字挂在 `Field` 上，读屏在每项名称后读出。
 
 ## 6. 动效清单（Motion inventory）
 
@@ -224,7 +230,8 @@
 | MCP「查看配置」Dialog | nsh-ui Dialog 原生打开/关闭动效 | 按库内置 | 按库内置关闭 |
 | AI Skills 卡片 hover | 卡片背景 wash（150ms）+ HoverCard 原生动效（180ms 打开、120ms 关闭），从卡片下方弹出 | 150ms / 按库内置 | `motion-reduce:transition-none`；HoverCard 按库内置关闭 |
 | 扫码登录阶段与个人页加载 | 条件渲染二维码/状态文本；个人页切换显示 Spinner | 即时/按库内置 | 同 |
-| 主题切换 | token 值即时切换（标题栏、侧边栏、窗口按钮一并跟随） | 无额外动画 | 同 |
+| 主题切换 | token 值即时切换（标题栏、侧边栏、窗口按钮一并跟随）；设置页三个选项用 nsh-ui `ToggleGroup` 自带选中态与按压缩放 | 无额外动画 / 按库内置 | 同 / 按库内置关闭 |
+| 设置页进入 | 同其他页面，`PageEnter` 淡入 180ms | 180ms，ease-out | `PageEnter` 按库内置关闭 |
 
 ## 7. Finishing / Design review（本轮核对）
 
@@ -330,3 +337,17 @@
 - 激活档位：每档左侧官方羁绊图标（档位色描边），紧随官方六边形档位徽章（`assets/trait-tier-{bronze,silver,gold,prismatic}.png`，数字按官方配色浅金/深色），右侧说明；`stats-trait-detail-{light,dark}.png` 确认无溢出裁字。
 - 实体悬停与弹窗：`EntityHover`（`HoverCard` 简介卡：44px 图 + 名称 + 类别 + 72 字截断描述 +「点击查看完整资料」）与 `EntityDialog`（64px 图 + 标题 + 类别 pill + 完整描述 + 装备合成路径 + 羁绊档位 + 所属英雄）。卡片/表格行内图标按压只开弹窗不触发整卡跳转，键盘可达。覆盖：阵容卡片与表格行、阵容详情（棋盘、羁绊、海克斯、装备、阶段构筑）、推荐阵容列表与详情、数据检索、总览榜单、版本变动卡片（悬停简介，点击仍是变动详情）、我的数据。版本变动 live 截图流程改为点卡片标题文字打开详情。
 - 验证：`nsh check` 无类型错误、`nsh build` 通过、`nsh test --target windows --headless` 54 条全通过。
+
+### 7.7 本轮（设置页：外观主题切换）核对
+
+**已验证（截图 + 测试）**
+- 侧边栏「更多」分组在「关于」前新增「设置」入口（图标 `settings`），分组现为 版本变动 / 公告 / 我的收藏 / 设置 / 关于；当前页高亮与图标金色沿用侧边栏既有规则。
+- 设置页（`SettingsPage.tsx`）只有一项「外观」：`ToggleGroup`（outline、sm）三选一「跟随系统 / 浅色 / 深色」+ 一行说明；`tmp/round6/settings-{light,dark}.png` 与 `settings-{light,dark}-hover.png` 确认浅/深两套下选中态（选中填充贴合胶囊轮廓、选中项字色更亮）、hover wash、面板留白与文字对比；颜色全部走 `card` / `border` / `foreground` / `muted-foreground` / `toggle-*` token，无裸 hex。
+- 切换即时生效并持久化：`src/store.ts` 的 `setAppearance()` 调 NSH `setColorScheme`，浅色/深色写入 `Storage("appearance")`，选「跟随系统」删掉该键；启动时 `initAppearance()` 恢复已存偏好，没选过就沿用 `nsh.json` 的 `appearance: "system"`（`nsh.json` 未改动）。
+- `settings.test.tsx` 4 条通过：三选一即时生效与写入本机（断言说明文字的实际前景色在浅/深之间切换 + `app.storage()` 写入与清除）、跟随系统时随系统外观切换（`setColorScheme` 模拟系统明暗）、重新打开后恢复上次选的深色、浅/深与 hover 截图。
+- 验证：`nsh check` 无类型错误、`nsh build` 0 警告、`nsh test --target windows --headless` 62 条全通过。
+
+**未验证 / 限制**
+- 设置页只在无头 Win32 宿主截图与测试中验证，未在真实 `nsh run` 窗口目检鼠标点击与方向键漫游手感（选中态与键盘行为由 nsh-ui `ToggleGroup` 提供）。
+- 「跟随系统」清除本机偏好用 `Storage.removeItem`；未接入 `Storage.on("change")`，其它窗口/实例切换外观不会即时跟随。
+- 设置页与 AI · MCP 共用 `settings` 图标（侧边栏此前已有 `file` / `layout-dashboard` 复用）。

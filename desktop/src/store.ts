@@ -1,6 +1,6 @@
 /** 应用路由与跨页状态：全部为模块级 signal，页面切换后筛选条件仍保留。 */
 
-import { LayoutAnimation, reduceMotion, signal } from "nsh";
+import { LayoutAnimation, reduceMotion, setColorScheme, signal, Storage } from "nsh";
 import type { StatsKind } from "./data/types";
 
 export type StatsRouteKind = StatsKind;
@@ -21,7 +21,8 @@ export type Route =
   | { name: "stats"; kind: StatsRouteKind }
   | { name: "ai-skills" }
   | { name: "ai-mcp" }
-  | { name: "about" };
+  | { name: "about" }
+  | { name: "settings" };
 
 const route = signal<Route>({ name: "comps" });
 
@@ -111,6 +112,36 @@ export function goAbout() {
   route.set({ name: "about" });
 }
 
+export function goSettings() {
+  route.set({ name: "settings" });
+}
+
+export type Appearance = "system" | "light" | "dark";
+
+const APPEARANCE_KEY = "appearance";
+
+export const appearance = signal<Appearance>("system");
+
+let appearanceChosen = false;
+
+export function setAppearance(value: Appearance) {
+  appearanceChosen = true;
+  appearance.set(value);
+  setColorScheme(value);
+  const write = value === "system" ? Storage.removeItem(APPEARANCE_KEY) : Storage.setItem(APPEARANCE_KEY, value);
+  void write.catch(() => {});
+}
+
+export function initAppearance() {
+  void (async () => {
+    const saved = await Storage.getItem(APPEARANCE_KEY).catch(() => null);
+    if (appearanceChosen) return;
+    if (saved !== "light" && saved !== "dark") return;
+    appearance.set(saved);
+    setColorScheme(saved);
+  })();
+}
+
 /** 侧边栏是否收起；标题栏左侧图标点击切换。 */
 export const sidebarCollapsed = signal(false);
 
@@ -136,6 +167,7 @@ export function activeNav() {
   if (r.name === "ai-skills") return "ai-skills";
   if (r.name === "ai-mcp") return "ai-mcp";
   if (r.name === "about") return "about";
+  if (r.name === "settings") return "settings";
   return `stats:${r.kind}`;
 }
 

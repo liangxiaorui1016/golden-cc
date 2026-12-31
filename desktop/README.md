@@ -106,8 +106,14 @@ nsh run
 - MCP 页：顶部官方图标 + `jcc MCP` + 16 个工具总数 +「查看配置 / 复制配置」；下方 7 张游戏美术分组卡（阵容 / 统计与检索 / 推荐阵容 / 公告与资料 / 补充排行 / 版本变动 / 系统），每张显示真实图标、分组名、一行说明与工具数量；配置 JSON 放在「查看配置」Dialog 里（等宽、可选中、可复制）。
 
 ### 11. 更多 · 关于
-- 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「公告 / 我的收藏 / 关于」。
+- 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「版本变动 / 公告 / 我的收藏 / 设置 / 关于」。
 - 关于页：官方图标品牌区、一句话说明、版本 / 构建 / 界面语言三格指标（不展示数据源、上游版本或署名）。
+
+### 11.5 更多 · 设置
+- 侧边栏「更多」分组在「关于」前新增「设置」入口，图标 `settings`。
+- 设置页只有一项「外观」：`nsh-ui` 的 `ToggleGroup`（outline、sm）三选一「跟随系统 / 浅色 / 深色」，下方一句说明。
+- 选中即时生效：`src/store.ts` 的 `setAppearance()` 调 NSH `setColorScheme`，浅色/深色写入 `Storage("appearance")`，选「跟随系统」清掉该键；启动时 `initAppearance()` 恢复已存偏好，没选过就沿用 `nsh.json` 的 `appearance: "system"`。
+- 测试 `settings.test.tsx` 4 条：三选一即时生效与写入本机、跟随系统随系统外观切换、重新打开后恢复已选外观、浅/深色截图。
 
 ### 12. 排版与布局（ui-typography 迭代）
 - 页面标题：24px / 32px 行高、`tracking-tight`；eyebrow 12px / 16px、`tracking-wide`；副标题 15px / 24px。
@@ -160,6 +166,7 @@ nsh run
 - `network`：覆盖 API、SSR 页面、官方配置/资料/阵容/公告 JSON、gtimg/qlogo 图片、登录与个人接口。
 - `clipboard`：阵容码复制；`windows`：`Window` 与 `desktop` 窗口属性；`application`：标准菜单/托盘等应用能力。
 - 收藏、登录会话与赛季/基础配置快照持久化使用 NSH 核心模块 `Storage`（`golden-cc.favorites.v1`、`golden-cc.official-season.v1`、`golden-cc.basic-config.v1` 等，`nsh.json` 无需额外权限声明）。
+- 设置页的外观偏好用键 `appearance`（值 `light` / `dark`；选「跟随系统」时删掉该键，启动即按 `nsh.json` 的 `appearance: "system"` 跟随系统）。
 
 ## 项目结构
 
@@ -171,11 +178,12 @@ desktop/
   src/tray.ts                 # 系统托盘：官方 logo 图标、tooltip、显示主窗口/退出菜单
   App.test.tsx                # 行为测试（桩数据）15 条（含登录与角色绑定、AI、侧边栏收起、托盘注册）
   screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
+  settings.test.tsx           # 设置页外观切换与持久化（4 条，含浅/深截图，落 tmp/round6）
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
   theme-nsh.json              # 墨蓝 + 金主题 token（暖纸浅色 / 墨黑蓝深色）
   nsh.json                    # 应用清单/capabilities/窗口首帧默认
   src/
-    store.ts                  # 路由与跨页筛选状态
+    store.ts                  # 路由、跨页筛选状态与外观偏好（setColorScheme + Storage）
     favorites.ts              # 收藏（Storage 持久化）
     profile.ts                # 登录、角色绑定、个人数据状态
     format.ts
@@ -188,7 +196,7 @@ desktop/
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
     components/               # AppTitleBar/HeroPortrait/Board/TierBadge/DetailHero/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
-    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/HexDetailPage
+    pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/SettingsPage/HexDetailPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单
 ```
@@ -293,6 +301,7 @@ Python 侧（CLI/MCP）：`pytest` 77 条通过（2026-12-31 合并 F03/F17 后�
 - 个人页截图（`shots/profile-{light,dark}.png`）使用桩数据；头像/段位图/成就图与真实数据的图片域名未实测，加载失败只显示首字或空位，不影响图表。
 - 装备/海克斯/羁绊详情依赖已加载的官方赛季资料；该请求失败时仍显示数字与图表，但说明、合成、档位与所属英雄可能缺失。
 - 未实现：maomi 静态页、数据源状态页、Explorer 高级规则编排、阵容对比、个人单局详情/好友排行。
+- 设置页外观：只在无头 Win32 宿主截图与测试验证，未在真实 `nsh run` 窗口目检点击与方向键手感；「跟随系统」用 `Storage.removeItem` 清偏好，未接 `Storage.on("change")`，另一个窗口/实例改外观不会即时同步；侧边栏「设置」与 AI · MCP 共用 `settings` 图标。
 
 ## 参考手册与文件（实际读过）
 
@@ -328,3 +337,12 @@ Skills：
 - 全局实体悬停卡 + 详情弹窗：新增 `src/data/entity.ts`（`resolveEntity` 解析四类实体）、`EntityHover.tsx`、`EntityDialog.tsx`。英雄 / 装备 / 海克斯 / 羁绊在阵容卡片与表格行、阵容详情（棋盘、羁绊、海克斯、装备排行、阶段构筑）、推荐阵容列表与详情、数据检索结果、总览榜单、版本变动卡片、我的数据处：悬停出简介卡（官方图 + 名称 + 类别 + 一句官方描述），点击出详情弹窗（大图、名称、类别、完整描述；羁绊含各档位，装备含合成路径）。资料库列表保持原样（悬浮预览 + 点开详情页）。
 - 精简快照 `SLIM_FIELDS.heroes` 补 `skillName` / `skillDesc`，冷启动即可显示英雄技能简介。
 - 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **54 tests: 54 passed, 0 failed**。
+
+### 第六轮（设置页：明暗主题切换）
+- 侧边栏「更多」分组在「关于」前新增「设置」入口（图标 `settings`）；`App.tsx` 加 `settings` 路由，启动调用 `initAppearance()`。
+- 新页面 `src/pages/SettingsPage.tsx`：只有「外观」一项，`nsh-ui` 的 `ToggleGroup`（outline、sm）三选一「跟随系统 / 浅色 / 深色」+ 一行说明。
+- `src/store.ts`：`setAppearance()` 调 `setColorScheme`，浅色/深色写 `Storage("appearance")`，选「跟随系统」删掉该键；`initAppearance()` 启动恢复，没选过沿用 `nsh.json` 的 `appearance: "system"`（`nsh.json` 未改）。
+- 新增 `settings.test.tsx` 4 条（行为 3 条 + 浅/深截图 1 条）；截图写 `tmp/round6/`（`tmp/` 已 gitignore，先建目录 `mkdir -p tmp/round6`）。
+- 顺带修掉主分支既有的一处类型错误：`StatsDetailGuestHarness.tsx` 里英雄夹具 `price: "5"` 与 `OfficialSeason` 的 `price?: number` 不符，改为 `price: 5`（此前 `nsh check` 会报 1 个 TS2322）。
+- 验证：`nsh check` 0 类型错误；`nsh build` 0 警告；全量 `nsh test --target windows --headless` = **62 tests: 62 passed, 0 failed**（原有 58 + 设置页 4；需先有 `shots/` 与 `tmp/round6/` 目录，否则既有截图测试会报路径不存在）。
+- 截图自查：`tmp/round6/settings-{light,dark}.png` 与 `settings-{light,dark}-hover.png`。

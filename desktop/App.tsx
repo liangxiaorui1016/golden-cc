@@ -20,7 +20,8 @@ import { ProfilePage } from "./src/pages/ProfilePage";
 import { AiSkillsPage } from "./src/pages/AiSkillsPage";
 import { AiMcpPage } from "./src/pages/AiMcpPage";
 import { AboutPage } from "./src/pages/AboutPage";
-import { currentRoute } from "./src/store";
+import { SettingsPage } from "./src/pages/SettingsPage";
+import { currentRoute, initAppearance } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
 import { initArtwork } from "./src/data/artwork";
@@ -142,6 +143,8 @@ function CurrentPage() {
         <AiMcpPage />
       ) : page() === "about" ? (
         <AboutPage />
+      ) : page() === "settings" ? (
+        <SettingsPage />
       ) : statsKind() === "hero" ? (
         <StatsPage kind="hero" />
       ) : statsKind() === "equip" ? (
@@ -178,6 +181,7 @@ function App() {
 void loadFavorites();
 void initProfile();
 void initArtwork();
+void initAppearance();
 
 mount(() => (
   <Window
