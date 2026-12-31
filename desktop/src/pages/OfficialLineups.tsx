@@ -1,5 +1,5 @@
 /** 推荐阵容：卡片为主，一次取到明细并直接展示英雄头像、时间、赞与 shareCode。 */
-import { computed, resource, Scroll, Text, View } from "nsh";
+import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -18,7 +18,7 @@ import {
 } from "nsh-ui";
 import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
 import type { OfficialLineup, OfficialSeason } from "../data/types";
-import { formatInt, timeShort } from "../format";
+import { clockShort, formatInt, timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
@@ -75,7 +75,12 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
 }
 
 export function OfficialLineups() {
-  const data = resource(async ({ signal }) => loadOfficialLineups(signal));
+  const updatedAt = signal<string | null>(null);
+  const data = resource(async ({ signal }) => {
+    const result = await loadOfficialLineups(signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
 
   const items = computed(() => {
@@ -105,6 +110,17 @@ export function OfficialLineups() {
         title="推荐阵容"
         eyebrow="金铲铲国服"
         subtitle={subtitle()}
+        meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
+        actions={
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={data.state() === "refreshing"}
+            onPress={() => data.refetch()}
+          >
+            刷新
+          </Button>
+        }
       />
 
       <View class="flex-row flex-wrap items-center gap-2 px-6 pb-4">

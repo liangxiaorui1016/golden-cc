@@ -186,6 +186,7 @@ test("总览：赛季概览、强势阵容、资料榜单与公告", async () =>
   await app.waitFor("琴女17");
   await app.press("role:button[总览]");
   await app.waitFor("赛季概览");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("更新于 ")));
   await app.waitFor("棱彩音乐盛典");
   await app.waitFor("当前版本强势阵容");
   await app.waitFor("资料榜单");

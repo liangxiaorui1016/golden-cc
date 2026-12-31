@@ -38,6 +38,11 @@ export function timeShort(value: string | undefined | null): string {
   return text.length >= 16 ? text.slice(0, 16) : text;
 }
 
+/** 本地时钟 HH:mm，用于页头「更新于」。 */
+export function clockShort(date: Date = new Date()): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 export function firstChar(name: string): string {
   const trimmed = name.trim();
   return trimmed ? Array.from(trimmed)[0] : "?";

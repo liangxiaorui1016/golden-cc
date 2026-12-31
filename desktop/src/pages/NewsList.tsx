@@ -1,5 +1,5 @@
 /** 官方公告列表：搜索、发布时间的列表、加载/错误/空态。 */
-import { computed, resource, Scroll, Text, View } from "nsh";
+import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -16,7 +16,7 @@ import {
   Input,
 } from "nsh-ui";
 import { fetchOfficialNews } from "../data/official";
-import { timeShort } from "../format";
+import { clockShort, timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
 import { Panel } from "../ui/Panel";
@@ -24,7 +24,12 @@ import { errorText } from "../ui/errorText";
 import { newsQuery, openNews } from "../store";
 
 export function NewsList() {
-  const data = resource(async ({ signal }) => fetchOfficialNews(0, 30, signal));
+  const updatedAt = signal<string | null>(null);
+  const data = resource(async ({ signal }) => {
+    const result = await fetchOfficialNews(0, 30, signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
 
   const items = computed(() => {
     const q = newsQuery().trim().toLowerCase();
@@ -50,6 +55,7 @@ export function NewsList() {
         title="公告"
         eyebrow="版本与活动"
         subtitle={subtitle()}
+        meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={
           <Button
             variant="ghost"

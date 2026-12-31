@@ -75,9 +75,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`comp-detail-*`、`stats-equip-detail-*` 截图。
 
 ### T10 数据新鲜度与刷新反馈
-- [ ] 总览 / 阵容排行 / 资料库 / 推荐阵容 / 公告 页头显示「更新于 HH:mm」（加载成功后写入，刷新会更新）；
-- [ ] 刷新按钮 loading 态期间禁用并显示进度，刷新完成 toast 或时间更新；
-- [ ] 对应测试。
+- [x] 总览 / 阵容排行 / 资料库 / 推荐阵容 / 公告 页头显示「更新于 HH:mm」（加载成功后写入，刷新会更新）；
+- [x] 刷新按钮 loading 态期间禁用并显示进度，刷新完成 toast 或时间更新；
+- [x] 对应测试。
 - 验收：截图 + `nsh test`。
 
 ### T11 微交互：hover / 按下过渡补齐
@@ -106,3 +106,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T07 总览构图 | 完成 | 金色高光线、`py-6`、区块 `gap-6`、快捷入口金色 hover + 箭头位移、1024 四卡一排；`home-{light,dark}`、`home-1024-light` 核对；live+narrow 截图测试 3/3 通过 |
 | 2026-12-31 | T08 图标一致性 | 完成 | `icon-stroke-width: 1.75`、侧边栏选中项金色图标、阵容排行 icon 改 `file`、分组标签/分隔线收敛；icon-only 按钮全有 `accessibilityLabel`（脚本扫描）；`comp-detail-1024-dark.png` 核对，narrow + profile 截图测试 2/2 通过 |
 | 2026-12-31 | T09 图表数据表达 | 完成 | 名次分布拆成「百分比 / 样本」两列右对齐，条高 16→12；核心占比条高 12→10；趋势图去掉「柱越高越稳」；`comp-detail-light.png` 核对；App 测试 14/14 + live light 截图 1/1 通过 |
+| 2026-12-31 | T10 数据新鲜度 | 完成 | 五页页头加「更新于 HH:mm」（`clockShort` + PageHeader `meta`）；资料库/推荐阵容补 ghost 刷新按钮；总览测试新增「更新于 」断言；`comp-list-light.png` / `stats-hero-light.png` 核对；App 14/14 + live light 1/1 通过 |

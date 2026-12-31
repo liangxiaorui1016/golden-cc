@@ -1,5 +1,5 @@
 /** 总览：当前赛季、强势阵容、资料榜单与官方公告的一页式入口。 */
-import { computed, resource, Scroll, Text, View } from "nsh";
+import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -20,7 +20,7 @@ import type {
   StatsRowMap,
   TraitStatsRow,
 } from "../data/types";
-import { formatCompact, formatNumber, formatPercent, timeShort } from "../format";
+import { clockShort, formatCompact, formatNumber, formatPercent, timeShort } from "../format";
 import { favorites } from "../favorites";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -187,7 +187,12 @@ function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | unde
 }
 
 export function Home() {
-  const rankRes = resource(async ({ signal }) => fetchCompRank(signal));
+  const updatedAt = signal<string | null>(null);
+  const rankRes = resource(async ({ signal }) => {
+    const result = await fetchCompRank(signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
   const statsRes = resource(async ({ signal }) => {
     const [hero, equip, hex, trait] = await Promise.all([
@@ -196,9 +201,14 @@ export function Home() {
       fetchStats("hex", signal),
       fetchStats("trait", signal),
     ]);
+    updatedAt.set(clockShort());
     return { hero, equip, hex, trait };
   });
-  const newsRes = resource(async ({ signal }) => fetchOfficialNews(0, 4, signal));
+  const newsRes = resource(async ({ signal }) => {
+    const result = await fetchOfficialNews(0, 4, signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
 
   const topComps = computed(() => {
     const order: Record<string, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 };
@@ -256,6 +266,7 @@ export function Home() {
       <PageHeader
         title="总览"
         eyebrow="金铲铲国服 · 当前版本"
+        meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={
           <Button variant="ghost" size="sm" loading={refreshing()} onPress={refreshAll}>
             刷新全部

@@ -31,7 +31,7 @@ import type {
   StatsRowMap,
   TraitStatsRow,
 } from "../data/types";
-import { formatCompact, formatNumber, formatPercent } from "../format";
+import { clockShort, formatCompact, formatNumber, formatPercent } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
 import { GameIcon } from "../components/GameIcon";
@@ -271,7 +271,12 @@ function StatsRow(props: {
 export function StatsPage(props: { kind: StatsKind }) {
   const kind = () => props.kind;
   const meta = () => META[kind()];
-  const data = resource(() => kind(), async (current, { signal }) => fetchStats(current, signal));
+  const updatedAt = signal<string | null>(null);
+  const data = resource(() => kind(), async (current, { signal }) => {
+    const result = await fetchStats(current, signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
   const seasonRes = resource(() => kind(), async (current, { signal }) =>
     current === "hero" ? null : loadOfficialSeason(signal),
   );
@@ -337,7 +342,22 @@ export function StatsPage(props: { kind: StatsKind }) {
       </If>
 
       <If when={!selectedRow()}>
-        <PageHeader title={meta().title} eyebrow={meta().eyebrow} subtitle={subtitle()} />
+        <PageHeader
+          title={meta().title}
+          eyebrow={meta().eyebrow}
+          subtitle={subtitle()}
+          meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
+          actions={
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={data.state() === "refreshing"}
+              onPress={() => data.refetch()}
+            >
+              刷新
+            </Button>
+          }
+        />
 
         <View class="px-6 pb-4">
           <View class="flex-row flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">

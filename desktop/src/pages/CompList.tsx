@@ -1,5 +1,5 @@
 /** 阵容排行（默认页）：卡片/表格双视图、梯队筛选、搜索、排序、刷新与完整状态。 */
-import { computed, resource, Scroll, Text, View } from "nsh";
+import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -28,6 +28,7 @@ import {
 import { fetchCompRank } from "../data/dataj";
 import { loadOfficialSeason } from "../data/official";
 import type { CompSummary } from "../data/types";
+import { clockShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
@@ -54,7 +55,12 @@ function sortValue(comp: CompSummary, key: string): number {
 }
 
 export function CompList() {
-  const data = resource(async ({ signal }) => fetchCompRank(signal));
+  const updatedAt = signal<string | null>(null);
+  const data = resource(async ({ signal }) => {
+    const result = await fetchCompRank(signal);
+    updatedAt.set(clockShort());
+    return result;
+  });
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
 
   const tierItems = computed<SelectItem[]>(() => {
@@ -121,6 +127,7 @@ export function CompList() {
         title="阵容排行"
         subtitle={subtitle()}
         eyebrow="金铲铲国服 · 当前版本"
+        meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={
           <Button
             variant="ghost"
