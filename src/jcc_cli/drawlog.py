@@ -5,7 +5,7 @@
 确定，这里先提供 manual / csv 入口，并预留 source="ocr" 的字段约定。
 
 分析入口 ``analyze_records`` 只读取记录、输出检验结果；不会写回数据，不读取游戏。
-统计方法见 research/draw-pattern/REPORT.md。
+只读统计，不预测下一刷。
 """
 
 from __future__ import annotations

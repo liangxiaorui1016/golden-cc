@@ -61,7 +61,7 @@ jcc status
 
 完整参数、SOP 与错误码见 [CLI-REFERENCE.md](CLI-REFERENCE.md)。设计与架构见 [DESIGN.md](DESIGN.md)，测试见 [TEST.md](TEST.md)。
 
-> 抽牌规律研究（F17）：`jcc draw-log` 只做记录与统计检验，不承诺上线、不提供预测；采集协议、合成数据集与证据状态见 [research/draw-pattern/REPORT.md](research/draw-pattern/REPORT.md)。真实游戏数据尚未采集，不能据此判断游戏有/无偏差。
+> 抽牌规律（F17）：`jcc draw-log` 只做记录与统计检验，不承诺上线、不提供预测；真实游戏数据尚未采集，不能据此判断游戏有/无偏差。
 
 ## 全局选项与 JSON 契约
 
@@ -106,4 +106,4 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。配置示例（把 `
 python -X utf8 scripts/gen_cli_reference.py       # 重新生成 CLI-REFERENCE.md
 ```
 
-依赖：Python 3.11+、`click>=8.1`（运行）；测试用 `pytest`。实网探测记录见 `research/sites/REPORT.md`、`research/ai-origin/REPORT.md`。
+依赖：Python 3.11+、`click>=8.1`（运行）；测试用 `pytest`。

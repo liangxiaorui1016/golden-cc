@@ -37,10 +37,8 @@ python -X utf8 -m jcc_cli changes 19.19.3 19.19.4
 python -X utf8 -m jcc_cli maomi comps --limit 3
 python -X utf8 -m jcc_cli --json info
 
-# F17 抽牌研究（合成数据流程验证；只读分析）
-python -X utf8 research/draw-pattern/run_analysis.py
-PYTHONPATH=src python -X utf8 -m jcc_cli draw-log analyze \
-  --file research/draw-pattern/data/synthetic-fair.jsonl --permutations 1000
+# F17 抽牌研究（只读分析；数据文件自备）
+PYTHONPATH=src python -X utf8 -m jcc_cli draw-log analyze --file <data.jsonl>
 ```
 
 判据：均退出 0；dataj 给出 35 套阵容/版本 19.2d；官方版本 19.19.4 S20、49 套阵容、619 条公告；
@@ -55,4 +53,4 @@ maomi 31 套静态阵容；explorer 返回 `overview` 与 comps。MCP 用脚本�
 - maomi 只读 `/jcc/` 静态页，不调其 API/数据包。
 - dataj 统计页无 JSON API，走 SSR `initialRows` 解析，页面结构变更时会报错并提示。
 - 官方版本号（19.19.4 S20）与 dataj 游戏版本（19.2d）是两套口径，不做合并。
-- F17 只有合成数据流程验证；真实抽牌样本尚未采集，报告中的合成数字不是游戏结论。
+- F17 抽牌统计工具已实现；真实抽牌样本尚未采集，不能据此判断游戏有/无偏差。

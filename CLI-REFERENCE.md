@@ -335,7 +335,7 @@ maomi 更新公告索引
 ### S9 抽牌规律研究（只读，不预测）
 - 触发：要手动记录/导入商店序列并做统计检验；**不是**预测下一刷。
 - 步骤：`jcc draw-log add --session s1 --level 7 --slots "A:4|B:1|C:2|D:3|E:2"`（写 JSONL）；`jcc draw-log import <csv>`；`jcc --json draw-log analyze --file <数据>`。
-- 判据：输出含证据状态、样本量、多重检验与结论；合成数据只验证流程；真实样本未采集时不写有/无偏差结论。协议见 `research/draw-pattern/REPORT.md`。
+- 判据：输出含证据状态、样本量、多重检验与结论；合成数据只验证流程；真实样本未采集时不写有/无偏差结论。
 
 ## 5. 错误码速查
 

@@ -143,7 +143,6 @@ nsh run
 - 官方数据中英雄 id 以 `1` 开头（如 dataj `7553` ↔ 官方 `17553`）；官方 lineup `hero_id` 已经是官方 id。
 - 公告正文签名使用 `crypto.createHash("md5")`；HTML 去标签/实体解码为段落文本。
 - 登录：`get_sdk_ticket` → 微信扫码签名 → 长轮询 → `login_by_wechat` → `get_web_ticket` 校验；会话按有效期 80% 提前刷新；个人接口使用会话 Cookie，过期（1001）清会话并要求重新扫码。
-- 个人数据调研报告与证据：[../research/login-personal/REPORT.md](../research/login-personal/REPORT.md)（包含扫码链路实测、接口字段与未验证项）。
 
 ## Capabilities 与存储
 

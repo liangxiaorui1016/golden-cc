@@ -137,7 +137,7 @@ def build() -> str:
         "- 步骤：`jcc draw-log add --session s1 --level 7 --slots \"A:4|B:1|C:2|D:3|E:2\"`"
         "（写 JSONL）；`jcc draw-log import <csv>`；`jcc --json draw-log analyze --file <数据>`。\n"
         "- 判据：输出含证据状态、样本量、多重检验与结论；合成数据只验证流程；"
-        "真实样本未采集时不写有/无偏差结论。协议见 `research/draw-pattern/REPORT.md`。\n"
+        "真实样本未采集时不写有/无偏差结论。\n"
     )
     out.append("## 5. 错误码速查\n")
     out.append(
