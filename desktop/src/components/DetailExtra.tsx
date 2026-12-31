@@ -125,7 +125,7 @@ export function Roster(props: { comp: CompDetail; season: OfficialSeason | null 
   };
   return (
     <Panel class="gap-3 p-4">
-      <SectionHeader title="英雄与装备" hint={`${props.comp.heroes.length} 名 · 装备图标挂在头像下方`} />
+      <SectionHeader title="英雄与装备" hint={`${props.comp.heroes.length} 名英雄`} />
       <View class="flex-row flex-wrap gap-2">
         <Each of={props.comp.heroes} key={(hero) => hero.id}>
           {(hero) => {

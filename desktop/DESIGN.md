@@ -25,7 +25,7 @@
 
 ## 2. 视觉体系
 
-主题以 `E:\nsh-themes\blue.json`（NSH 官方 blue 预设）的主色、表面与边框为基底，保留 nsh 的胶囊控件与 Figtree 字体，合并官方 longbridge 的彩色图表色，再补充项目语义 token；`nsh.json` 设置 `appearance: "system"`，浅色/深色都走同一套组件。组件层仍然只使用 `nsh-ui`，不复制控件、不手改单屏颜色。
+主题是自建「墨蓝 + 金」游戏化色板，不再沿用 default blue：浅色为暖纸底（`#f5f2ea`）+ 象牙白卡片 + 墨蓝主操作（`#1f3a5c`）+ 金色强调（`#8a6212`）；深色为墨黑蓝表面（`#0b0e14`）+ 金色主操作（`#d8b16a`）。保留 nsh 的胶囊控件与 Figtree 字体，图表色取较深或较亮的值保证对比度，再补充项目语义 token；`nsh.json` 设置 `appearance: "system"`，浅色/深色都走同一套组件。组件层仍然只使用 `nsh-ui`，不复制控件、不手改单屏颜色。
 
 ### 2.1 颜色 token
 
@@ -33,9 +33,10 @@
 
 | 语义 | token 示例 | 用途 |
 | --- | --- | --- |
-| 主色与表面 | `primary` / `background` / `card` / `border` | 蓝色主操作、冷灰蓝页面底、白色卡片；深色为深海军蓝表面 |
+| 主色与表面 | `primary` / `background` / `card` / `border` / `muted` | 墨蓝主操作、暖纸页面底、象牙白卡片与暖灰分隔线；深色为墨黑蓝表面、金色主操作 |
+| 侧边栏 | `sidebar` / `sidebar-accent` / `sidebar-accent-foreground` | 浅色为米白侧栏 + 浅金选中底；深色为墨黑侧栏 + 深金选中底 |
 | 梯度 | `tier-s` / `tier-a` / `tier-b` / `tier-c` / `tier-d` 及对应 `-soft`、`-border` | S/A/B/C/D 徽章；S 级额外使用 `tier-s-from` → `tier-s-to` 金属金渐变、`tier-s-foreground` 深金文字与 `tier-s-highlight` 高光；`null` 使用中性 `未定级` |
-| 总览 Hero | `hero-from` / `hero-to` / `hero-foreground` / `hero-muted` / `hero-accent` / `hero-border` | 总览顶部赛季横幅的深蓝渐变、白色标题、金色「当前版本」徽标 |
+| 总览 Hero | `hero-from` / `hero-to` / `hero-foreground` / `hero-muted` / `hero-accent` / `hero-border` | 总览顶部赛季横幅的墨蓝渐变、暖白标题、金色「当前版本」徽标与描边 |
 | 快捷入口 | `chart-1` … `chart-4` 的 15% 底色 + 同色图标 | 数据检索 / 推荐阵容 / 公告 / 我的收藏四个入口的图标底色，不再全部是灰色 |
 | 费用 | `cost-1` … `cost-5` | 六边形头像描边；同时在文字里显示“5费”等，不只靠颜色 |
 | 名次 | `rank-1` … `rank-8` | 名次分布条形图；从绿色到红色，另带排名文字与数值 |

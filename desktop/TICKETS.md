@@ -34,9 +34,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`nsh test` 通过；相关页截图。
 
 ### T03 主题：品牌色从默认蓝换成墨蓝 + 金的游戏化色板
-- [ ] 浅色：暖纸底（background / card / border / muted）、墨蓝 primary、金色 accent 与 S 级徽章；
-- [ ] 深色：墨黑蓝底、金色 primary（深色按钮/选中态），hero、board、sidebar token 同步重定；
-- [ ] 对比度自检（正文/次级文字/按钮文字）；`DESIGN.md` §2.1 token 表同步；
+- [x] 浅色：暖纸底（background / card / border / muted）、墨蓝 primary、金色 accent 与 S 级徽章；
+- [x] 深色：墨黑蓝底、金色 primary（深色按钮/选中态），hero、board、sidebar token 同步重定；
+- [x] 对比度自检（正文/次级文字/按钮文字）；`DESIGN.md` §2.1 token 表同步；
 - 验收：`home`、`comp-list`、`comp-detail`、`stats-equip-detail` 浅/深截图；`nsh check/build/test`。
 
 ### T04 层级：主次按钮分级
@@ -99,3 +99,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | 基线 | 推送检查点 `12bc2af` | `git push origin main` |
 | 2026-12-31 | T01 文案去实现注释 | 完成 | grep 无残留；`nsh check`/`build` 过 |
 | 2026-12-31 | T02 计数句式统一 | 完成 | `nsh test App.test.tsx --target windows --headless` 14/14 通过 |
+| 2026-12-31 | T03 墨蓝 + 金主题 | 完成 | 截图 `home-{light,dark}`、`comp-list-dark`、`stats-equip-detail-light`、`stats-hero-dark` 核对；对比度脚本 4.89–16.92；`nsh check`/`build` 过，截图测试 3/3 通过 |
