@@ -201,7 +201,7 @@ test("羁绊档位数据：带上官方档位色与官方图标，缺图缺色�
   expect(everyLevel.map((tier) => tier.color)).toEqual(["1", "2", "3"]);
 });
 
-test("羁绊详情：激活档位每档用官方图标与官方档位色，不是自绘灰圈", async () => {
+test("羁绊详情：激活档位每档只用官方档位六边形（阈值压在图上），不再重复羁绊图与自绘色环", async () => {
   const app = await open("./StatsDetailTraitHarness.tsx", {
     width: 1280,
     height: 900,
@@ -224,11 +224,21 @@ test("羁绊详情：激活档位每档用官方图标与官方档位色，不�
 
   const first = app.layout("label:青铜档");
   const second = app.layout("label:白银档 >> nth=0");
+  const number = app.layout("text:3");
   expect(first).not.toBeNull();
   expect(second).not.toBeNull();
   if (first && second) {
-    expect(Math.round(first.width)).toBe(40);
+    expect(Math.round(first.width)).toBe(35);
     expect(Math.round(first.height)).toBe(40);
+    expect(Math.round(second.width)).toBe(35);
+    expect(Math.round(second.height)).toBe(40);
+    expect(Math.round(second.x)).toBe(Math.round(first.x));
     expect(second.y).toBeGreaterThan(first.y);
+    if (number) {
+      expect(number.x).toBeGreaterThanOrEqual(first.x);
+      expect(number.x + number.width).toBeLessThanOrEqual(first.x + first.width);
+      expect(number.y).toBeGreaterThanOrEqual(first.y);
+      expect(number.y + number.height).toBeLessThanOrEqual(first.y + first.height);
+    }
   }
 });

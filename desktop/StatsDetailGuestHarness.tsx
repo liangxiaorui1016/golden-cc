@@ -34,7 +34,7 @@ const season: OfficialSeason = {
     "1": {
       id: "1",
       name: "娑娜",
-      price: "5",
+      price: 5,
       class: "527",
       species: "527",
       picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/hero/s19_hero_sona.png",

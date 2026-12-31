@@ -5,7 +5,7 @@ import { activeEntityRef, closeEntity, resolveEntity } from "../data/entity";
 import { EntityArt } from "./EntityHover";
 import { HeroGrid } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
-import { TraitTierBadge, TraitTierIcon } from "./TraitTierIcon";
+import { TraitTierIcon } from "./TraitTierIcon";
 
 export function EntityDialog() {
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
@@ -79,9 +79,8 @@ export function EntityDialog() {
                   <Each of={tiers()} key={(tier) => `${tier.level}-${tier.threshold}`}>
                     {(tier) => (
                       <View class="flex-row items-start gap-2.5 py-1.5">
-                        <TraitTierIcon name={name()} picture={tier().picture} color={tier().color} size={32} />
-                        <TraitTierBadge threshold={tier().threshold} color={tier().color} />
-                        <Text class="min-w-0 flex-1 pt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        <TraitTierIcon threshold={tier().threshold} color={tier().color} size={32} />
+                        <Text class="min-w-0 flex-1 pt-1 text-xs leading-relaxed text-muted-foreground">
                           {tier().text || "这一档暂无说明"}
                         </Text>
                       </View>

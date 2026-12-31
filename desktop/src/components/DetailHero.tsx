@@ -48,7 +48,8 @@ export function DetailHero(props: {
           icon="chevron-left"
           accessibilityLabel={props.backLabel}
           onPress={props.onBack}
-          class="flex-none text-hero-foreground hover:bg-hero-foreground/10 active:bg-hero-foreground/20"
+          class="flex-none rounded-full bg-hero-foreground hover:bg-hero-foreground/85 active:bg-hero-foreground/70"
+          iconClass="text-hero-from"
         />
         <View class={`flex-none rounded-2xl border-2 p-1.5 ${RING[props.kind]}`}>
           <View

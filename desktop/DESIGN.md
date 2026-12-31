@@ -136,9 +136,9 @@
 - 搜索 + 均排/前四/登顶/出场/样本排序；首次加载为骨架，错误给重试，空结果给清除搜索。
 - 表格收在一张 Panel 内：表头与行共用列宽，整行可点进入详情；行 hover 有底色，表头不再悬空。工具栏（搜索 + 排序）放在独立的圆角表面里。
 - 装备 / 海克斯 / 羁绊行：鼠标悬浮图片时，`HoverCard` 锚定在图片右侧（`placement="right"`、`align="start"`）弹出（大图、一句说明、均排/前四/出场），不遮挡图片本身；整行点击进入详情。
-- 详情页（第六轮重做）：顶部 `DetailHero` 封面带（`hero-from` → `hero-to` 渐变、`border-hero-border`、顶部金线，返回按钮在 hero 内左上）；左侧官方图标 96px + 品类色环（装备 `chart-4` / 海克斯 `chart-3` / 羁绊 `chart-2`），标题 `text-2xl font-heading text-hero-foreground`，副信息为 `bg-hero-accent/20` 小胶囊（装备=类型、海克斯=强化等级、羁绊=激活档位数量）；右侧装备/海克斯放大号半透明同图标水印（220px，opacity 0.15），羁绊放所属英雄头像行（`HeroPortrait` 48px、最多 8 个、可访问名为英雄名），不再有「所属英雄」Panel。
+- 详情页（第六轮重做）：顶部 `DetailHero` 封面带（`hero-from` → `hero-to` 渐变、`border-hero-border`、顶部金线，返回按钮在 hero 内左上：`bg-hero-foreground` 浅色圆底 + `iconClass="text-hero-from"` 深色箭头，`hover:bg-hero-foreground/85 active:bg-hero-foreground/70`，浅色与深色主题下都清晰可见）；左侧官方图标 96px + 品类色环（装备 `chart-4` / 海克斯 `chart-3` / 羁绊 `chart-2`），标题 `text-2xl font-heading text-hero-foreground`，副信息为 `bg-hero-accent/20` 小胶囊（装备=类型、海克斯=强化等级、羁绊=激活档位数量）；右侧装备/海克斯放大号半透明同图标水印（220px，opacity 0.15），羁绊放所属英雄头像行（`HeroPortrait` 48px、最多 8 个、可访问名为英雄名），不再有「所属英雄」Panel。
 - 详情页正文：描述卡每句一段（`text-[15px] leading-6`，`max-w-2xl`），羁绊把官方重复串「当前客串：当前客串：K/DA…」解析成去重 picks，渲染成一行小胶囊 chip；`StatStrip` 五项（前四率 / 登顶率 / 出场率数值下带细进度条，`meter` 字段可选）；删除与指标条重复的「核心占比」Panel。
-- 详情页布局：装备 = 两列（左「合成路径」仅在有配方、右「推荐英雄」仅在有英雄）；海克斯 = 「适用阶段」铺满整行（每个阶段一张小卡：阶段名 + 大前四率 + 细条 + 样本，无阶段数据时只有标题与一行提示）；羁绊 = 「激活档位」铺满整行（官方羁绊图标 40px + 同色阈值徽章 + 说明，单档且文案与主描述相同时不重复显示说明）；任意 Panel 无数据就整块不渲染。
+- 详情页布局：装备 = 两列（左「合成路径」仅在有配方、右「推荐英雄」仅在有英雄）；海克斯 = 「适用阶段」铺满整行（每个阶段一张小卡：阶段名 + 大前四率 + 细条 + 样本，无阶段数据时只有标题与一行提示）；羁绊 = 「激活档位」铺满整行（每档只放官方档位六边形 35×40 + 压在图上的门槛数字，`text-sm` 字重 600，青铜/白银/黄金用 `text-hero-foreground`、棱彩用 `text-hero-from`；不再每行重复羁绊图、不再自绘档位色环；单档且文案与主描述相同时不重复显示说明）；任意 Panel 无数据就整块不渲染。
 - 视频讲解：放在详情内容最下方（页头不再放「看视频」）；`VideoSection` 按条目名检索 B 站视频，采用缩略图卡片网格（2/3 列自适应），卡片保留 16:9 封面、播放图标、时长、标题、作者与播放量，标题区显示「视频讲解 + N 个视频 · 点击播放」；点击卡片后在 Dialog 内用 NSH `Video` 直接播放，Dialog 内不再显示标题/作者等文字，只保留视频和关闭按钮（`resolveVideoPlayback` 通过 view + playurl 解析 720p 直链；首次检索先用 `finger/spi` 取游客 cookie），播放失败提供「在浏览器打开」。检索失败可重试；加载完成且无结果时整块（含标题）不渲染。检索结果先过硬门禁：纯云顶/端游/PBE/测试服或标题同时含金铲铲与云顶的拒；当前赛季起始日前的旧视频拒；旧赛季主题名拒；标题不含条目名（短名还需类别词）或含阵容/上分/运营等类标题的拒；付费/过短过长视频拒。`nsh.json` 的 network hosts 放开 `api.bilibili.com`、`*.hdslb.com` 与视频 CDN（`*.bilivideo.com` 等）。
 - 视频讲解区在加载完成、无错误、无结果时整块（含标题）不渲染，不再显示「暂无相关视频」空卡；加载骨架与失败重试保留。
 - 返回按钮的可访问名称为「返回装备列表 / 返回海克斯列表 / 返回羁绊列表」。
@@ -330,3 +330,18 @@
 - 激活档位：每档左侧官方羁绊图标（档位色描边），紧随官方六边形档位徽章（`assets/trait-tier-{bronze,silver,gold,prismatic}.png`，数字按官方配色浅金/深色），右侧说明；`stats-trait-detail-{light,dark}.png` 确认无溢出裁字。
 - 实体悬停与弹窗：`EntityHover`（`HoverCard` 简介卡：44px 图 + 名称 + 类别 + 72 字截断描述 +「点击查看完整资料」）与 `EntityDialog`（64px 图 + 标题 + 类别 pill + 完整描述 + 装备合成路径 + 羁绊档位 + 所属英雄）。卡片/表格行内图标按压只开弹窗不触发整卡跳转，键盘可达。覆盖：阵容卡片与表格行、阵容详情（棋盘、羁绊、海克斯、装备、阶段构筑）、推荐阵容列表与详情、数据检索、总览榜单、版本变动卡片（悬停简介，点击仍是变动详情）、我的数据。版本变动 live 截图流程改为点卡片标题文字打开详情。
 - 验证：`nsh check` 无类型错误、`nsh build` 通过、`nsh test --target windows --headless` 54 条全通过。
+
+### 7.7 本轮（详情页返回按钮 / 激活档位官方档位美术）核对
+
+**官方「每档专属」图标实查：没有**
+
+- 官方 S20 羁绊数据 `https://game.gtimg.cn/images/lol/act/jkzlk/js/19/19.19.4-S20/trait.js`（200，146 846 字节）108 条 entries，字段固定 18 个（id / checkId / name / type / color / level / maxLevel / num / numList / values / picture / icon_dark / prefix / desc / desc2 / realDesc / setid / mapID）。K/DA 6 档（num 3 / 5 / 7 / 10 / 13 / 15）的 `picture` 全是同一张 `mode19s20/trait/s19_trait_icon_kda.png`，`icon_dark` 全是同一张 `..._dark.png`；没有任何按档位区分的图片字段。
+- 猜路径全 404：`s19_trait_icon_kda_1.png` / `_3.png` / `_gold.png` / `_level1.png` / `_1_dark.png`；`.../mode19s20/trait/` 与 `game.gtimg.cn/images/jk/` 目录 403（不可列目录）。
+- 官方阵容模拟器（`https://jcc.qq.com/act/a20250327jccsimulatorpc/` 的 `index-OsfZNIBn.js` 83 680 字节、`JCCSimulatorChina.umd.js` 1 408 028 字节、`/TSimulator/style.css` 147 184 字节）：全库无 per-trait 分档图文件；档位只用通用六边形 `https://game.gtimg.cn/images/jk/TSimulatorTest/image/synergy-level-{0..4}.png`（CSS `.fetters-list-item.--level1 .fetters-list-pic-box{background:url(.../synergy-level-1.png)}`），与具体是哪条羁绊无关。现有 `assets/trait-tier-*.png` 来自同一官方模拟器的 28×32 版 `images/jk/synergy-level{1..4}.png`。
+- Riot/TFT 官方数据（CommunityDragon `cdragon/tft/zh_cn.json`，200，11.8 MB）：set 19 的 50 条 traits 每条只有一个 `icon`（K/DA → `tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_kda.png`，200，178 字节），`effects[]` 只有 `style`（1/3/5 档位色）与阈值；`..._kda_1.png` / `_tier1.png` / `_gold.png` 全 404。即 Riot 侧也只有每羁绊一张图 + 通用档位色。
+
+**已验证（截图 + 测试）**
+- 返回按钮：`DetailHero` 的返回按钮改为 `bg-hero-foreground` 浅色圆底 + `iconClass="text-hero-from"` 深色箭头（`hover:bg-hero-foreground/85 active:bg-hero-foreground/70`）；hero 在两个主题下都是墨蓝渐变，按钮因此始终是浅圆底深箭头。`kda-tiers-light.png` / `kda-tiers-dark.png` / `kda-tiers-light-back-hover.png` / `equip-*.png` / `hex-*.png` 确认清晰可见，hover 仍可辨。
+- 激活档位：每行只留官方档位六边形（`assets/trait-tier-{bronze,silver,gold,prismatic}.png`，35×40，门槛数字 `text-sm` 字重 600 压在图上）+ 说明；删掉每行重复的羁绊图与自绘档位色环（`TraitTierIcon` 不再接收 `name` / `picture`，`TraitTierBadge` 并入同一组件；`EntityDialog` 的档位行同步）；羁绊大图只保留在 hero。`kda-tiers-{light,dark}.png`（6 档）、`producer-{light,dark}.png`（单档棱彩）确认数字可读、无溢出裁字。
+- 数字颜色用 token：青铜/白银/黄金 `text-hero-foreground`，棱彩 `text-hero-from`（不再用 `#fff5e0` / `#1c1c1c` 裸色值）。
+- 验证：`nsh check` 无类型错误、`nsh build` 通过、`nsh test --target windows --headless` 58 条全通过。
