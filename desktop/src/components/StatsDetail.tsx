@@ -28,7 +28,7 @@ import { MeterBar, StatStrip } from "../ui/StatStrip";
 import { DetailHero } from "./DetailHero";
 import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
-import { TraitTierBadge, TraitTierIcon } from "./TraitTierIcon";
+import { TraitTierIcon } from "./TraitTierIcon";
 import { VideoSection } from "./VideoSection";
 
 function RoundBars(props: { stats: RoundStat[]; tone: string }) {
@@ -55,7 +55,7 @@ function RoundBars(props: { stats: RoundStat[]; tone: string }) {
   );
 }
 
-function TierList(props: { tiers: StatTraitTier[]; name: string }) {
+function TierList(props: { tiers: StatTraitTier[] }) {
   const tiers = () => props.tiers;
   return (
     <View class="gap-0">
@@ -64,8 +64,7 @@ function TierList(props: { tiers: StatTraitTier[]; name: string }) {
           <View
             class={`flex-row items-center gap-3 py-2.5 ${index() < tiers().length - 1 ? "border-b border-border" : ""}`}
           >
-            <TraitTierIcon name={props.name} picture={tier().picture} color={tier().color} size={40} />
-            <TraitTierBadge threshold={tier().threshold} color={tier().color} />
+            <TraitTierIcon threshold={tier().threshold} color={tier().color} size={40} />
             <If when={tier().text}>
               <Text class="min-w-0 flex-1 text-sm leading-6 text-muted-foreground">{tier().text}</Text>
             </If>
@@ -265,10 +264,7 @@ export function StatsDetail(props: {
         <If when={kind() === "trait" && tiers().length > 0}>
           <Panel class="gap-3 p-4">
             <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
-            <TierList
-              tiers={tiers().map((tier) => ({ ...tier, text: tierText(tier) }))}
-              name={trait().name}
-            />
+            <TierList tiers={tiers().map((tier) => ({ ...tier, text: tierText(tier) }))} />
           </Panel>
         </If>
 

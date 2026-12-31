@@ -85,7 +85,7 @@ nsh run
 - 真实图片：英雄头像、装备图标、海克斯图标、羁绊图（白色线稿放在深色方块上，浅色/深色都清晰）。
 - 英雄行显示推荐装备图标，装备行显示推荐英雄头像。
 - 装备 / 海克斯 / 羁绊的图片支持鼠标悬浮预览（HoverCard：大图 + 一句说明 + 均排/前四/出场三个数字），预览锚定在图片右侧；点击整行进入详情页。
-- 羁绊详情按官方档位门槛拆分每一档的说明；有的羁绊把全部档位写在同一段文字里（如 K/DA），也会逐档显示，不再出现只有第一个档位有文字的情况。每一档带官方羁绊图标，按官方 `color` 字段着档位色（青铜/白银/黄金/棱彩），配同色阈值徽章与说明。
+- 羁绊详情按官方档位门槛拆分每一档的说明；有的羁绊把全部档位写在同一段文字里（如 K/DA），也会逐档显示，不再出现只有第一个档位有文字的情况。每一档只用官方档位六边形（青铜/白银/黄金/棱彩，35×40，门槛数字压在图上），不再每行重复同一张羁绊图与自绘档位色环；羁绊大图只保留在顶部 hero。
 - 装备详情：大图、基础属性与效果说明、合成路径（两件组件图 + 成品图）、核心指标与「推荐英雄」1:2 并排（头像 60px、统一列宽、样本量条）；核心占比指标条在等高面板中铺满。
 - 海克斯详情：大图、效果说明、强化等级、核心指标与「适用阶段」两列并排（各阶段前四率与样本阶段卡）；核心占比与适用阶段等高且无底部留白。
 - 羁绊详情：大图、效果说明、左列「核心占比 + 所属英雄」与右列「激活档位」并排（不强行拉伸面板高度）。
@@ -300,6 +300,7 @@ Python 侧（CLI/MCP）：`pytest` 77 条通过（2026-12-31 合并 F03/F17 后�
 - 个人页默认显示最近约 35 局；单局详情、好友排行、隐藏分未实现；`stat_list` 是否只统计当前赛季、`win_rate` 口径未实测（当前用 top1/top4 与 total 计算吃鸡率/前四率）。
 - 个人页截图（`shots/profile-{light,dark}.png`）使用桩数据；头像/段位图/成就图与真实数据的图片域名未实测，加载失败只显示首字或空位，不影响图表。
 - 装备/海克斯/羁绊详情依赖已加载的官方赛季资料；该请求失败时仍显示数字与图表，但说明、合成、档位与所属英雄可能缺失。
+- 官方没有「每档专属」的羁绊/档位美术（S20 `trait.js` 只有 `picture` / `icon_dark` 两个图片字段且各档相同；官方阵容模拟器与 Riot/TFT 侧也只有通用档位六边形 / 档位色），因此激活档位每行只用通用官方档位六边形 + 阈值数字，见 DESIGN.md 7.7 的实查证据。
 - 未实现：maomi 静态页、数据源状态页、Explorer 高级规则编排、阵容对比、个人单局详情/好友排行。
 - 设置页外观：只在无头 Win32 宿主截图与测试验证，未在真实 `nsh run` 窗口目检点击与方向键手感；「跟随系统」用 `Storage.removeItem` 清偏好，未接 `Storage.on("change")`，另一个窗口/实例改外观不会即时同步；侧边栏「设置」与 AI · MCP 共用 `settings` 图标。
 
@@ -346,3 +347,8 @@ Skills：
 - 顺带修掉主分支既有的一处类型错误：`StatsDetailGuestHarness.tsx` 里英雄夹具 `price: "5"` 与 `OfficialSeason` 的 `price?: number` 不符，改为 `price: 5`（此前 `nsh check` 会报 1 个 TS2322）。
 - 验证：`nsh check` 0 类型错误；`nsh build` 0 警告；全量 `nsh test --target windows --headless` = **62 tests: 62 passed, 0 failed**（原有 58 + 设置页 4；需先有 `shots/` 与 `tmp/round6/` 目录，否则既有截图测试会报路径不存在）。
 - 截图自查：`tmp/round6/settings-{light,dark}.png` 与 `settings-{light,dark}-hover.png`。
+### 第七轮（详情页返回按钮 + 激活档位官方档位美术）
+- 详情页返回按钮：`DetailHero` 左上角返回按钮改为浅色圆底（`bg-hero-foreground`）+ 深色箭头（`iconClass="text-hero-from"`），hover / active 用 `bg-hero-foreground/85` 与 `/70`；hero 在两个主题下都是墨蓝渐变，按钮因此在浅色与深色主题下都清晰可见（`tmp/round6/kda-tiers-{light,dark}.png`、`kda-tiers-light-back-hover.png`）。
+- 激活档位：实查确认官方没有「每档专属」羁绊/档位美术（S20 `trait.js` 108 条只有 `picture` / `icon_dark` 且 K/DA 6 档完全相同；官方阵容模拟器只有通用 `synergy-level-{0..4}.png`；Riot/TFT `cdragon/tft` 每条羁绊只有 1 个 `icon`；候选分档 URL 全 404。证据见 DESIGN.md 7.7）。因此每档改为只用官方档位六边形（`assets/trait-tier-*.png`，35×40，门槛数字 `text-sm` 字重 600 压在图上，青铜/白银/黄金 `text-hero-foreground`、棱彩 `text-hero-from`）+ 说明；删掉每行重复的羁绊图与自绘档位色环，`TraitTierBadge` 并入 `TraitTierIcon`，`EntityDialog` 档位行同步；羁绊大图只保留在顶部 hero。
+- 借 `StatsDetail.test.tsx` 更新档位断言（35×40、单列对齐、阈值数字落在六边形内、档位色计数不变）；修掉 `StatsDetailGuestHarness.tsx` 里 `price: "5"` 的类型错误。
+- 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **58 tests: 58 passed, 0 failed**。
