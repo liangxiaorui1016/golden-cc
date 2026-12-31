@@ -7,6 +7,12 @@ import {
   AlertTitle,
   Button,
   Icon,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   type IconName,
 } from "nsh-ui";
 import { fetchCompRank, fetchStats } from "../data/dataj";
@@ -90,20 +96,24 @@ function QuickTile(props: {
   const tone = () => QUICK_TONES[props.tone];
   return (
     <Button
-      variant="ghost"
-      size="sm"
+      variant="outline"
+      size="lg"
       accessibilityLabel={`打开${props.title}`}
       onPress={props.onPress}
-      class="group h-auto min-w-[180px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[180px] flex-1 justify-start p-0"
     >
-      <View class={`size-10 flex-none items-center justify-center rounded-xl transition-transform duration-150 motion-safe:group-hover:scale-105 motion-reduce:transition-none ${tone().icon}`}>
-        <Icon name={props.icon} size="sm" />
-      </View>
-      <View class="min-w-0 flex-1 gap-0.5">
-        <Text class="text-sm font-semibold text-foreground">{props.title}</Text>
-        <Text class="truncate text-xs text-muted-foreground">{props.desc}</Text>
-      </View>
-      <Icon name="chevron-right" size="xs" class="text-muted-foreground/70 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
+      <Item size="md" class="min-w-0 flex-1">
+        <ItemMedia variant="icon" class={tone().icon}>
+          <Icon name={props.icon} />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{props.title}</ItemTitle>
+          <ItemDescription class="truncate">{props.desc}</ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Icon name="chevron-right" size="sm" class="text-muted-foreground" />
+        </ItemActions>
+      </Item>
     </Button>
   );
 }

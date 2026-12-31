@@ -35,6 +35,11 @@ test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与�
   await app.press("label:表格");
   await app.waitFor("均排");
   await app.waitFor("前四");
+  await app.press("text:琴女17");
+  await app.waitFor("站位棋盘");
+  await app.press("label:返回阵容排行");
+  await app.waitFor("3 套阵容");
+  await app.waitFor("均排");
   await app.press("label:卡片");
   await app.waitFor("琴女17");
   await app.waitFor("平均排名");
@@ -58,7 +63,6 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("名次分布");
   await app.waitFor("第 1 名");
   await app.waitFor("42.3%");
-  await app.waitFor("1,890");
   await app.waitFor("阵容码");
   await app.waitFor("【阵容码】#琴女17#TEST");
   await app.press("label:复制阵容码");

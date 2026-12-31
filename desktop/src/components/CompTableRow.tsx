@@ -6,6 +6,7 @@ import { TableCell, TableRow } from "nsh-ui";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
 import { HeroPortrait } from "./HeroPortrait";
+import { ItemIcon } from "./ItemIcon";
 import { TierBadge } from "./TierBadge";
 import { TraitIcon } from "./TraitIcon";
 
@@ -23,7 +24,8 @@ export function CompTableRow(props: {
 }) {
   const view = () => buildCompView(props.comp);
   return (
-    <TableRow>
+    <View onPress={props.onOpen} class="w-full">
+      <TableRow>
       <TableCell class="w-16 flex-none">
         <TierBadge tier={props.comp.tier} size={30} />
       </TableCell>
@@ -34,18 +36,31 @@ export function CompTableRow(props: {
         </View>
       </TableCell>
       <TableCell class="min-w-0 flex-1">
-        <View class="flex-row items-center gap-1.5">
+        <View class="flex-row items-start gap-1">
           <Each of={view().sortedHeroes.slice(0, 6)} key={(hero) => hero.id}>
-            {(hero) => (
-              <HeroPortrait
-                name={hero().heroName}
-                picture={compHeroPicture(hero(), props.season)}
-                price={hero().price}
-                star={hero().heroStarNum}
-                items={heroGears(hero(), view().gearMap, props.season)}
-                size={30}
-              />
-            )}
+            {(hero) => {
+              const gear = () => heroGears(hero(), view().gearMap, props.season);
+              return (
+                <View class="w-[46px] flex-none items-center gap-1">
+                  <HeroPortrait
+                    name={hero().heroName}
+                    picture={compHeroPicture(hero(), props.season)}
+                    price={hero().price}
+                    star={hero().heroStarNum}
+                    size={30}
+                  />
+                  <If when={gear().length > 0}>
+                    <View class="flex-row items-center justify-center gap-0.5">
+                      <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
+                        {(item) => (
+                          <ItemIcon name={item().name ?? "装"} picture={item().src} size={14} />
+                        )}
+                      </Each>
+                    </View>
+                  </If>
+                </View>
+              );
+            }}
           </Each>
         </View>
       </TableCell>
@@ -84,6 +99,7 @@ export function CompTableRow(props: {
           onPress={props.onOpen}
         />
       </TableCell>
-    </TableRow>
+      </TableRow>
+    </View>
   );
 }

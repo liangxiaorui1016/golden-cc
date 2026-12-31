@@ -1,18 +1,19 @@
-/** 名次分布卡：2 列 × 4 行名次格，色块徽章 + 百分比 + 场次，不用条形图。 */
+/** 名次分布：nsh-ui Item 组件构成的 2 列 × 4 行名次格，只展示名次与占比。 */
 import { Text, View } from "nsh";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "nsh-ui";
 import type { PlaceDistEntry } from "../data/types";
-import { formatInt, formatPercent } from "../format";
+import { formatPercent } from "../format";
 
 function rankBg(rank: number): string {
   switch (rank) {
-    case 1: return "bg-rank-1/15 border-rank-1/30";
-    case 2: return "bg-rank-2/15 border-rank-2/30";
-    case 3: return "bg-rank-3/15 border-rank-3/30";
-    case 4: return "bg-rank-4/15 border-rank-4/30";
-    case 5: return "bg-rank-5/15 border-rank-5/30";
-    case 6: return "bg-rank-6/15 border-rank-6/30";
-    case 7: return "bg-rank-7/15 border-rank-7/30";
-    default: return "bg-rank-8/15 border-rank-8/30";
+    case 1: return "bg-rank-1/10";
+    case 2: return "bg-rank-2/10";
+    case 3: return "bg-rank-3/10";
+    case 4: return "bg-rank-4/10";
+    case 5: return "bg-rank-5/10";
+    case 6: return "bg-rank-6/10";
+    case 7: return "bg-rank-7/10";
+    default: return "bg-rank-8/10";
   }
 }
 
@@ -52,29 +53,24 @@ export function DistributionBars(props: { entries?: PlaceDistEntry[] | null; sam
             <View class="flex-row gap-2">
               <Each of={row(rows(), offset())} key={(item) => item.ranking}>
                 {(item) => (
-                  <View
-                    class={`min-w-0 flex-1 flex-row items-center gap-2 rounded-xl border p-2 ${
-                      item().count > 0 ? rankBg(item().ranking) : "border-border bg-background opacity-55"
-                    }`}
-                    accessibilityLabel={`第 ${item().ranking} 名 ${formatPercent(item().percent)} ${formatInt(item().count)} 场`}
+                  <Item
+                    variant="outline"
+                    size="sm"
+                    class={`min-w-0 flex-1 ${item().count > 0 ? rankBg(item().ranking) : "opacity-55"}`}
+                    accessibilityLabel={`第 ${item().ranking} 名 ${formatPercent(item().percent)}`}
                   >
-                    <View
-                      class={`size-7 flex-none items-center justify-center rounded-lg ${
-                        item().count > 0 ? `bg-background/70 ${rankInk(item().ranking)}` : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      <Text class="text-sm font-bold tabular-nums">{item().ranking}</Text>
-                    </View>
-                    <View class="min-w-0 flex-1 gap-0.5">
-                      <Text class="truncate text-xs text-muted-foreground">第 {item().ranking} 名</Text>
-                      <View class="flex-row items-baseline gap-1">
-                        <Text class="text-sm font-semibold tabular-nums text-foreground">
-                          {formatPercent(item().percent)}
-                        </Text>
-                        <Text class="text-[11px] tabular-nums text-muted-foreground">{formatInt(item().count)}</Text>
+                    <ItemMedia variant="icon">
+                      <View class={item().count > 0 ? rankInk(item().ranking) : "text-muted-foreground"}>
+                        <Text class="text-sm font-bold tabular-nums">{item().ranking}</Text>
                       </View>
-                    </View>
-                  </View>
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>{`第 ${item().ranking} 名`}</ItemTitle>
+                      <ItemDescription class="text-base font-semibold tabular-nums text-foreground">
+                        {formatPercent(item().percent)}
+                      </ItemDescription>
+                    </ItemContent>
+                  </Item>
                 )}
               </Each>
             </View>
