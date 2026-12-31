@@ -1,5 +1,5 @@
 /** 金铲铲助手：NSH 原生桌面壳。自绘标题栏 + 侧边栏分组导航 + 页面切换。 */
-import { mount, View } from "nsh";
+import { effect, mount, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { setTranslator, Toaster } from "nsh-ui";
 import { AppTitleBar } from "./src/components/AppTitleBar";
@@ -24,6 +24,7 @@ import { currentRoute } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
 import { initArtwork } from "./src/data/artwork";
+import { initTray } from "./src/tray";
 
 setTranslator((key) => {
   const labels: Record<string, string> = {
@@ -157,6 +158,9 @@ function CurrentPage() {
 }
 
 function App() {
+  effect(() => {
+    initTray();
+  });
   return (
     <View class="min-h-0 flex-1 flex-col bg-background">
       <AppTitleBar />
