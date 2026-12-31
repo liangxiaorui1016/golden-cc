@@ -1,26 +1,34 @@
 import { Image, Text, View } from "nsh";
+import tierBronze from "../../assets/trait-tier-bronze.png";
+import tierGold from "../../assets/trait-tier-gold.png";
+import tierPrismatic from "../../assets/trait-tier-prismatic.png";
+import tierSilver from "../../assets/trait-tier-silver.png";
 import { firstChar } from "../format";
 
 const TONES = {
   bronze: {
     ring: "border-bronze",
-    badge: "border-bronze/45 bg-bronze/12 text-bronze",
     label: "青铜",
+    art: tierBronze,
+    number: "text-[#fff5e0]",
   },
   silver: {
     ring: "border-silver",
-    badge: "border-silver/45 bg-silver/12 text-silver",
     label: "白银",
+    art: tierSilver,
+    number: "text-[#fff5e0]",
   },
   gold: {
     ring: "border-gold",
-    badge: "border-gold/45 bg-gold/12 text-gold",
     label: "黄金",
+    art: tierGold,
+    number: "text-[#fff5e0]",
   },
   prismatic: {
     ring: "border-prismatic",
-    badge: "border-prismatic/45 bg-prismatic/12 text-prismatic",
     label: "棱彩",
+    art: tierPrismatic,
+    number: "text-[#1c1c1c]",
   },
 } as const;
 
@@ -32,12 +40,18 @@ export function traitTierTone(color?: string | null): keyof typeof TONES {
   return "prismatic";
 }
 
-export function traitTierBadgeClass(color?: string | null): string {
-  return TONES[traitTierTone(color)].badge;
-}
-
 export function traitTierLabel(color?: string | null): string {
   return TONES[traitTierTone(color)].label;
+}
+
+export function TraitTierBadge(props: { threshold: string; color?: string | null }) {
+  const tone = () => TONES[traitTierTone(props.color)];
+  return (
+    <View class="relative mt-1 flex-none items-center justify-center" style={{ width: 28, height: 32 }}>
+      <Image src={tone().art} accessible={false} fadeDuration={120} class="absolute h-full w-full" />
+      <Text class={`relative text-xs font-semibold tabular-nums ${tone().number}`}>{props.threshold}</Text>
+    </View>
+  );
 }
 
 export function TraitTierIcon(props: {
