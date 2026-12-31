@@ -1,5 +1,5 @@
 /** 推荐阵容详情：阶段站位（4~9 级）、海克斯推荐、阵容码与分区运营攻略。 */
-import { Clipboard, effect, linkedSignal, resource, Scroll, Text, View } from "nsh";
+import { Clipboard, effect, linkedSignal, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -25,7 +25,6 @@ import { hexDescription, hexEntry, shortenText } from "../data/statInfo";
 import type { OfficialSeason } from "../data/types";
 import { formatInt, timeShort } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
 import { GameIcon } from "../components/GameIcon";
@@ -41,12 +40,47 @@ import { goOfficial, openHexDetail } from "../store";
 import { PageEnter } from "../ui/PageEnter";
 
 function StrategyCard(props: { title: string; text?: string }) {
+  const open = signal(false);
+  const body = () => props.text?.trim() ?? "";
+  const hasBody = () => body().length > 0;
+  const summary = () => {
+    const first = body().split(/\r?\n/).map((line) => line.trim()).find((line) => line.length > 0) ?? "";
+    const stop = first.search(/[。！？!?]/);
+    const sentence = stop >= 0 ? first.slice(0, stop + 1) : first;
+    return sentence.length > 48 ? `${sentence.slice(0, 48)}…` : sentence;
+  };
+  const toggle = () => open.update((value) => !value);
   return (
     <Panel class="min-w-[320px] flex-1 gap-2 p-4">
-      <Text role="header" class="text-sm font-semibold text-foreground">{props.title}</Text>
-      <Text class="text-[15px] leading-6 text-muted-foreground">
-        {props.text || "暂未填写这一节。"}
-      </Text>
+      <View class="flex-row items-center gap-2">
+        <Text role="header" class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+          {props.title}
+        </Text>
+        <If when={hasBody()}>
+          <Button
+            variant="ghost"
+            size="xs"
+            icon={open() ? "chevron-up" : "chevron-down"}
+            expandable
+            expanded={open()}
+            accessibilityLabel={open() ? `收起${props.title}` : `展开${props.title}`}
+            onPress={toggle}
+            class="flex-none"
+          >
+            {open() ? "收起" : "展开"}
+          </Button>
+        </If>
+      </View>
+      <If
+        when={hasBody()}
+        else={<Text class="text-[15px] leading-6 text-muted-foreground">暂未填写这一节。</Text>}
+      >
+        <Text
+          class={open() ? "text-[15px] leading-6 text-muted-foreground" : "truncate text-sm text-muted-foreground"}
+        >
+          {open() ? body() : summary()}
+        </Text>
+      </If>
     </Panel>
   );
 }
@@ -243,20 +277,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
       <If when={lineup()}>
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
-            <StatStrip
-              items={[
-                { label: "发布时间", value: timeShort(item().rel_time) },
-                { label: "点赞", value: formatInt(Number(item().like ?? 0)) },
-                { label: "阵容码", value: item().shareCode || "—" },
-                {
-                  label: "可用阶段",
-                  value: availableLevels().length > 0
-                    ? `${availableLevels().map((l) => l.level).join(" / ")} 级`
-                    : "—",
-                },
-              ]}
-            />
-
             <View class="flex-row flex-wrap items-start gap-4">
               <Panel class="min-w-[420px] flex-1 gap-3 p-4">
                 <SectionHeader
