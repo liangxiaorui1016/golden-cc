@@ -1,7 +1,7 @@
 # 功能 TICKETS（金铲铲助手）
 
 > 依据：`research/feature-proposals/REPORT.md`（2026-12-31）；基线：桌面端 v0.3.0 + `jcc` CLI/MCP。
-> 不含 `desktop/TICKETS.md` 的 UI 精致化票（T11/T12 仍在那边）。
+> UI 精致化票已全部完成，原桌面端票文件已删除；本文件只跟踪功能票。
 > 用户已明确：**F01 要「实时」版**、**F03 版本变动要**、**公告解读不要**、**F14–F17 这些此前「不建议」的也要做**。其余票为待定，可直接划掉或改范围。
 > 你说要踢掉的几个还没点名，本文件先全部保留，状态字段里标了「待定」；点名后删对应票即可。
 > 规则：一次一张票；完成必须给验证证据（`nsh check` / `nsh build` / `nsh test --target windows --headless` 或 `python -X utf8 -m pytest -q` / 真实 CLI 输出）；未验证不销票。

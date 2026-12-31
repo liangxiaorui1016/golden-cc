@@ -174,7 +174,6 @@ desktop/
   screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
   theme-nsh.json              # 墨蓝 + 金主题 token（暖纸浅色 / 墨黑蓝深色）
-  TICKETS.md                  # UI 精致化逐票清单、验收命令与进度日志
   nsh.json                    # 应用清单/capabilities/窗口首帧默认
   src/
     store.ts                  # 路由与跨页筛选状态
@@ -211,9 +210,9 @@ $ nsh test --target windows --headless
 ✓ 27 tests: 27 passed, 0 failed（14 App + 7 Media + 1 StatsDetail + 5 截图）
 ```
 
-以上为 T01–T11 UI 精致化改动后的最终全量复跑（MSVC 工具链，2026-12-31）。逐票验收记录见 `TICKETS.md`。
+以上为 T01–T11 UI 精致化改动后的最终全量复跑（MSVC 工具链，2026-12-31）。
 
-Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑）。
+Python 侧（CLI/MCP）：`pytest` 77 条通过（2026-12-31 合并 F03/F17 后，见根 README 与 TEST.md）。
 
 ### 新增功能验收
 
@@ -263,7 +262,7 @@ Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑
 - 公告正文补解 `&rArr;` / `&rarr;` / `&middot;` / `&times;` 等 HTML 实体，避免箭头以实体文本显示。
 - `nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **44 tests: 44 passed, 0 failed**（含 `changes.test.tsx` 3 条、版本变动夹具浅/深截图与 live 截图）。
 - 截图：`shots/version-changes-{light,dark}.png`（夹具）、`shots/version-changes-live-{light,dark}.png`（实网）。
-- Python：`pytest -q` 59 passed；`jcc changes 19.19.3 19.19.4` 对比官方 19.2d 公告逐条核对无缺项；`jcc changes 19.19.2 19.19.3` 对比官方 19.2 公告逐条核对无缺项。
+- Python：合并后 `pytest -q` 77 passed（F03 分支单独 59）；`jcc changes 19.19.3 19.19.4` 对比官方 19.2d 公告逐条核对无缺项；`jcc changes 19.19.2 19.19.3` 对比官方 19.2 公告逐条核对无缺项。
 
 ## 未验证 / 已知限制
 
