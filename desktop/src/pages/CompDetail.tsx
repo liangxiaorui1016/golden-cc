@@ -188,11 +188,11 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                   </If>
                 </Panel>
 
-                <Panel class="gap-3 p-4">
-                  <SectionHeader title="名次分布" hint="第 1–8 名" />
-                  <Text class="text-xs text-muted-foreground">
-                    共 {formatCompact(item().sampleCount)} 场
-                  </Text>
+                <Panel class="gap-2 p-4">
+                  <SectionHeader
+                    title="名次分布"
+                    hint={`第 1–8 名 · 共 ${formatCompact(item().sampleCount)} 场`}
+                  />
                   <DistributionBars
                     entries={item().placementDistribution}
                     sampleCount={item().sampleCount}

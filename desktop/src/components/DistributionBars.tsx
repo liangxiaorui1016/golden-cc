@@ -46,27 +46,34 @@ export function DistributionBars(props: { entries?: PlaceDistEntry[] | null; sam
   return (
     <If when={(props.entries ?? []).length > 0} else={<Text class="text-sm text-muted-foreground">暂无名次分布数据</Text>}>
       <View class="gap-2">
-        <Each of={rows()} key={(item) => item.ranking}>
-          {(item) => (
-            <View
-              class={`flex-row items-center gap-2.5 ${item().count > 0 ? "" : "opacity-50"}`}
-              accessibilityLabel={`第 ${item().ranking} 名 ${formatPercent(item().percent)}`}
-            >
-              <Text class={`w-4 flex-none text-xs font-semibold tabular-nums ${rankInk(item().ranking)}`}>
-                {item().ranking}
-              </Text>
-              <View class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                <View class={`h-full rounded-full ${rankTone(item().ranking)}`} style={{ width: `${item().percent}%` }} />
-              </View>
-              <Text
-                class="w-12 flex-none text-right text-xs font-semibold tabular-nums text-foreground"
-                style={{ numberOfLines: 1, textOverflow: "clip" }}
+        <View class="h-2.5 flex-row overflow-hidden rounded-full bg-muted">
+          <Each of={rows().filter((item) => item.count > 0)} key={(item) => item.ranking}>
+            {(item) => (
+              <View
+                class={`h-full flex-none ${rankTone(item().ranking)}`}
+                style={{ width: `${item().percent}%` }}
+              />
+            )}
+          </Each>
+        </View>
+        <View class="grid grid-cols-4 gap-x-1.5 gap-y-1">
+          <Each of={rows()} key={(item) => item.ranking}>
+            {(item) => (
+              <View
+                class={`flex-row items-center gap-1 ${item().count > 0 ? "" : "opacity-50"}`}
+                accessibilityLabel={`第 ${item().ranking} 名 ${formatPercent(item().percent)}`}
               >
-                {formatPercent(item().percent)}
-              </Text>
-            </View>
-          )}
-        </Each>
+                <View class={`size-1.5 flex-none rounded-full ${rankTone(item().ranking)}`} />
+                <Text class={`flex-none text-xs font-semibold tabular-nums ${rankInk(item().ranking)}`}>
+                  {item().ranking}
+                </Text>
+                <Text class="flex-none text-xs tabular-nums text-foreground">
+                  {formatPercent(item().percent)}
+                </Text>
+              </View>
+            )}
+          </Each>
+        </View>
       </View>
     </If>
   );
