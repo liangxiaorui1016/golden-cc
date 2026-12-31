@@ -31,6 +31,7 @@ import { LoadingCards } from "../ui/LoadingCards";
 import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { CompCard } from "../components/CompCard";
+import { EntityDialog } from "../components/EntityDialog";
 import { openComp } from "../store";
 import { PageEnter } from "../ui/PageEnter";
 
@@ -287,6 +288,8 @@ export function Explorer() {
           </If>
         </Scroll>
       </If>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

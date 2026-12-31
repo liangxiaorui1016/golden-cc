@@ -1,9 +1,10 @@
 /** 阵容卡片：整卡可点（语义 Button），以英雄头像、装备角标、羁绊图标与指标为主体。 */
 import { Text, View } from "nsh";
-import { Button, Tooltip } from "nsh-ui";
+import { Button } from "nsh-ui";
 import type { CompSummary, OfficialSeason } from "../data/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
+import { EntityHover } from "./EntityHover";
 import { HeroPortrait } from "./HeroPortrait";
 import { TierBadge } from "./TierBadge";
 import { TraitIcon } from "./TraitIcon";
@@ -68,14 +69,19 @@ export function CompCard(props: {
       <View class="w-full flex-row items-end gap-1.5">
         <Each of={heroes().slice(0, 7)} key={(hero) => hero.id}>
           {(hero) => (
-            <HeroPortrait
-              name={hero().heroName}
-              picture={compHeroPicture(hero(), props.season)}
-              price={hero().price}
-              star={hero().heroStarNum}
-              items={heroGears(hero(), view().gearMap, props.season)}
-              size={56}
-            />
+            <EntityHover
+              season={props.season}
+              entity={{ kind: "hero", id: hero().heroId, name: hero().heroName, price: hero().price }}
+            >
+              <HeroPortrait
+                name={hero().heroName}
+                picture={compHeroPicture(hero(), props.season)}
+                price={hero().price}
+                star={hero().heroStarNum}
+                items={heroGears(hero(), view().gearMap, props.season)}
+                size={56}
+              />
+            </EntityHover>
           )}
         </Each>
         <If when={heroes().length > 7}>
@@ -90,9 +96,12 @@ export function CompCard(props: {
           <View class="flex-row items-center gap-1">
             <Each of={traitEntries()} key={(trait) => trait.id}>
               {(trait) => (
-                <View tooltip={<Tooltip>{trait().name}</Tooltip>}>
+                <EntityHover
+                  season={props.season}
+                  entity={{ kind: "trait", id: trait().id, name: trait().name }}
+                >
                   <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={28} />
-                </View>
+                </EntityHover>
               )}
             </Each>
             <If when={props.comp.traits.length > 4}>
