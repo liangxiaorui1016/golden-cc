@@ -17,6 +17,7 @@ import { AiArtIcon } from "../components/AiArtIcon";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
 import logo from "../../assets/jcc-logo.png";
+import { PageEnter } from "../ui/PageEnter";
 
 export function AiMcpPage() {
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
@@ -31,7 +32,7 @@ export function AiMcpPage() {
     }
   };
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader title="MCP" eyebrow="AI · 工具" subtitle={`jcc 服务 · ${MCP_TOOL_COUNT} 个工具`} />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
         <Panel class="flex-row flex-wrap items-center gap-4 p-5">
@@ -97,6 +98,6 @@ export function AiMcpPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </View>
+    </PageEnter>
   );
 }

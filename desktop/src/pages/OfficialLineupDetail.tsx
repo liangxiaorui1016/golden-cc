@@ -37,6 +37,7 @@ import {
 } from "../components/compView";
 import { isFavoriteOfficial, toggleFavoriteOfficial } from "../favorites";
 import { goOfficial, openHexDetail } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 function StrategyCard(props: { title: string; text?: string }) {
   return (
@@ -157,7 +158,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <View class="flex-row items-center gap-2 border-b border-border px-6 py-4">
         <Button
           variant="ghost"
@@ -343,6 +344,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           </Scroll>
         )}
       </If>
-    </View>
+    </PageEnter>
   );
 }

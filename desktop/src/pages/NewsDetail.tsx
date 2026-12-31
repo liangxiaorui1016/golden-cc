@@ -5,6 +5,7 @@ import { fetchOfficialNewsDetail } from "../data/official";
 import { timeShort } from "../format";
 import { goNews } from "../store";
 import { errorText } from "../ui/errorText";
+import { PageEnter } from "../ui/PageEnter";
 
 export function NewsDetail(props: { docId: string; title: string }) {
   const data = resource(async ({ signal }) => fetchOfficialNewsDetail(props.docId, signal));
@@ -24,7 +25,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <View class="flex-row items-center gap-2 border-b border-border px-6 py-4">
         <Button
           variant="ghost"
@@ -80,6 +81,6 @@ export function NewsDetail(props: { docId: string; title: string }) {
           </View>
         </Scroll>
       </If>
-    </View>
+    </PageEnter>
   );
 }

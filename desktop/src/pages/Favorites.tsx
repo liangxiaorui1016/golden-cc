@@ -12,13 +12,14 @@ import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
 import { TierBadge } from "../components/TierBadge";
 import { goComps, goOfficial, openComp, openOfficial } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 export function Favorites() {
   const comps = () => favorites().comps;
   const official = () => favorites().official;
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="我的收藏"
         eyebrow="本地保存 · 跨次启动保留"
@@ -119,6 +120,6 @@ export function Favorites() {
           </If>
         </Panel>
       </Scroll>
-    </View>
+    </PageEnter>
   );
 }

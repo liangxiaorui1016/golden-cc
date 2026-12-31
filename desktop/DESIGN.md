@@ -183,14 +183,14 @@
 
 | 变化 | 使用的工具 | 时长/缓动 | 减少动态效果 |
 | --- | --- | --- | --- |
-| 页面切换 | 桌面按手册即时切换；不跨页面滑动 | 无动画 | 同 |
+| 页面进入 | 每个页面挂载时 `createMotion({ enter: { ...motions.fadeIn, duration: 180 } })`，作用于页面根容器透明度；不跨页面滑动 | 180ms，ease-out（库预设） | `createMotion` 默认遵守 reduced motion，直接到位 |
 | 侧边栏当前项 | nsh-ui Button 的 selected 状态 | 按库内置过渡 | 由 nsh-ui 关闭 |
 | 标题栏左上角图标 hover | 图标缩放到 0.88，金铲铲图标与侧边栏开关图形交叉淡入淡出（`transition-transform` + `transition-opacity`，150ms ease-out） | 150ms，ease-out | `motion-safe:` 关闭过渡，状态即时切换 |
 | 标题栏左上角图标按下 / 松开 | 按压缩放到 0.80（`group-active`），松开后恢复金铲铲图标与 1.0 缩放 | 150ms，ease-out | 即时 |
 | 侧边栏收起 / 展开 | `LayoutAnimation.configureNext(LayoutAnimation.create(220, "easeInEaseOut"))`；品牌区宽度 208↔56、侧边栏宽度 208↔0、内容区同步伸缩 | 220ms，easeInEaseOut | `reduceMotion()` 时不调用 LayoutAnimation，即时切换 |
 | 标题栏窗口按钮 hover / active | `transition-colors duration-100` + `hover:bg-muted active:bg-muted` | 100ms，默认缓动 | `motion-reduce:transition-none` |
 | 最大化 ↔ 还原图标切换 | 条件渲染（方框 / copy 图标），无动画 | 即时 | 同 |
-| 卡片 hover | `transition-colors` 背景 wash（150ms，ease-out） | 150ms，ease-out | `motion-reduce:transition-none` |
+| 卡片 hover | `transition-colors` 背景 wash + 金色边框（`hover:border-gold/50 hover:bg-muted/60`，150ms，ease-out） | 150ms，ease-out | `motion-reduce:transition-none` |
 | 卡片按下 | nsh-ui 按压缩放 + `active:opacity-90` | 按库内置 | 按库内置关闭 |
 | 总览 Hero 横幅 | 赛季/阵容数据到达后文字、胶囊指标与头像条件渲染；无入场动画 | 无（数据区避免跳动） | 同 |
 | 梯度 S 徽章 | 金属金渐变与高光为静态样式；无状态切换动画 | 无 | 同 |

@@ -40,6 +40,7 @@ import { ItemIcon } from "../components/ItemIcon";
 import { StatsDetail } from "../components/StatsDetail";
 import { StatsPreview } from "../components/StatsPreview";
 import { TraitIcon } from "../components/TraitIcon";
+import { PageEnter } from "../ui/PageEnter";
 
 type AnyRow = StatsRowMap[StatsKind];
 
@@ -329,7 +330,7 @@ export function StatsPage(props: { kind: StatsKind }) {
   const clear = () => query.set("");
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <If when={selectedRow()}>
         {(row) => (
           <StatsDetail
@@ -437,6 +438,6 @@ export function StatsPage(props: { kind: StatsKind }) {
           </If>
         </If>
       </If>
-    </View>
+    </PageEnter>
   );
 }

@@ -13,7 +13,7 @@
    - 构筑类：阵容工坊/模拟器、羁绊计算、阵容码导入、阵容对比；
    - 信息类：版本变动解读、个人战绩深化、数据新鲜度/离线快照。
 3. **不建议做**：局内实时识别推荐、自动拿牌/自动 D 牌、牌库透视、未来商店/掉落预测。Riot 官方规则明确把「预测未来商店 / 基于当前对局状态的动态信息 / 自动推荐当前决策」列为禁止能力，且 2026-10-06 起默认阻止未知第三方应用读取游戏内存；2026-12-30 Riot 又对「对局内用 AI 代打」发出封禁警告。国服反作弊细则未公开核实，但风险方向一致。
-4. **关于「洗牌外挂」**：没有找到可信技术证据表明外挂能预测或篡改下一次商店；广告里的「洗牌/牌浪/概率优化」更可能是：① 自动刷新商店 + 自动拿牌（OCR/点击脚本）被叫成「洗牌」；② 改本地显示/骗局。**伪随机 ≠ 有可预测规律**：伪随机只是「种子确定则序列确定」，而种子和状态在服务端，客户端只收到抽牌结果。「牌浪」的社区数学分析也只发现极小且不可利用的效应。
+4. **关于「洗牌外挂」**：没有找到可信技术证据表明外挂能预测或篡改下一次商店；广告里的「洗牌/牌浪/概率优化」更可能是：① 自动刷新商店 + 自动拿牌（OCR/点击脚本）被叫成「洗牌」；② 改本地显示/骗局。**伪随机 ≠ 有可预测规律**：伪随机只是「种子确定则序列确定」，而 seed/state 不在玩家手里，客户端也没有可见的预生成牌序；「牌浪」的社区数学分析只发现极小且不可利用的效应（见 5.2）。
 5. **建议首期（P0）**：抽卡概率计算器、阵容对比、版本变动/公告解读、个人数据深化、数据新鲜度与离线快照（外加自动同步）。**二期（P1）**：阵容工坊、散件规划、赛季机制工具箱（S19 史密奇/琴女等）、静态海克斯决策、分享图、桌面托盘/快捷键/自动更新、赛前赛后 AI 教练。
 
 ## 1. 现有能力盘点（v0.3.0）
@@ -43,6 +43,8 @@
 | Mobalytics | 网站 + 桌面 overlay | 自动海克斯建议、每日更新精选阵容、前期/中期/吃鸡攻略、商店核心牌高亮、装备速查表、Lobby Scouting、社区阵容导入 | mobalytics.gg/tft/glp/app-download、/tft/comp-builder |
 | TFTCalculator | 本地桌面工具 | 最多 4 个目标的抽卡概率精确/近似计算、不同等级对比；明确声明不读游戏数据、不输入游戏 | github.com/StarscapeTFT/TFTCalculator |
 | NoxuTFT | 订阅网站/工具（厂商自述） | 自称：牌库实时计数、按阵容评分的海克斯、棋盘站位箭头、自动站位；页面同时承认「改概率/看隐藏信息」是骗局或被检测（厂商自述，未独立验证） | noxutft.com/tft-cheats、/zh/pricing |
+| TFT Compass（2026） | Windows 浮窗（厂商自述） | 声称读取真实对局状态（棋盘/备战席/商店/金币/海克斯/全部对手）、实时牌池计数、海克斯评分、商店 BUY/CONSIDER/SKIP、自动 D 牌（F5）、一键站位、阵容构建、对手侦察、胜率估计；Pro $24.99/月 | tftcompass.gg |
+| TFTSense（2026） | Windows 浮窗（厂商自述） | 声称纯 CV 读自己屏幕、无内存/注入/输入自动化；实时教练、商店建议、经济节奏、站位、装备、分阶段海克斯、大厅侦察、复盘分析、计算器、自动更新 | tftsense.gg/features |
 
 ### 2.2 国服 / 开源工具
 
@@ -54,6 +56,9 @@
 | JinChanChanTool | Windows 桌面 | OCR 识别商店 → 匹配目标英雄 → 模拟点击；自动拿牌/自动刷新；阵容管理（3 变阵）；商店高亮；多赛季/多语言/GPU 推理 | github.com/XJYdemons/JinChanChanTool |
 | 掌上英雄联盟（掌盟） | 官方 App | 金铲铲专区：国服数据、阵容与阵容码、个人战绩、好友列表/状态、英雄资料、资讯 | App Store 页面 |
 | 云顶攻略助手 / 铲铲阵容助手 | 移动 App | 热门阵容/评级/站位/过渡、智能推荐（按场上英雄装备）、英雄/装备/羁绊/海克斯资料、装备合成、站位模拟 | App Store 页面 |
+| TFT-Copilot（2026） | Windows/Python | 截图（上传/粘贴）→ 视觉服务识别盘面 → 阵容规划/海克斯/roll 决策/站位/agent 教练；FastAPI 后端；无 MCP | github.com/ZhongliangGuo/TFT-Copilot |
+| tftclarity（2026） | Web + Windows 小窗 | 自然语言查询、装备/阵容分析、图鉴/公告、战绩与 AI 复盘（带证据账本）、玩家池（1–15 人、分享码、双池对比）、MetaTFT 对局 MCP 与 B 站视频 MCP；明确不做实时读屏/自动操作 | github.com/Chencc7002/tftclarity |
+| tft-mcp 系列（第三方 MCP） | MCP 服务 | 提供 TFT 数据/战绩类 MCP 工具；目前无官方 MCP | github.com/MrBridgeHQ/tft-mcp、github.com/GeLi2001/tft-mcp-server |
 
 ### 2.3 功能矩阵（只列对 golden-cc 有参考意义的项）
 
@@ -63,7 +68,7 @@
 | 阵容工坊/站位编辑 | 规划器 | 阵容跟踪 | — | ✓ | — | ✓ | ✓ | 阵容码 | ✗ |
 | 阵容对比 | — | — | — | — | ✓ | — | — | — | ✗ |
 | 抽卡/牌池概率计算 | — | 牌池表 | — | — | — | — | 部分 | — | ✗ |
-| 牌库计数/对手侦察 | 未确认 | 未确认 | — | Lobby Scouting | — | OCR | OCR 读取 | — | ✗（也不建议做实时版） |
+| 牌库计数/对手侦察 | 未确认 | Lobby Scouting（对手） | — | Lobby Scouting | — | OCR | OCR 读取 | — | ✗（也不建议做实时版） |
 | 局内悬浮窗 | — | ✓ | ✓ | ✓ | — | ✓ | ✓ | — | ✗ |
 | 自动操作（拿牌/D 牌） | — | — | — | — | — | ✓ | — | — | ✗（不做） |
 | 个人战绩/复盘 | — | ✓ | — | — | — | — | 本地看板 | ✓ | ✓（较基础） |
@@ -73,9 +78,15 @@
 | AI 教练/对话 | — | — | — | 海克斯建议 | — | — | 规则推荐 | — | 提示词卡片（非对话） |
 | MCP/API | — | — | — | — | — | — | — | — | ✓ |
 
+> 2026 年新工具（TFT Compass、TFTSense、NoxuTFT、tftclarity、TFT-Copilot）另见 2.1/2.2；它们的「安全/合规」表述均为厂商自述，与 Riot 第 5 节规则存在冲突点。
+
 ### 2.4 2026 趋势
 
 - **局内 overlay 已经是海外标配**（MetaTFT / Blitz / Mobalytics），但 Riot 2026 起收紧内存读取，只允许走官方 API；纯 OCR 路线（TDE）继续存在。
+- **2026 新工具的卖点转向「实时牌池计数 + 屏幕视觉 + AI 对话」**：NoxuTFT、TFT Compass、TFTSense 都把实时剩余张数/牌池计数放在首页；TFT-Copilot/tftclarity 用 LLM agent 做规划与复盘；TFTSense/TDE 明确「不读内存、不自动输入」，TFT Compass 则声称自动 D 牌/自动买牌。
+- **AI 从 ML 胜率升级到 LLM 教练**：MetaTFT 仍是神经网络胜率预测（非对话）；第三方开源工具已支持用户自带 Key 的对话与证据约束复盘；主流数据站尚未提供官方对话教练（未确认）。
+- **MCP 仍是第三方自发**：已有 TFT 数据/战绩类 MCP 服务（MrBridgeHQ/tft-mcp、GeLi2001/tft-mcp-server），主流数据站未公布官方 MCP（未确认）。
+- **自动化分两派**：JCC-Assistant/JinChanChanTool 保留自动拿牌/自动 D 牌；TDE/TFTSense 明确拒绝输入自动化；TFT Compass 声称自动操作——后者与 Riot 规则冲突，且国服封号风险高。
 - **分档位榜单、自定义推荐池、阵容码互导、复盘看板**成为国服开源工具的新增点（TDE v2.1.x）。
 - **赛季机制求解器**（史密奇 9 羁绊、琴女合奏池）是高价值差异化，且不涉及局内读取。
 - **AI 相关**：Riot 2026-12-30 明确警告「对局内用 AI 代打会被处理」；赛前/赛后的数据分析工具仍有空间。
@@ -136,10 +147,10 @@
 
 ### 5.2 抽牌机制与「洗牌」为何不可预测
 
-1. **商店生成**（社区/工具站整理，官方未逐行公开）：每个商店 5 格，先按等级概率决定每格费用，再从该费用、仍在共享牌池中的英雄里随机抽；8 名玩家共用一个牌池，买走移除、卖出/淘汰归还。云顶 S19 牌池基数（每英雄）为 1/2/3/4/5 费 = 30/25/18/10/9（MetaTFT、esportstales、tftflow 三处一致；金铲铲国服是否一致未核实）。
-2. **伪随机的含义**：PRNG 是「种子 + 算法 → 序列」的确定性函数；不了解种子/内部状态时，输出在统计上接近随机。种子的生成、保存和抽取在服务端，客户端只拿到「这次商店是哪 5 张」的结果；玩家无法从过去结果反推下一次。「伪随机所以有规律可预测」是把「确定性」误解成「可预测」。
-3. **官方口径**：Riot 2019 年开发者角《Our Approach to Teamfight Tactics Third-Party Tools》明确把「RNG godmodes，例如精确预测未来抽牌和未来装备掉落」「基于当前棋子的动态概率」「自动推荐当前决策」列为不允许的第三方工具能力；2026-10-06 起进一步默认阻止第三方应用读取游戏内存。
-4. **「牌浪」**：社区数学分析（Reddit CompetitiveTFT）认为看到多张目标牌只带来极小且被方差淹没的期望收益变化（约 0.3 金币/单位量级），不应改变做决策；更有社区共识是商店本身是即时随机生成，不存在「下一刷已注定」的证据。这些是社区分析，不是官方数据。
+1. **商店生成**（社区/工具站整理，官方未逐行公开；国服金铲铲仅见中文社区同构说明，未见腾讯逐条文档）：每个商店 5 格，先按等级概率决定每格费用，再从该费用、仍在共享牌池中的英雄里随机抽；8 名玩家共用一个牌池，买走移除、卖出/淘汰归还；商店里展示但还没买的牌在刷新前也临时占着牌池。云顶 S19 牌池基数（每英雄）为 1/2/3/4/5 费 = 30/25/18/10/9（MetaTFT、esportstales、tftflow 三处一致；金铲铲国服是否一致未核实）。
+2. **伪随机的含义**：PRNG 是「种子 + 算法 → 序列」的确定性函数；只有 seed/state 已知时才可推演。TFT 客户端没有可见的预生成牌序，公开 API 不提供 seed 或未来结果；Riot 未公开逐字实现，但规则、反作弊口径与社区技术共识都指向「服务端生成当前结果、每次从共享计数池按等级概率抽」，观察到的「连出」不能反推下一抽。Riot 也没有公布过「连续不中后提升概率」的保底/牌浪机制。可确证的是第三方规则、处罚与内存封锁，不是服务端代码细节。
+3. **官方口径**：Riot 2019-10-11 开发者角《Our Approach to Teamfight Tactics Third-Party Tools》明确禁止三类能力：预测未来抽牌/未来装备掉落（「RNG godmodes」）、基于当前对局状态的动态信息（全场牌数、对手棋盘/经济等）、按当前状态自动推荐决策；2020-05-08 官方 /dev 文章再次重申（静态赛前推荐可以，实时随对局调整的推荐不可以）。2026-09-29 公告、2026-10-06 起对未知第三方应用默认阻止读取游戏内存；已知/批准工具有宽限至 2027-04，之后必须迁到官方 API；公告明确该变更本身不导致封号，但脚本/作弊仍按既有规则处罚。
+4. **「牌浪」**：社区数学分析（Reddit CompetitiveTFT 1ivx5vs）给出：看到 2 张 vs 0 张目标牌时，其他店 0 张的后验概率为 46.9% vs 39.2%，但找一张 4 费的期望成本只从 19.1 金降到 18.8 金；另一份分析约为多 0.07 张 / 0.02% / 约 1428 次双 roll 才多 1 张 → 不应改变决策，更不能预测下一店。这些是社区分析，不是官方数据。
 5. **可合法计算的部分**：给定等级概率、牌池数量、已持有/已见张数，算「N 次刷新内至少出 1 张」的概率与期望金币——这是静态计算器（如 TFTCalculator），不读取游戏、不预测未来。
 6. **「洗牌」最可能的指向**：中文广告里「洗牌/无限 D」常指自动刷新商店（D 牌）+ 自动拿牌的脚本，而不是操纵 RNG；「概率优化/指定概率提升」则是营销话术或改本地显示。未找到可信技术证据证明存在可预测/可篡改下一刷的外挂；相关产品无法验证真实实现。
 
@@ -147,13 +158,14 @@
 
 | 说法 | 判定 | 依据 |
 |---|---|---|
-| 商店按等级概率+共享牌池生成 | 已验证（机制表述来自工具站/社区，官方未逐行公开） | tftips.app/en/specs/shop；MetaTFT shop odds 表 |
+| 商店按等级概率+共享牌池生成 | 已验证（TFT；社区/工具站口径，官方未逐行公开；金铲铲仅社区同构证据） | tftips.app/en/specs/shop；tft.ninja、MetaTFT shop odds 表 |
 | S19 云顶牌池 30/25/18/10/9 | 已验证（三源一致） | metatft.com/tables/shop-odds；esportstales；tftflow |
-| 外挂可预测/篡改下一刷 | 未验证 / 更可能为已证伪（无公开可信证据） | 未找到官方或安全研究证据；仅有广告与传闻 |
-| 「牌浪」可利用 | 已证伪（社区数学分析：效应可忽略） | Reddit CompetitiveTFT 1ivx5vs |
-| Riot 禁止预测未来抽牌等能力 | 已验证 | Riot 2019-10-11 开发者角（archive.runeterra.net） |
-| Riot 2026-10-06 起阻止未知第三方读内存 | 已验证 | Riot Support《Game Memory Access Removed for Third Party Apps》 |
+| 外挂可预测/篡改下一刷 | 未验证（仅广告宣称；未找到可复现案例） | GitHub/Reddit/安全研究/新闻检索；中文辅助站仅广告 |
+| 「牌浪」可利用 | 已证伪（社区数学分析：效应可忽略） | Reddit CompetitiveTFT 1ivx5vs、1is5btp |
+| Riot 禁止预测未来抽牌等能力 | 已验证（2019-10-11；2020-05-08 重申） | Riot 开发者角（archive.runeterra.net）；leagueoflegends.com/dev/dev-anti-cheat-in-lol-more |
+| Riot 2026-10-06 起阻止未知第三方读内存 | 已验证（公告 2026-09-29；宽限至 2027-04；官方 API 唯一允许机制；本身不导致封号） | Riot Support《Game Memory Access Removed for Third Party Apps》 |
 | 脚本/自动化可被永久封禁 | 已验证 | Riot Support《Third Party Applications》 |
+| 封包截获作为 TFT 外挂 | 未验证（无公开可信案例） | 检索未见公开可复现案例 |
 | Riot 2026-12-30 警告对局内 AI | 已验证 | InvenGlobal 报道（Bryce Blum / Alex 的 X 帖） |
 | 国服金铲铲反作弊细则与处罚力度 | 未验证（腾讯未公开细则） | 无可靠公开来源 |
 
@@ -178,13 +190,18 @@
 
 ## 7. 来源
 
-- Riot K3o,《Our Approach to Teamfight Tactics Third-Party Tools》, 2019-10-11：https://archive.runeterra.net/na/developer-corner/YvAMskwh
+- Riot K3o,《Our Approach to Teamfight Tactics Third-Party Tools》, 2019-10-11：https://boards.na.leagueoflegends.com/en/c/developer-corner/YvAMskwh-our-approach-to-teamfight-tactics-third-party-tools（存档：https://web.archive.org/web/20200314091618/https://boards.na.leagueoflegends.com/en/c/developer-corner/YvAMskwh-our-approach-to-teamfight-tactics-third-party-tools）
+- Riot,《Dev: Anti-Cheat in LoL and More》, 2020-05-08：https://www.leagueoflegends.com/en-us/news/dev/dev-anti-cheat-in-lol-more/
+- Riot TFT 开发者文章《TFT Set 1 Learnings》：https://teamfighttactics.leagueoflegends.com/en-us/news/dev/dev-tft-set-1-learnings/
 - Riot Support,《Third Party Applications》：https://support.riotgames.com/en-us/riot/events/third-party-applications
 - Riot Support,《Game Memory Access Removed for Third Party Apps》：https://support.riotgames.com/en-us/riot/performance/game-memory-access-removed-for-third-party-apps
 - Riot Community Pact：https://riotgames.com/en/community-pact
 - InvenGlobal,《"Expect heavy punishment": Riot's TFT esports head warns over AI play》, 2026-12-30：https://invenglobal.com/articles/30667/expect-heavy-punishment-riots-tft-esports-head-warns-over-ai-play
 - TF Tips, Shop specs：https://tftips.app/en/specs/shop
+- TFT Ninja, The Shop：https://tft.ninja/guides/game-mechanics/the-shop
 - Reddit, Proving and debunking "Lucky Waves"：https://reddit.com/r/CompetitiveTFT/comments/1ivx5vs/proving_and_debunking_both_lucky_waves_with
+- Reddit, 另一份「牌浪」代码验证：https://reddit.com/r/CompetitiveTFT/comments/1is5btp/i_write_a_code_to_disprove_card_wave_do_i_have_to
+- Blitz, What is wave theory：https://blitz.gg/tft/articles/what-is-wave-theory
 - Reddit, TFT shop rolls（第二刷是否已注定）：https://reddit.com/r/TeamfightTactics/comments/1ihbrz4/tft_shop_rolls_second_shop_determined
 - MetaTFT shop odds：https://metatft.com/tables/shop-odds
 - esportstales, champion pool size and draw chances：https://esportstales.com/teamfight-tactics/champion-pool-size-and-draw-chances
@@ -195,6 +212,11 @@
 - Mobalytics TFT App：https://mobalytics.gg/tft/glp/app-download、https://mobalytics.gg/tft/comp-builder
 - TFTCalculator：https://github.com/StarscapeTFT/TFTCalculator
 - NoxuTFT（厂商自述）：https://noxutft.com/tft-cheats
+- TFT Compass（厂商自述）：https://tftcompass.gg
+- TFTSense（厂商自述）：https://tftsense.gg/features
+- TFT-Copilot：https://github.com/ZhongliangGuo/TFT-Copilot
+- tftclarity：https://github.com/Chencc7002/tftclarity
+- tft-mcp：https://github.com/MrBridgeHQ/tft-mcp、https://github.com/GeLi2001/tft-mcp-server
 - 铲奕局（jcc-helper）：https://github.com/mikey0253z-spec/jcc-helper
 - JCC-Assistant：https://github.com/Guyu3418/JCC-Assistant
 - TFT_Decision_Engine：https://github.com/Nekodake/TFT_Decision_Engine

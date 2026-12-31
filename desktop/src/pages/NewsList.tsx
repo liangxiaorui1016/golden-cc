@@ -22,6 +22,7 @@ import { LoadingRows } from "../ui/LoadingCards";
 import { Panel } from "../ui/Panel";
 import { errorText } from "../ui/errorText";
 import { newsQuery, openNews } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 export function NewsList() {
   const updatedAt = signal<string | null>(null);
@@ -50,7 +51,7 @@ export function NewsList() {
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="公告"
         eyebrow="版本与活动"
@@ -148,6 +149,6 @@ export function NewsList() {
           </If>
         </Scroll>
       </If>
-    </View>
+    </PageEnter>
   );
 }

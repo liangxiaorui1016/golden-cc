@@ -25,6 +25,7 @@ import { errorText } from "../ui/errorText";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { boardUnitsFromOfficial, lineupMainUnits } from "../components/compView";
 import { officialQuery, openOfficial } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | null; onOpen: () => void }) {
   const units = () => boardUnitsFromOfficial(lineupMainUnits(props.lineup), props.season);
@@ -34,7 +35,7 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
       size="sm"
       accessibilityLabel={`查看${props.lineup.name}`}
       onPress={props.onOpen}
-      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto min-w-[420px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none"
     >
       <View class="w-full flex-row items-start gap-3">
         <View class="min-w-0 flex-1 gap-1">
@@ -105,7 +106,7 @@ export function OfficialLineups() {
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="推荐阵容"
         eyebrow="金铲铲国服"
@@ -184,6 +185,6 @@ export function OfficialLineups() {
           </If>
         </Scroll>
       </If>
-    </View>
+    </PageEnter>
   );
 }

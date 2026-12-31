@@ -41,6 +41,7 @@ import {
   openComp,
   openNews,
 } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 type AnyRow = StatsRowMap[StatsKind];
 
@@ -262,7 +263,7 @@ export function Home() {
   });
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="总览"
         eyebrow="金铲铲国服 · 当前版本"
@@ -447,6 +448,6 @@ export function Home() {
         </View>
 
       </Scroll>
-    </View>
+    </PageEnter>
   );
 }

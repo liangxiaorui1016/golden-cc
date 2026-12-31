@@ -35,6 +35,7 @@ import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
 import { CompTableRow } from "../components/CompTableRow";
 import { compQuery, compSort, compTier, compView, openComp } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 const TIER_ORDER = ["S", "A", "B", "C", "D"];
 
@@ -122,7 +123,7 @@ export function CompList() {
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="阵容排行"
         subtitle={subtitle()}
@@ -263,6 +264,6 @@ export function CompList() {
           </If>
         </Scroll>
       </If>
-    </View>
+    </PageEnter>
   );
 }

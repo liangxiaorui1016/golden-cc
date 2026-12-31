@@ -25,6 +25,7 @@ import { CompEquipStats, CompHeroStats, CompHexStats } from "../components/Detai
 import { boardUnitsFromComp, compTraitPicture } from "../components/compView";
 import { isFavoriteComp, toggleFavoriteComp } from "../favorites";
 import { goComps } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 function avgTone(value: number | null | undefined): "default" | "up" | "down" {
   if (value === null || value === undefined || Number.isNaN(value)) return "default";
@@ -57,7 +58,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
   };
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <View class="flex-row items-center gap-2 border-b border-border px-6 py-4">
         <Button
           variant="ghost"
@@ -232,6 +233,6 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
           </Scroll>
         )}
       </If>
-    </View>
+    </PageEnter>
   );
 }

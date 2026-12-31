@@ -4,6 +4,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { StatStrip } from "../ui/StatStrip";
 import logo from "../../assets/jcc-logo.png";
+import { PageEnter } from "../ui/PageEnter";
 
 const FEATURES: { title: string; desc: string }[] = [
   { title: "阵容排行", desc: "梯队、均排、前四率与核心英雄，卡片 / 表格双视图。" },
@@ -16,7 +17,7 @@ const FEATURES: { title: string; desc: string }[] = [
 
 export function AboutPage() {
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader title="关于" eyebrow="更多" subtitle="金铲铲助手 v0.3.0" />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
         <Panel class="gap-4 p-5">
@@ -65,6 +66,6 @@ export function AboutPage() {
           </Text>
         </Panel>
       </Scroll>
-    </View>
+    </PageEnter>
   );
 }

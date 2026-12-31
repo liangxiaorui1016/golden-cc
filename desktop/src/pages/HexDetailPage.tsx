@@ -8,6 +8,7 @@ import type { HexStatsRow } from "../data/types";
 import { StatsDetail } from "../components/StatsDetail";
 import { backFromHexDetail } from "../store";
 import { errorText } from "../ui/errorText";
+import { PageEnter } from "../ui/PageEnter";
 
 export function HexDetailPage(props: { hexId: string; name: string }) {
   const hexId = () => props.hexId;
@@ -45,7 +46,7 @@ export function HexDetailPage(props: { hexId: string; name: string }) {
   const failed = () => !!seasonRes.error() && !!statsRes.error();
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <If when={loading()}>
         <View
           class="flex-1 items-center justify-center gap-3"
@@ -86,6 +87,6 @@ export function HexDetailPage(props: { hexId: string; name: string }) {
           hexInfoId={hexId()}
         />
       </If>
-    </View>
+    </PageEnter>
   );
 }

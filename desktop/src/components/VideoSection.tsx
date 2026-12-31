@@ -145,7 +145,7 @@ function VideoCard(props: { video: VideoHit; onPlay: () => void }) {
       size="sm"
       accessibilityLabel={`播放视频：${props.video.title}`}
       onPress={props.onPlay}
-      class="h-auto w-full flex-col items-stretch justify-start gap-2 rounded-2xl border border-border bg-card p-2 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+      class="h-auto w-full flex-col items-stretch justify-start gap-2 rounded-2xl border border-border bg-card p-2 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none"
     >
       <View class="relative aspect-video w-full overflow-hidden rounded-xl bg-muted">
         <Image src={props.video.cover} accessible={false} fadeDuration={120} class="h-full w-full object-cover" />

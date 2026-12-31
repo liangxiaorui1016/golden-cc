@@ -200,3 +200,17 @@ test("narrow window screenshots (1024): comp detail, equip detail and home", asy
     await app.screenshot(`shots/home-1024-${colorScheme}.png`);
   }
 }, 120000);
+
+test("hover screenshots (stub data): comp card and quick entry", async () => {
+  const app = await open("./App.tsx", { ...openOptions, colorScheme: "light" });
+  await app.waitFor("琴女17");
+  await app.hover("label:查看琴女17 >> nth=0");
+  await app.wait(400);
+  await app.screenshot("shots/comp-card-hover-light.png");
+  await app.press("role:button[总览]");
+  await app.waitFor("当前版本强势阵容");
+  await app.waitFor("资料榜单");
+  await app.hover("label:打开数据检索");
+  await app.wait(400);
+  await app.screenshot("shots/quick-tile-hover-light.png");
+}, 60000);

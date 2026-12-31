@@ -9,6 +9,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
 import { goAiMcp } from "../store";
 import logo from "../../assets/jcc-logo.png";
+import { PageEnter } from "../ui/PageEnter";
 
 function SkillCard(props: {
   skill: AiSkill;
@@ -29,7 +30,7 @@ function SkillCard(props: {
           size="sm"
           accessibilityLabel={`复制${skill().name}提示词`}
           onPress={() => props.onCopy(skill())}
-          class="h-auto min-w-[300px] flex-1 flex-row items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+          class="h-auto min-w-[300px] flex-1 flex-row items-center gap-4 rounded-2xl border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none"
         >
           <AiArtIcon art={skill().art} season={props.season} size={56} />
           <View class="min-w-0 flex-1 gap-1">
@@ -61,7 +62,7 @@ export function AiSkillsPage() {
     }
   };
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader title="AI Skills" eyebrow="AI · 技能" subtitle="点一下卡片，把提示词复制给 AI。" />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
         <Panel class="flex-row items-center gap-3 p-3">
@@ -85,6 +86,6 @@ export function AiSkillsPage() {
           </Each>
         </View>
       </Scroll>
-    </View>
+    </PageEnter>
   );
 }

@@ -31,6 +31,7 @@ import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { CompCard } from "../components/CompCard";
 import { openComp } from "../store";
+import { PageEnter } from "../ui/PageEnter";
 
 type PickKind = "hero" | "equip" | "trait" | "hex";
 type AnyRow = StatsRowMap[StatsKind];
@@ -134,7 +135,7 @@ export function Explorer() {
   });
 
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <PageHeader
         title="数据检索"
         eyebrow="按手牌反查阵容"
@@ -277,6 +278,6 @@ export function Explorer() {
           </If>
         </Scroll>
       </If>
-    </View>
+    </PageEnter>
   );
 }

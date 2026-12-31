@@ -43,6 +43,7 @@ import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { PageHeader } from "../ui/PageHeader";
+import { PageEnter } from "../ui/PageEnter";
 
 function rankBg(rank: number): string {
   switch (rank) {
@@ -462,7 +463,7 @@ export function ProfilePage() {
     }
   });
   return (
-    <View class="min-h-0 min-w-0 flex-1">
+    <PageEnter>
       <If when={!session()}>
         <PageHeader title="登录" eyebrow="我的数据" />
         <View class="flex-1 items-center justify-center px-6 pb-6">
@@ -500,6 +501,6 @@ export function ProfilePage() {
           areaName={binding()?.areaName ?? ""}
         />
       </If>
-    </View>
+    </PageEnter>
   );
 }

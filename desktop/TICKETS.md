@@ -81,8 +81,8 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：截图 + `nsh test`。
 
 ### T11 微交互：hover / 按下过渡补齐
-- [ ] 可点卡片（CompCard、推荐阵容卡、收藏行、搜索结果行）hover 底色 + 边框过渡 150ms、按下 `opacity-90`；
-- [ ] `DESIGN.md` 动效清单同步新增行；
+- [x] 可点卡片（CompCard、推荐阵容卡、收藏行、搜索结果行）hover 底色 + 边框过渡 150ms、按下 `opacity-90`；
+- [x] `DESIGN.md` 动效清单同步新增行；
 - 验收：hover 截图 + 测试。
 
 ### T12 文档与最终验收
@@ -107,3 +107,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T08 图标一致性 | 完成 | `icon-stroke-width: 1.75`、侧边栏选中项金色图标、阵容排行 icon 改 `file`、分组标签/分隔线收敛；icon-only 按钮全有 `accessibilityLabel`（脚本扫描）；`comp-detail-1024-dark.png` 核对，narrow + profile 截图测试 2/2 通过 |
 | 2026-12-31 | T09 图表数据表达 | 完成 | 名次分布拆成「百分比 / 样本」两列右对齐，条高 16→12；核心占比条高 12→10；趋势图去掉「柱越高越稳」；`comp-detail-light.png` 核对；App 测试 14/14 + live light 截图 1/1 通过 |
 | 2026-12-31 | T10 数据新鲜度 | 完成 | 五页页头加「更新于 HH:mm」（`clockShort` + PageHeader `meta`）；资料库/推荐阵容补 ghost 刷新按钮；总览测试新增「更新于 」断言；`comp-list-light.png` / `stats-hero-light.png` 核对；App 14/14 + live light 1/1 通过 |
+| 2026-12-31 | T11 微交互 | 完成 | 新增 `PageEnter`（`createMotion` fadeIn 180ms，15 个页面根容器）；卡片 hover 统一金色边 + `bg-muted/60`；`DESIGN.md` 动效清单更新；新增 hover 截图测试；`comp-card-hover-light.png` 核对；App 14/14 + narrow/profile 2/2 + hover 1/1 通过 |

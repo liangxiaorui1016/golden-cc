@@ -40,7 +40,7 @@ export function CompCard(props: {
       size="sm"
       accessibilityLabel={`查看${props.comp.name}`}
       onPress={props.onOpen}
-      class={`h-auto min-w-[480px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border ${tierBorder(props.comp.tier)} bg-card p-4 text-left transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none`}
+      class={`h-auto min-w-[480px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border ${tierBorder(props.comp.tier)} bg-card p-4 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none`}
     >
       <View class="w-full flex-row items-center gap-3">
         <TierBadge tier={props.comp.tier} />
