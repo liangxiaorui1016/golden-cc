@@ -110,7 +110,11 @@ export function OverlayPage() {
           </Panel>
           <View class="flex-none gap-2">
             <Text class="text-xs font-medium leading-4 tracking-wider text-gold">预览</Text>
-            <View class="flex-none" style={{ width: OVERLAY_SIZE.width, height: OVERLAY_SIZE.height }}>
+            <View
+              testID="overlay-preview"
+              class="flex-none"
+              style={{ width: OVERLAY_SIZE.width, height: OVERLAY_SIZE.height }}
+            >
               <OverlayContent />
             </View>
           </View>
