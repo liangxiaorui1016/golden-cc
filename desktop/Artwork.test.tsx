@@ -60,7 +60,8 @@ function sampleSeason(seasonName = "棱彩音乐盛典"): OfficialSeason {
         price: 5,
         class: "364",
         species: "513",
-        skillDesc: "不应进入精简快照的超长技能描述",
+        skillDesc: "被动：无法攻击。",
+        heroPaint: "不应进入精简快照的超长技能描述",
       },
     },
     equips: {
@@ -216,6 +217,7 @@ test("赛季精简快照：裁剪大字段、icon 回退归一化，坏 JSON / �
   expect(restored?.seasonName).toBe("棱彩音乐盛典");
   expect(restored?.heroes["17553"]?.icon).toBe(img("sona"));
   expect(restored?.heroes["17553"]?.price).toBe(5);
+  expect(restored?.heroes["17553"]?.skillDesc).toBe("被动：无法攻击。");
 
   expect(parseOfficialSeasonSnapshot("{not-json", 1_001_000)).toBe(null);
   expect(parseOfficialSeasonSnapshot(null, 1_001_000)).toBe(null);

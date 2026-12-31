@@ -322,3 +322,9 @@ Skills：
 - 版本变动机制条目：去掉自绘齿轮，按归一化名称（等级后缀、密钥/钥匙）匹配官方美术，本地打包 `assets/mechanic-*.png`，缺图回退官方金铲铲 logo；详情弹窗同一组件。
 - 系统托盘：`src/tray.ts` 的 `initTray()` 用 `nsh/desktop` 的 `Tray.set` 设置官方金铲铲 logo、tooltip「金铲铲助手」与「显示主窗口 / 退出」菜单，点击显示主窗口；`nsh.json` 加 `icon: assets/jcc-logo.png`。
 - 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **46 tests: 46 passed, 0 failed**。
+
+### 第五轮（官方档位徽章 + 全局实体悬停与弹窗）
+- 激活档位：官方阵容工具 SPA 的档位六边形徽章（`game.gtimg.cn/images/jk/synergy-level{1..4}.png`，28×32，青铜/白银/黄金/棱彩）本地打包为 `assets/trait-tier-*.png`；每档 = 官方羁绊图标（档位色描边）+ 官方六边形徽章（门槛数字）+ 说明；棱彩 token 改为官方青绿系。
+- 全局实体悬停卡 + 详情弹窗：新增 `src/data/entity.ts`（`resolveEntity` 解析四类实体）、`EntityHover.tsx`、`EntityDialog.tsx`。英雄 / 装备 / 海克斯 / 羁绊在阵容卡片与表格行、阵容详情（棋盘、羁绊、海克斯、装备排行、阶段构筑）、推荐阵容列表与详情、数据检索结果、总览榜单、版本变动卡片、我的数据处：悬停出简介卡（官方图 + 名称 + 类别 + 一句官方描述），点击出详情弹窗（大图、名称、类别、完整描述；羁绊含各档位，装备含合成路径）。资料库列表保持原样（悬浮预览 + 点开详情页）。
+- 精简快照 `SLIM_FIELDS.heroes` 补 `skillName` / `skillDesc`，冷启动即可显示英雄技能简介。
+- 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **54 tests: 54 passed, 0 failed**。

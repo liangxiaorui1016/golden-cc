@@ -21,7 +21,7 @@ async function capture(colorScheme: "light" | "dark") {
   await app.wait(2500);
   await app.screenshot(`shots/comp-list-${colorScheme}.png`);
 
-  await app.press("role:button[查看琴女17]");
+  await app.press("琴女17");
   await app.waitFor("站位棋盘", { timeout: 30000 });
   await app.waitFor("名次分布", { timeout: 30000 });
   await app.wait(2500);

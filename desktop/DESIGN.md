@@ -318,3 +318,10 @@
 - 版本变动机制条目：卡片与详情弹窗改用官方美术（大橘大利 mode16/S400001 卡牌与装备、S19 英雄头像，本地打包 `assets/mechanic-*.png`），按归一化名字匹配（等级后缀、密钥/钥匙），匹配不到回退官方金铲铲 logo；不再出现自绘齿轮（`version-changes-live-*.png`、`mechanic-{light,dark}.png`）。
 - 托盘图标：`App.tsx` 启动调用 `initTray()`（`nsh/desktop` 的 `Tray.set`，官方金铲铲 logo、tooltip「金铲铲助手」、菜单「显示主窗口 / 退出」、点击显示主窗口，`isAvailable` + try/catch 守卫）；`nsh.json` 新增 `icon: assets/jcc-logo.png`，构建时自动生成 `icon.ico` 并传给宿主；实测系统通知区注册项 `InitialTooltip=金铲铲助手`，图标快照为 24×24 官方 logo。
 - 验证：`nsh check` 无类型错误、`nsh build` 通过、`nsh test --target windows --headless` 46 条全通过。
+
+### 7.6 本轮（官方档位徽章 / 实体悬停卡与弹窗）核对
+
+**已验证（截图 + 测试）**
+- 激活档位：每档左侧官方羁绊图标（档位色描边），紧随官方六边形档位徽章（`assets/trait-tier-{bronze,silver,gold,prismatic}.png`，数字按官方配色浅金/深色），右侧说明；`stats-trait-detail-{light,dark}.png` 确认无溢出裁字。
+- 实体悬停与弹窗：`EntityHover`（`HoverCard` 简介卡：44px 图 + 名称 + 类别 + 72 字截断描述 +「点击查看完整资料」）与 `EntityDialog`（64px 图 + 标题 + 类别 pill + 完整描述 + 装备合成路径 + 羁绊档位 + 所属英雄）。卡片/表格行内图标按压只开弹窗不触发整卡跳转，键盘可达。覆盖：阵容卡片与表格行、阵容详情（棋盘、羁绊、海克斯、装备、阶段构筑）、推荐阵容列表与详情、数据检索、总览榜单、版本变动卡片（悬停简介，点击仍是变动详情）、我的数据。版本变动 live 截图流程改为点卡片标题文字打开详情。
+- 验证：`nsh check` 无类型错误、`nsh build` 通过、`nsh test --target windows --headless` 54 条全通过。
