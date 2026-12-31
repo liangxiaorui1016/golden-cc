@@ -14,6 +14,8 @@ export interface StatTraitTier {
   level: string;
   threshold: string;
   text: string;
+  color: string;
+  picture: string;
 }
 
 export interface StatRecipePart {
@@ -29,6 +31,10 @@ export interface StatTraitHero {
 
 function clean(value: unknown): string {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+}
+
+function code(value: unknown): string {
+  return typeof value === "number" ? String(value) : clean(value);
 }
 
 export function equipEntry(
@@ -120,10 +126,19 @@ function tierTextByThreshold(text: string): Map<string, string> {
   return map;
 }
 
+function tierColorFallback(count: number, level: string): string {
+  if (count <= 1) return "5";
+  if (level === "1") return "1";
+  if (level === "2") return "2";
+  return "3";
+}
+
 export function traitTiers(entries: OfficialSeasonEntry[]): StatTraitTier[] {
   const shared = entries.map((entry) => clean(entry["desc2"])).find(Boolean) ?? "";
   const byThreshold = shared ? tierTextByThreshold(shared) : new Map<string, string>();
   const parts = shared.includes("|") ? shared.split("|").map((part) => stripTierMarker(part)) : [];
+  const fallbackPicture =
+    entries.map((entry) => clean(entry["picture"]) || clean(entry["icon_dark"])).find(Boolean) ?? "";
   return entries.map((entry, index) => {
     const level = clean(entry["level"]) || String(index + 1);
     const threshold =
@@ -132,7 +147,9 @@ export function traitTiers(entries: OfficialSeasonEntry[]): StatTraitTier[] {
     if (!body && parts.length === entries.length) body = parts[index] ?? "";
     if (!body) body = stripTierMarker(clean(entry["realDesc"]));
     if (!body && entries.length === 1 && shared) body = stripTierMarker(shared);
-    return { level, threshold, text: body };
+    const picture = clean(entry["picture"]) || clean(entry["icon_dark"]) || fallbackPicture;
+    const color = code(entry["color"]) || tierColorFallback(entries.length, level);
+    return { level, threshold, text: body, color, picture };
   });
 }
 
