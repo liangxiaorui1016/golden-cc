@@ -408,3 +408,62 @@ export interface OfficialNewsDetail {
   html: string;
   text: string;
 }
+
+export type ChangeCategory = "hero" | "equip" | "trait" | "augment" | "mechanic";
+export type ChangeKind = "added" | "removed" | "adjusted";
+export type ChangeDirection = "buff" | "nerf" | "mixed" | "unknown";
+
+export interface VersionChange {
+  label: string;
+  old: string;
+  new: string;
+  text: string;
+}
+
+export interface VersionChangeSource {
+  kind: "announcement" | "versionData";
+  announcementId?: string;
+  title?: string;
+  version?: string;
+  versionLabel?: string;
+  date?: string;
+  file?: string;
+  url?: string;
+}
+
+export interface VersionChangeItem {
+  id: string;
+  category: ChangeCategory;
+  change: ChangeKind;
+  name: string;
+  changes: VersionChange[];
+  detail: string;
+  direction: ChangeDirection;
+  confidence: "confirmed" | "pending";
+  numeric: boolean;
+  unnamed?: boolean;
+  sources: VersionChangeSource[];
+}
+
+export interface VersionAnnouncement {
+  id: string;
+  title: string;
+  label: string;
+  date?: string;
+}
+
+export interface VersionInfo {
+  version: string;
+  season: string;
+  seasonName: string;
+  startDate: string;
+  announcement: VersionAnnouncement | null;
+}
+
+export interface VersionChangesResult {
+  from: VersionInfo;
+  to: VersionInfo;
+  items: VersionChangeItem[];
+  warnings: string[];
+  notes: string[];
+}

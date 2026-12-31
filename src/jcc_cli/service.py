@@ -6,7 +6,7 @@ from typing import Any, Iterable
 
 from .cache import Cache
 from .config import GTIMG_JS_BASE, default_set_id
-from .errors import NotFoundError
+from .errors import JccError, NotFoundError, UpstreamError
 from .sources.dataj import STATS_KINDS, DataJ
 from .sources.maomi import Maomi
 from .sources.official import SEASON_FIELDS, Official
@@ -391,6 +391,177 @@ def official_data(
         "matched": matched,
         "count": len(items),
         "items": items,
+    }
+
+
+def changes(
+    cache: Cache | None,
+    from_version: str | None = None,
+    to_version: str | None = None,
+    categories: Iterable[str] | None = None,
+    keyword: str | None = None,
+    only: str | None = None,
+) -> dict[str, Any]:
+    """两个官方版本之间的结构化变动（官方版本数据 + 更新公告调整条目）。"""
+    from . import changes as change_parser
+
+    selected_categories: list[str] = []
+    for category in _as_list(categories):
+        if category not in change_parser.CATEGORY_LABELS:
+            raise JccError(
+                f"未知类别: {category}（可选 {', '.join(change_parser.CATEGORY_LABELS)}）"
+            )
+        selected_categories.append(category)
+    if only not in (None, "", "buff", "nerf"):
+        raise JccError("only 只能是 buff 或 nerf")
+    only_value = only or None
+
+    off = Official(cache)
+    entries = off.current_versions()
+    if not entries:
+        raise UpstreamError("当前赛季没有可用的官方版本配置")
+    news_items = off.news(start=0, limit=80).get("items") or []
+
+    def resolve(token: str) -> dict[str, Any]:
+        text = str(token or "").strip()
+        for entry in entries:
+            if str(entry.get("version")) == text:
+                return entry
+        for entry in entries:
+            announcement = change_parser.match_announcement(entry, news_items)
+            if (
+                announcement
+                and change_parser.announcement_label(str(announcement.get("title") or "")).casefold()
+                == text.casefold()
+            ):
+                return entry
+        available = ", ".join(str(e.get("version")) for e in entries)
+        raise NotFoundError(f"未找到当前赛季版本: {text}（可选 {available}）")
+
+    to_entry = resolve(to_version) if to_version else entries[-1]
+    to_index = entries.index(to_entry)
+    if from_version:
+        from_entry = resolve(from_version)
+        from_index = entries.index(from_entry)
+    else:
+        if to_index == 0:
+            raise JccError(f"版本 {to_entry.get('version')} 没有上一版本")
+        from_entry = entries[to_index - 1]
+        from_index = to_index - 1
+    if from_index == to_index:
+        raise JccError("from 与 to 不能是同一个版本")
+    if from_index > to_index:
+        raise JccError(
+            f"from 必须早于 to：{from_entry.get('version')} 晚于 {to_entry.get('version')}"
+        )
+
+    to_announcement = change_parser.match_announcement(to_entry, news_items)
+    from_announcement = change_parser.match_announcement(from_entry, news_items)
+    warnings: list[str] = []
+    merged_items: list[dict[str, Any]] = []
+
+    announcement_items: list[dict[str, Any]] = []
+    if not to_announcement:
+        warnings.append(
+            f"未找到版本 {to_entry.get('version')} 对应的官方更新公告，仅比较官方版本数据"
+        )
+    else:
+        doc_id = str(to_announcement.get("id") or "")
+        try:
+            detail = off.news_detail(doc_id)
+        except JccError as exc:
+            warnings.append(f"官方公告 {doc_id} 正文读取失败，仅比较官方版本数据：{exc}")
+        else:
+            parsed = change_parser.parse_announcement(str(detail.get("text") or ""))
+            warnings.extend(str(w) for w in parsed.get("warnings") or [])
+            published = str(
+                to_announcement.get("publishTime") or to_announcement.get("created") or ""
+            )[:10]
+            source = {
+                "kind": "announcement",
+                "announcementId": doc_id,
+                "title": str(to_announcement.get("title") or ""),
+                "version": str(to_entry.get("version") or ""),
+                "versionLabel": change_parser.announcement_label(
+                    str(to_announcement.get("title") or "")
+                ),
+                "date": published or str(to_entry.get("version_start_time") or "")[:10],
+            }
+            for item in parsed.get("items") or []:
+                item["sources"] = [dict(source)]
+            announcement_items = list(parsed.get("items") or [])
+
+    data_items: list[dict[str, Any]] = []
+    data_failed = 0
+    for kind in change_parser.DATA_KINDS:
+        try:
+            old_payload = off.version_data(from_entry, kind)
+            new_payload = off.version_data(to_entry, kind)
+        except JccError as exc:
+            data_failed += 1
+            warnings.append(f"官方版本数据 {kind}.js 读取失败，该类仅保留公告条目：{exc}")
+            continue
+        kind_items = change_parser.diff_version_data(
+            kind, old_payload.get("rows") or {}, new_payload.get("rows") or {}
+        )
+        source = {
+            "kind": "versionData",
+            "file": f"{kind}.js",
+            "version": str(to_entry.get("version") or ""),
+            "date": str(to_entry.get("version_start_time") or "")[:10],
+            "url": str(new_payload.get("url") or ""),
+            "title": f"官方版本数据 {kind}.js",
+        }
+        for item in kind_items:
+            item["sources"] = [dict(source)]
+        data_items.extend(kind_items)
+
+    if data_failed == len(change_parser.DATA_KINDS) and not announcement_items:
+        raise UpstreamError("版本变动解析失败：官方版本数据与更新公告均不可用")
+
+    merged_items = change_parser.merge_change_items([*announcement_items, *data_items])
+    seen: dict[str, int] = {}
+    for item in merged_items:
+        base = f"{item['category']}:{item['change']}:{item['name']}"
+        seen[base] = seen.get(base, 0) + 1
+        item["id"] = base if seen[base] == 1 else f"{base}#{seen[base]}"
+
+    filtered = change_parser.filter_items(
+        merged_items,
+        categories=selected_categories,
+        keyword=keyword,
+        only=only_value,
+    )
+    summary = {
+        "total": len(filtered),
+        "added": sum(1 for item in filtered if item["change"] == "added"),
+        "removed": sum(1 for item in filtered if item["change"] == "removed"),
+        "adjusted": sum(1 for item in filtered if item["change"] == "adjusted"),
+        "pending": sum(1 for item in filtered if item["confidence"] == "pending"),
+        "directionPending": sum(
+            1
+            for item in filtered
+            if item["change"] == "adjusted" and item["direction"] == "unknown"
+        ),
+    }
+    return {
+        "source": "official",
+        "from": change_parser.version_info(from_entry, from_announcement),
+        "to": change_parser.version_info(to_entry, to_announcement),
+        "groups": change_parser.build_groups(filtered),
+        "items": filtered,
+        "summary": summary,
+        "warnings": warnings,
+        "filters": {
+            "categories": selected_categories,
+            "keyword": keyword,
+            "only": only_value,
+        },
+        "notes": [
+            "只列官方版本数据与更新公告中的新增/移除/调整条目，不生成解读、摘要或玩法建议。",
+            "增强/削弱按属性语义与数值方向判定；无法判定的标为「方向待确认」，不影响条目来源。",
+            "未具名或无法结构化解析的公告条目标为「待确认」。",
+        ],
     }
 
 

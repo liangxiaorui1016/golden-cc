@@ -14,6 +14,7 @@
 | `tests/test_formatting.py` | 表格对齐（中文全角宽度）、数值格式化、HTML→文本 |
 | `tests/test_dataj_parsers.py` | RSC `initialRows` 提取（正常/缺失/多 chunk 拼接）、`resolve_version` 取最新、`stats` 搜索/排序/limit、`comps` tier/limit、explorer 目标名→ID 解析与规则体 |
 | `tests/test_official_parsers.py` | basicConfig 变量与 lineup_url 解析、公告 md5 签名、官方阵容 detail JSON 解析、maomi 阵容表格与公告索引解析 |
+| `tests/test_changes.py` | 版本公告调整章节解析、版本数据差异、来源合并、方向判定、版本匹配、service 筛选与错误提示 |
 | `tests/test_cli.py` | `--json` 契约、错误退出码、子命令参数传递（monkeypatch service） |
 | `tests/test_mcp.py` | handle_message 协议（initialize/tools/list/tools/call/未知工具/未知方法）、子进程 stdio 冒烟 |
 
@@ -30,13 +31,16 @@ python -X utf8 -m jcc_cli official season
 python -X utf8 -m jcc_cli official lineups --limit 3
 python -X utf8 -m jcc_cli official news --limit 3
 python -X utf8 -m jcc_cli official news-detail 5258702461095106342
+python -X utf8 -m jcc_cli changes 19.19.3 19.19.4
 python -X utf8 -m jcc_cli maomi comps --limit 3
 python -X utf8 -m jcc_cli --json info
 ```
 
 判据：均退出 0；dataj 给出 35 套阵容/版本 19.2d；官方版本 19.19.4 S20、49 套阵容、619 条公告；
 maomi 31 套静态阵容；explorer 返回 `overview` 与 comps。MCP 用脚本发
-`initialize`→`tools/list`→`tools/call jcc_info`→`tools/call jcc_comps`，返回 15 个工具且结果 `ok:true`。
+`initialize`→`tools/list`→`tools/call jcc_info`→`tools/call jcc_comps`，返回 17 个工具且结果 `ok:true`。
+版本变动用 `jcc changes 19.19.3 19.19.4` 核对官方 19.2d 公告：明确条目带公告 id/日期，
+无法识别的条目显示「待确认」或「方向待确认」。
 
 ## 已知限制
 

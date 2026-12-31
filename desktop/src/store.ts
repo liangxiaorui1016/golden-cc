@@ -16,6 +16,7 @@ export type Route =
   | { name: "hex-detail"; hexId: string; title: string }
   | { name: "news" }
   | { name: "news-detail"; docId: string; title: string }
+  | { name: "changes" }
   | { name: "favorites" }
   | { name: "profile" }
   | { name: "stats"; kind: StatsRouteKind }
@@ -87,6 +88,10 @@ export function openNews(docId: string, title: string) {
   route.set({ name: "news-detail", docId, title });
 }
 
+export function goChanges() {
+  route.set({ name: "changes" });
+}
+
 export function goFavorites() {
   route.set({ name: "favorites" });
 }
@@ -131,6 +136,7 @@ export function activeNav() {
   if (r.name === "official" || r.name === "official-detail") return "official";
   if (r.name === "hex-detail") return "stats:hex";
   if (r.name === "news" || r.name === "news-detail") return "news";
+  if (r.name === "changes") return "changes";
   if (r.name === "favorites") return "favorites";
   if (r.name === "profile") return "profile";
   if (r.name === "ai-skills") return "ai-skills";
