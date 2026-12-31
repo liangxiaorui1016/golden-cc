@@ -86,10 +86,10 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：hover 截图 + 测试。
 
 ### T12 文档与最终验收
-- [ ] `DESIGN.md`（主题、组件、动效、验收）与 `README.md` 更新；
-- [ ] 全量 `nsh check` / `nsh build` / `nsh test --target windows --headless` 通过并贴原始输出；
-- [ ] 浅/深 + 1024 截图核对；本文件全部勾选；
-- [ ] git 提交并推送 `origin/main`。
+- [x] `DESIGN.md`（主题、组件、动效、验收）与 `README.md` 更新；
+- [x] 全量 `nsh check` / `nsh build` / `nsh test --target windows --headless` 通过并贴原始输出；
+- [x] 浅/深 + 1024 截图核对；本文件全部勾选；
+- [x] git 提交并推送 `origin/main`。
 - 验收：命令输出 + 截图 + 推送结果。
 
 ## 进度日志
@@ -108,3 +108,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T09 图表数据表达 | 完成 | 名次分布拆成「百分比 / 样本」两列右对齐，条高 16→12；核心占比条高 12→10；趋势图去掉「柱越高越稳」；`comp-detail-light.png` 核对；App 测试 14/14 + live light 截图 1/1 通过 |
 | 2026-12-31 | T10 数据新鲜度 | 完成 | 五页页头加「更新于 HH:mm」（`clockShort` + PageHeader `meta`）；资料库/推荐阵容补 ghost 刷新按钮；总览测试新增「更新于 」断言；`comp-list-light.png` / `stats-hero-light.png` 核对；App 14/14 + live light 1/1 通过 |
 | 2026-12-31 | T11 微交互 | 完成 | 新增 `PageEnter`（`createMotion` fadeIn 180ms，15 个页面根容器）；卡片 hover 统一金色边 + `bg-muted/60`；`DESIGN.md` 动效清单更新；新增 hover 截图测试；`comp-card-hover-light.png` 核对；App 14/14 + narrow/profile 2/2 + hover 1/1 通过 |
+| 2026-12-31 | T12 文档与最终验收 | 完成 | DESIGN.md + README 更新；`nsh check` 0 错误、`nsh build` 通过、全量 `nsh test --target windows --headless` = **27 tests: 27 passed, 0 failed**（14 App + 7 Media + 1 StatsDetail + 5 截图，4m38s）；截图已核对；提交并推送 origin/main |

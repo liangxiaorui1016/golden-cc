@@ -158,9 +158,10 @@ desktop/
   App.tsx                     # 窗口（隐藏系统标题栏）、自绘标题栏、路由、全局中文翻译、Toaster、收藏与登录状态加载
   assets/jcc-logo.png         # 官方金铲铲图标（标题栏 / 关于 / AI 页）
   App.test.tsx                # 行为测试（桩数据）14 条（含登录与角色绑定、AI、侧边栏收起）
-  screenshots.test.tsx        # live 网络截图（浅色/深色）+ 桩数据个人页截图
+  screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
   test-fixtures.ts            # 真实响应形状夹具（含 tier:null、检索器、公告）
-  theme-nsh.json              # NSH 官方预设 + 游戏语义 token
+  theme-nsh.json              # 墨蓝 + 金主题 token（暖纸浅色 / 墨黑蓝深色）
+  TICKETS.md                  # UI 精致化逐票清单、验收命令与进度日志
   nsh.json                    # 应用清单/capabilities/窗口首帧默认
   src/
     store.ts                  # 路由与跨页筛选状态
@@ -181,7 +182,7 @@ desktop/
   DESIGN.md                   # 信息架构、视觉体系、动效清单
 ```
 
-## 验证记录（2026-12-30，v0.3.0）
+## 验证记录（2026-12-31，UI 精致化 T01–T11）
 
 ### 命令结果
 
@@ -191,13 +192,13 @@ $ nsh check
 ✓ No type errors in .
 
 $ nsh build
-✓ Built App.tsx into .nsh\out (309.2 KB js, 1.3 MB bytecode, 1 asset, 105ms)
+✓ Built App.tsx into .nsh\out (345.1 KB js, 1.4 MB bytecode, 1 asset, 90ms)
 
 $ nsh test --target windows --headless
-✓ 25 tests: 25 passed, 0 failed（14 条 App 行为 + 7 条视频/媒体 + 1 条详情集成 + 3 条截图）
+✓ 27 tests: 27 passed, 0 failed（14 App + 7 Media + 1 StatsDetail + 5 截图）
 ```
 
-以上为详情视频预览与核心占比铺满迭代后的最终复跑结果（2026-12-31）。
+以上为 T01–T11 UI 精致化改动后的最终全量复跑（MSVC 工具链，2026-12-31）。逐票验收记录见 `TICKETS.md`。
 
 Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑）。
 
@@ -217,6 +218,13 @@ Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑
   - 装备 / 海克斯 / 羁绊详情底部新增视频预览卡片区，移除页头「看视频」；卡片保留封面预览、时长、标题、作者与播放量，点击后在应用内 Dialog 直接播放，Dialog 内不显示标题/作者文字。
   - 装备与海克斯的「核心占比」在等高面板中均匀铺开，不再出现右侧高、左侧底部大块留白。
   - 媒体测试 7 条、详情集成测试 1 条，全量 25 条通过。
+- 第五轮（UI 精致化 T01–T11，基线检查点 `12bc2af`）：
+  - 文案：去掉「长条按……绘制」「鼠标悬停可查看」「可选中复制」「装备图标挂在英雄头像下方」「柱越高越稳」等实现注释式文案；页头计数统一为「35 套阵容」「110 条」。
+  - 主题：自建墨蓝 + 金游戏化色板（浅色暖纸底 `#f5f2ea` + 墨蓝主操作 `#1f3a5c`；深色墨黑蓝 `#0b0e14` + 金主操作 `#d8b16a`）；对比度脚本 4.89–16.92；`DESIGN.md` §2.1 同步。
+  - 层级：页头刷新统一 ghost；每屏一个实心主操作；`PageHeader` eyebrow 金色 + `tracking-wider`、`font-heading` token；`icon-stroke-width: 1.75`、侧边栏选中项金色图标。
+  - 布局：总览 Hero 金线 + `gap-6`、快捷入口金边 hover 与箭头位移、1024 四卡一排；装备详情 `items-start` 取消强行等高；新增 1024 窄窗截图测试。
+  - 数据与动效：名次分布百分比 / 样本两列右对齐、条形收敛；五页页头「更新于 HH:mm」+ 资料库/推荐阵容 ghost 刷新；15 个页面接入 `PageEnter` 180ms 淡入；卡片 hover 统一金边 + `bg-muted/60`；新增 hover 截图测试。
+  - 最终：`nsh check` / `nsh build` 通过，27 条测试通过（14 App + 7 Media + 1 StatsDetail + 5 截图）。
 - 前两轮行为测试（桩数据）12 条：除既有阵容/资料库/总览/检索/公告/收藏外，新增资料库悬浮简介与详情（装备合成/推荐英雄、海克斯阶段、羁绊档位/所属英雄）、登录（扫码桩 → 指标/图表 → 退出）与未自动识别角色的搜索绑定；阵容排行与总览仍有“界面无 dataj / 腾讯 / 数据源 / 官方字样”断言。
 - live 截图：新增 `shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`；既有阵容/资料库/推荐阵容截图重拍以确认自绘标题栏与左侧登录入口。
 - 个人数据截图（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`。
@@ -231,12 +239,14 @@ Python 侧（CLI/MCP）本轮未改动；`pytest` 34 条通过（推送前已跑
 - 第三轮新增：`shots/ai-skills-{light,dark}.png`、`shots/ai-mcp-{light,dark}.png`、`shots/about-{light,dark}.png`、`shots/titlebar-logo-hover-{light,dark}.png`、`shots/sidebar-collapsed-{light,dark}.png`、`shots/official-hex-hover-{light,dark}.png`、`shots/hex-detail-{light,dark}.png`
 - 资料库新交互（live）：`shots/stats-equip-hover-{light,dark}.png`、`shots/stats-equip-detail-{light,dark}.png`、`shots/stats-hex-detail-{light,dark}.png`、`shots/stats-trait-detail-{light,dark}.png`
 - 个人数据（桩数据）：`shots/profile-login-{light,dark}.png`、`shots/profile-{light,dark}.png`
-- 1024 宽：`shots/comp-list-1024.png`、`shots/comp-detail-1024.png`、`shots/stats-hero-1024.png`、`shots/official-list-1024.png`、`shots/official-detail-1024.png`
+- 1024 宽：旧版 `shots/comp-list-1024.png` 等；本轮新增 `shots/comp-detail-1024-{light,dark}.png`、`shots/stats-equip-detail-1024-{light,dark}.png`、`shots/home-1024-{light,dark}.png`
+- 本轮（T01–T11）新增：`shots/comp-card-hover-light.png`、`shots/quick-tile-hover-light.png`；其余浅/深截图已用新主题重拍
 - 截图均为 `nsh test --target windows --headless` 的 Win32 宿主离屏截图（1920×1230 为 150% 缩放下的 1280×820 窗口）。`shots/` 不入库，运行截图测试即可重新生成。
 
 ## 未验证 / 已知限制
 
 - 未在真实 `nsh run` 窗口逐页人工查看（本机此前存在窗口隐藏现象）；未验证真实窗口拖拽、贴边分屏、缩放与字体的真机交互手感（标题栏拖动/双击由 NSH `TitleBar` 原生处理，窗口按钮使用 `windowControl`）。
+- 页面淡入（`PageEnter`）与卡片 hover 过渡只在 headless 截图与测试中验证，未在真窗口逐帧检查动画手感；1024 窄窗只覆盖总览、阵容详情、装备详情。
 - 未进行屏幕阅读器人工朗读测试；通过语义 Button/Combobox/Select/ToggleGroup、`accessibilityLabel` 和测试选择器保障。
 - 移动端、TUI、macOS/Linux 不在本次目标内。
 - 第三方数据会变化：推荐阵容数量/tag/图片、上游版本号和统计数字会更新；记录是 2026-12-30 的快照。
