@@ -31,7 +31,7 @@ import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
 import { RateBars } from "./RateBars";
 import { TraitIcon } from "./TraitIcon";
-import { TraitTierIcon, traitTierBadgeClass } from "./TraitTierIcon";
+import { TraitTierBadge, TraitTierIcon } from "./TraitTierIcon";
 import { VideoSection } from "./VideoSection";
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
@@ -67,16 +67,10 @@ function TierList(props: { tiers: StatTraitTier[]; name: string }) {
         {(tier) => (
           <View class="flex-row items-start gap-3 border-b border-border py-2.5">
             <TraitTierIcon name={props.name} picture={tier().picture} color={tier().color} size={40} />
-            <View class="min-w-0 flex-1 gap-1">
-              <Text
-                class={`self-start rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${traitTierBadgeClass(tier().color)}`}
-              >
-                {tier().threshold}
-              </Text>
-              <Text class="text-xs leading-relaxed text-muted-foreground">
-                {tier().text || "这一档暂无说明"}
-              </Text>
-            </View>
+            <TraitTierBadge threshold={tier().threshold} color={tier().color} />
+            <Text class="min-w-0 flex-1 pt-2.5 text-xs leading-relaxed text-muted-foreground">
+              {tier().text || "这一档暂无说明"}
+            </Text>
           </View>
         )}
       </Each>
