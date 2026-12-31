@@ -1,18 +1,15 @@
 import { effect, Image, resource, Text, View } from "nsh";
-import { Button, Spinner } from "nsh-ui";
+import { Spinner } from "nsh-ui";
 import { fetchCompDetail, fetchCompRank } from "../../data/dataj";
 import { loadOfficialSeason } from "../../data/official";
 import { favorites } from "../../favorites";
 import {
   favoriteComps,
-  nextComp,
   overlayComps,
   overlayCount,
   overlayIndex,
   overlaySource,
-  prevComp,
   rankComps,
-  stopOverlay,
 } from "../../overlay";
 import { EmptyHint } from "../../ui/EmptyHint";
 import { Board, type BoardUnit } from "../Board";
@@ -21,6 +18,8 @@ import { HeroPortrait } from "../HeroPortrait";
 import { ItemIcon } from "../ItemIcon";
 import { TraitIcon } from "../TraitIcon";
 import logo from "../../../assets/jcc-logo.png";
+
+const DOT_LIMIT = 8;
 
 function detailKey(compId: string, gameVersion: string): string {
   return `${gameVersion}\u0000${compId}`;
@@ -69,14 +68,20 @@ export function OverlayContent() {
 
   const total = () => list().length;
 
-  const index = () => {
+  const at = () => {
     const count = total();
     if (count === 0) return 0;
     const current = overlayIndex();
     return current > count - 1 ? count - 1 : current;
   };
 
-  const current = () => list()[index()] ?? null;
+  const dots = () => {
+    const count = total();
+    if (count < 2 || count > DOT_LIMIT) return [];
+    return Array.from({ length: count }, (_, slot) => slot);
+  };
+
+  const current = () => list()[at()] ?? null;
 
   const key = () => {
     const item = current();
@@ -117,32 +122,15 @@ export function OverlayContent() {
         <Text class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
           {current()?.name ?? ""}
         </Text>
-        <View class="flex-none flex-row items-center gap-0.5 rounded-full border border-border bg-background p-0.5">
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            icon="chevron-left"
-            accessibilityLabel="上一套阵容"
-            onPress={prevComp}
-          />
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            icon="chevron-right"
-            accessibilityLabel="下一套阵容"
-            onPress={nextComp}
-          />
-        </View>
-        <Button
-          variant="ghost"
-          size="xs"
-          iconOnly
-          icon="x"
-          accessibilityLabel="关闭悬浮窗"
-          onPress={stopOverlay}
-        />
+        <If when={dots().length > 0}>
+          <View testID="overlay-dots" class="flex-none flex-row items-center gap-1">
+            <Each of={dots()} key={(index) => index}>
+              {(index) => (
+                <View class={`size-1.5 rounded-full ${index() === at() ? "bg-gold" : "bg-muted"}`} />
+              )}
+            </Each>
+          </View>
+        </If>
       </View>
       <If
         when={current()}

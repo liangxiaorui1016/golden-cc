@@ -4,10 +4,13 @@ import {
   NEXT_SHORTCUT,
   OVERLAY_SIZE,
   TOGGLE_SHORTCUT,
+  nextComp,
+  overlayCount,
   overlayHotkeys,
   overlayOn,
   overlaySource,
   overlayWindowOk,
+  prevComp,
   registerHotkeys,
   setOverlaySource,
   shortcutCaps,
@@ -89,24 +92,46 @@ export function OverlayPage() {
                 <HotkeyCaps caps={NEXT_CAPS} />
               </View>
             </View>
-            <ToggleGroup
-              variant="outline"
-              size="sm"
-              class="flex-row"
-              value={[overlaySource()]}
-              onChange={({ value }) => {
-                const next = value[0];
-                if (next === "rank" || next === "favorites") setOverlaySource(next);
-              }}
-              accessibilityLabel="悬浮窗阵容来源"
-            >
-              <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
-                强势阵容
-              </ToggleGroupItem>
-              <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
-                我的收藏
-              </ToggleGroupItem>
-            </ToggleGroup>
+            <View class="flex-row flex-wrap items-center gap-2">
+              <ToggleGroup
+                variant="outline"
+                size="sm"
+                class="flex-row"
+                value={[overlaySource()]}
+                onChange={({ value }) => {
+                  const next = value[0];
+                  if (next === "rank" || next === "favorites") setOverlaySource(next);
+                }}
+                accessibilityLabel="悬浮窗阵容来源"
+              >
+                <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
+                  强势阵容
+                </ToggleGroupItem>
+                <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
+                  我的收藏
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="chevron-left"
+                accessibilityLabel="上一套阵容"
+                disabled={overlayCount() < 2}
+                onPress={prevComp}
+              >
+                上一套
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                icon="chevron-right"
+                accessibilityLabel="下一套阵容"
+                disabled={overlayCount() < 2}
+                onPress={nextComp}
+              >
+                下一套
+              </Button>
+            </View>
           </Panel>
           <View class="flex-none gap-2">
             <Text class="text-xs font-medium leading-4 tracking-wider text-gold">预览</Text>
