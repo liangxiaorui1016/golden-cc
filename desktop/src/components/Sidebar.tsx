@@ -6,6 +6,7 @@ import {
   goAbout,
   goAiMcp,
   goAiSkills,
+  goChanges,
   goComps,
   goExplorer,
   goFavorites,
@@ -64,6 +65,7 @@ const GROUPS: NavGroup[] = [
   {
     label: "更多",
     items: [
+      { key: "changes", label: "版本变动", icon: "file", onPress: goChanges },
       { key: "news", label: "公告", icon: "calendar", onPress: goNews },
       { key: "favorites", label: "我的收藏", icon: "check", onPress: goFavorites },
       { key: "about", label: "关于", icon: "info", onPress: goAbout },

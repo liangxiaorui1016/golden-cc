@@ -30,7 +30,7 @@ def _param_row(param: click.Parameter) -> list[str]:
             kind = param.type.name or "TEXT"
             default = "—" if param.default in (None, ()) else str(param.default)
     else:
-        names = f"`{param.name}`"
+        names = f"`{param.metavar or param.name}`"
         if param.required:
             default = "必填"
         elif param.default in (None, ()) or str(param.default) == "Sentinel.UNSET":
@@ -118,12 +118,19 @@ def build() -> str:
         "- 触发：要让其他 AI/客户端调用这些数据。\n"
         "- 步骤：配置 stdio MCP 命令 `python -X utf8 -m jcc_cli.mcp`（需 `PYTHONPATH=仓库\\src`）"
         "或安装后直接用 `jcc-mcp`。\n"
-        "- 判据：`initialize` 返回 `serverInfo.name=jcc`；`tools/list` 返回 15 个 `jcc_*` 工具；"
+        "- 判据：`initialize` 返回 `serverInfo.name=jcc`；`tools/list` 返回 17 个 `jcc_*` 工具；"
         "`tools/call jcc_status` 返回 `isError:false` 且含三个 source 状态。\n\n"
         "### S7 机器可读输出\n"
         "- 触发：脚本/pipeline 消费。\n"
         "- 步骤：一律 `jcc --json <命令>`，用 `jq` 或 Python 解析。\n"
         "- 判据：成功 `ok=true`，失败退出码 1 且 `ok=false`。\n"
+        "\n"
+        "### S8 看两个版本改了什么\n"
+        "- 触发：版本更新后想结构化核对英雄/装备/羁绊/海克斯/机制的新增、移除与数值调整。\n"
+        "- 步骤：`jcc changes`（当前版 vs 上一版）或 `jcc changes <FROM> <TO>`；"
+        "按需加 `--category hero --keyword 安妮 --only nerf`。\n"
+        "- 判据：每条带公告 id/版本数据与日期；方向/解析不确定的标「待确认」；"
+        "公告无调整章节或缺失时输出「解析提示」，不生成解读/摘要/玩法建议。\n"
     )
     out.append("## 5. 错误码速查\n")
     out.append(

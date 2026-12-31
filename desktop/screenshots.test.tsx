@@ -1,6 +1,7 @@
 /** 真实网络截图验收：浅色/深色下 阵容排行、阵容详情、资料库（含悬浮与详情）、推荐阵容、总览、检索与公告；另用桩数据截个人数据页。 */
 import { open, test, type AccessibilityNode } from "nsh/test";
 import { openOptions } from "./test-fixtures";
+import { changesOpenOptions } from "./changes-fixtures";
 
 const live = { ...openOptions, network: "live" as const };
 
@@ -226,3 +227,29 @@ test("odds screenshots (stub data): light and dark", async () => {
     await app.screenshot(`shots/odds-${colorScheme}.png`);
   }
 }, 60000);
+
+test("version changes screenshots (stub data): light and dark", async () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const app = await open("./App.tsx", { ...changesOpenOptions, colorScheme });
+    await app.waitFor("阵容排行");
+    await app.press("role:button[版本变动]");
+    await app.waitUntil(() => app.texts().some((text) => text.startsWith("19.19.3 → 19.19.4")));
+    await app.waitFor("安妮");
+    await app.waitFor("待确认");
+    await app.wait(800);
+    await app.screenshot(`shots/version-changes-${colorScheme}.png`);
+  }
+}, 60000);
+
+test("live screenshots: version changes (light/dark)", async () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const app = await open("./App.tsx", { ...live, colorScheme });
+    await app.waitFor("琴女17", { timeout: 30000 });
+    await app.press("role:button[版本变动]");
+    await app.waitFor("两个版本的差异", { timeout: 30000 });
+    await app.waitFor("全部类别", { timeout: 30000 });
+    await app.waitUntil(() => app.texts().some((text) => text.startsWith("来源：")), { timeout: 30000 });
+    await app.wait(2000);
+    await app.screenshot(`shots/version-changes-live-${colorScheme}.png`);
+  }
+}, 120000);

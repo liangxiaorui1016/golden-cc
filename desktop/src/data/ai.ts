@@ -113,6 +113,13 @@ export const MCP_GROUPS: McpGroup[] = [
     tools: ["jcc_maomi_comps", "jcc_maomi_updates", "jcc_maomi_update"],
   },
   {
+    id: "changes",
+    name: "版本与概率",
+    summary: "版本变动与抽卡概率",
+    art: { kind: "trait", name: "护卫" },
+    tools: ["jcc_changes", "jcc_odds"],
+  },
+  {
     id: "system",
     name: "系统",
     summary: "版本与缓存信息",

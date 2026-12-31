@@ -6,6 +6,7 @@ from pathlib import Path
 
 from jcc_cli.cache import Cache
 from jcc_cli.mcp import HANDLERS, TOOLS, handle_message
+from jcc_cli import service
 
 
 def _cache(tmp_path):
@@ -93,3 +94,58 @@ def test_subprocess_stdio_handshake():
     assert json.loads(line1)["result"]["serverInfo"]["name"] == "jcc"
     tools = json.loads(line2)["result"]["tools"]
     assert len(tools) == len(TOOLS)
+
+
+def test_changes_tool_registered():
+    names = {tool["name"] for tool in TOOLS}
+    assert "jcc_changes" in names
+    assert "jcc_changes" in HANDLERS
+    tool = next(tool for tool in TOOLS if tool["name"] == "jcc_changes")
+    properties = tool["inputSchema"]["properties"]
+    assert {"from", "to", "categories", "keyword", "only"} <= set(properties)
+
+
+def test_changes_tool_call_passes_filters(tmp_path, monkeypatch):
+    captured = {}
+
+    def fake_changes(cache, **kwargs):
+        captured.update(kwargs)
+        return {
+            "source": "official",
+            "from": {"version": "19.19.3"},
+            "to": {"version": "19.19.4"},
+            "items": [],
+            "groups": {},
+            "summary": {"total": 0},
+            "warnings": [],
+            "notes": [],
+        }
+
+    monkeypatch.setattr(service, "changes", fake_changes)
+    cache = _cache(tmp_path)
+    resp = handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "jcc_changes",
+                "arguments": {
+                    "from": "19.19.3",
+                    "to": "19.19.4",
+                    "categories": ["hero", "equip"],
+                    "keyword": "安妮",
+                    "only": "nerf",
+                },
+            },
+        },
+        cache,
+    )
+    result = resp["result"]
+    assert result["isError"] is False
+    assert json.loads(result["content"][0]["text"])["ok"] is True
+    assert captured["from_version"] == "19.19.3"
+    assert captured["to_version"] == "19.19.4"
+    assert captured["categories"] == ["hero", "equip"]
+    assert captured["keyword"] == "安妮"
+    assert captured["only"] == "nerf"

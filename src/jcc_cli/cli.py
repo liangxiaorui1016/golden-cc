@@ -813,6 +813,148 @@ def odds_cmd(
     _emit(state, data, _render_odds)
 
 
+# ---------------- 版本变动 ----------------
+
+
+def _change_source_text(item: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for source in item.get("sources") or []:
+        if source.get("kind") == "announcement":
+            label = source.get("versionLabel") or ""
+            text = "公告"
+            if label:
+                text += f" {label}"
+            if source.get("announcementId"):
+                text += f" #{source.get('announcementId')}"
+            if source.get("date"):
+                text += f" · {source.get('date')}"
+            parts.append(text)
+        elif source.get("kind") == "versionData":
+            text = f"版本数据 {source.get('file') or ''}".strip()
+            if source.get("version"):
+                text += f" · {source.get('version')}"
+            if source.get("date"):
+                text += f" · {source.get('date')}"
+            parts.append(text)
+    return "；".join(parts)
+
+
+def _render_changes(data: dict[str, Any]) -> str:
+    from .changes import CATEGORIES, CHANGE_LABELS, DIRECTION_LABELS
+
+    frm = data.get("from") or {}
+    to = data.get("to") or {}
+    lines = [
+        f"版本变动 {frm.get('version')} → {to.get('version')}  "
+        f"（{to.get('seasonName') or to.get('season') or '-'} · "
+        f"{frm.get('startDate') or '-'} → {to.get('startDate') or '-'}）"
+    ]
+    announcement = to.get("announcement") or {}
+    if announcement:
+        label = announcement.get("label") or ""
+        lines.append(
+            f"公告：{label + ' ' if label else ''}{announcement.get('title') or ''}  "
+            f"({announcement.get('date') or '-'}, id={announcement.get('id') or '-'})"
+        )
+    else:
+        lines.append("公告：未找到对应的官方更新公告（仅比较官方版本数据）")
+    summary = data.get("summary") or {}
+    lines.append(
+        f"共 {summary.get('total', 0)} 条：新增 {summary.get('added', 0)} · "
+        f"移除 {summary.get('removed', 0)} · 数值调整 {summary.get('adjusted', 0)} · "
+        f"待确认 {summary.get('pending', 0)} · 方向待确认 {summary.get('directionPending', 0)}"
+    )
+    groups = data.get("groups") or {}
+    for category, label in CATEGORIES:
+        group = groups.get(category) or {}
+        if not any(group.get(key) for key in ("added", "removed", "adjusted")):
+            continue
+        lines.append("")
+        lines.append(f"【{label}】")
+        for change in ("added", "removed", "adjusted"):
+            entries = group.get(change) or []
+            if not entries:
+                continue
+            lines.append(f"{CHANGE_LABELS[change]}（{len(entries)}）")
+            for item in entries:
+                tags: list[str] = []
+                if change == "adjusted":
+                    tags.append(DIRECTION_LABELS.get(item.get("direction"), "方向待确认"))
+                if item.get("confidence") == "pending":
+                    tags.append("待确认")
+                suffix = f" [{' · '.join(tags)}]" if tags else ""
+                lines.append(f"  - {item.get('name')}{suffix}")
+                for change_item in item.get("changes") or []:
+                    text = short_text(change_item.get("text"), 240)
+                    if text:
+                        lines.append(f"      {text}")
+                source_text = _change_source_text(item)
+                if source_text:
+                    lines.append(f"      来源：{source_text}")
+    if not data.get("items"):
+        lines.append("")
+        lines.append("没有匹配的变更。")
+    warnings = data.get("warnings") or []
+    if warnings:
+        lines.append("")
+        lines.append("解析提示：")
+        for warning in warnings:
+            lines.append(f"  - {warning}")
+    notes = data.get("notes") or []
+    if notes:
+        lines.append("")
+        for note in notes:
+            lines.append(f"* {note}")
+    return "\n".join(lines)
+
+
+@cli.command(
+    "changes",
+    help=(
+        "两个官方版本之间的结构化变动：新增/移除/数值调整（不做解读、摘要或玩法建议）。"
+        "省略版本时比较当前官方版本与上一版本；只给一个版本时视为 TO。"
+    ),
+)
+@click.argument("from_version", metavar="[FROM]", required=False)
+@click.argument("to_version", metavar="[TO]", required=False)
+@click.option(
+    "--category",
+    "categories",
+    multiple=True,
+    type=click.Choice(["hero", "equip", "trait", "augment", "mechanic"]),
+    help="筛选类别（英雄/装备/羁绊/海克斯/机制），可重复",
+)
+@click.option("--keyword", default=None, help="按名称或调整内容包含过滤")
+@click.option(
+    "--only",
+    type=click.Choice(["buff", "nerf"]),
+    default=None,
+    help="仅看增强或削弱（按属性语义与数值方向判定，方向不明的条目不计入）",
+)
+@click.pass_obj
+@guard
+def changes_cmd(
+    state: State,
+    from_version: str | None,
+    to_version: str | None,
+    categories: tuple[str, ...],
+    keyword: str | None,
+    only: str | None,
+) -> None:
+    if from_version and not to_version:
+        # `jcc changes 19.2d`：单个版本视为目标版本。
+        from_version, to_version = None, from_version
+    data = service.changes(
+        state.cache,
+        from_version=from_version,
+        to_version=to_version,
+        categories=categories or None,
+        keyword=keyword,
+        only=only,
+    )
+    _emit(state, data, _render_changes)
+
+
 # ---------------- MCP ----------------
 
 @cli.command("mcp", help="以 stdio 方式启动 MCP 服务器（等价于 jcc-mcp）")
