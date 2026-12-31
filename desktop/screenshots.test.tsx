@@ -253,7 +253,7 @@ test("live screenshots: version changes (light/dark)", async () => {
     await app.waitFor("两个版本的差异", { timeout: 30000 });
     await app.waitFor("全部类别", { timeout: 30000 });
     await app.waitUntil(
-      () => app.texts().some((text) => text === "增强" || text === "削弱" || text === "方向待确认"),
+      () => app.texts().some((text) => text === "增强" || text === "削弱" || text === "调整"),
       { timeout: 30000 },
     );
     await app.wait(2000);

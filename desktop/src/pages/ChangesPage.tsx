@@ -25,7 +25,6 @@ import {
 import {
   CATEGORY_LABELS,
   CHANGE_CATEGORIES,
-  DIRECTION_LABELS,
   filterChangeItems,
   groupChangeItems,
   loadVersionChanges,
@@ -54,26 +53,14 @@ const ONLY_ITEMS: SelectItem[] = [
   { value: "nerf", title: "仅削弱" },
 ];
 
-function sourceText(item: VersionChangeItem): string {
-  const parts = item.sources.map((source) => {
-    if (source.kind === "announcement") {
-      const label = source.versionLabel ? ` ${source.versionLabel}` : "";
-      const date = source.date ? ` · ${source.date}` : "";
-      return `公告${label}${date}`;
-    }
-    const file = source.file ? ` ${source.file}` : "";
-    const version = source.version ? ` · ${source.version}` : "";
-    const date = source.date ? ` · ${source.date}` : "";
-    return `版本数据${file}${version}${date}`;
-  });
-  return parts.length > 0 ? parts.join("；") : "—";
-}
-
-/** 卡片/详情左上角的标签：新增、移除或增强/削弱/混合变化/方向待确认。 */
+/** 卡片/详情上的标签：新增、移除、增强、削弱、混合变化；判断不出方向的中性条目统称「调整」。 */
 function changeLabel(item: VersionChangeItem): string {
   if (item.change === "added") return "新增";
   if (item.change === "removed") return "移除";
-  return DIRECTION_LABELS[item.direction];
+  if (item.direction === "buff") return "增强";
+  if (item.direction === "nerf") return "削弱";
+  if (item.direction === "mixed") return "混合变化";
+  return "调整";
 }
 
 function pillTone(item: VersionChangeItem): string {
@@ -255,8 +242,6 @@ function ChangeDetailDialog(props: {
                   </Each>
                 </View>
               </If>
-
-              <Text class="text-xs text-muted-foreground">来源：{sourceText(current())}</Text>
 
               <DialogFooter>
                 <DialogClose>关闭</DialogClose>

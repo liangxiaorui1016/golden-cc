@@ -46,14 +46,15 @@ test("版本变动页：当前版 vs 上一版、筛选与待确认", async () =
   await app.waitFor("测试符文");
   await app.waitFor("待确认");
   await app.waitFor("一步到位");
+  await app.waitFor("调整");
+  await app.waitUntil(() => !app.texts().some((text) => text.includes("方向待确认")));
+  await app.waitUntil(() => !app.texts().some((text) => text.includes("来源：")));
 
-  // 卡片上只给一行摘要；点击后才在详情卡片里看到逐条改动与来源。
+  // 卡片上只给一行摘要；点击后打开详情卡片，关闭后详情消失。
   await app.press("label:查看安妮的变动");
   await app.waitFor("关闭");
-  await app.waitUntil(() => app.texts().some((text) => text.includes("公告 19.2d")));
   await app.press("关闭");
   await app.waitFor("关闭", { state: "gone" });
-  await app.waitUntil(() => !app.texts().some((text) => text.includes("公告 19.2d")));
 
   await app.press("label:筛选增强或削弱");
   await app.waitFor("仅削弱");
