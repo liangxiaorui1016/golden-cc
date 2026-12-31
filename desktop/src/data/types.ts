@@ -228,6 +228,23 @@ export interface EquipStatsRow {
   recommendedHeroes?: RecommendedHero[];
 }
 
+export interface HexCompHeroRow {
+  heroId: string;
+  name: string;
+  price?: number;
+  isCarry?: boolean;
+  isCore?: boolean;
+}
+
+export interface HexCompRow {
+  compId: string;
+  name: string;
+  sampleCount: number;
+  avgPlacement?: number | null;
+  top4Rate?: number | null;
+  heroes: HexCompHeroRow[];
+}
+
 export interface HexStatsRow {
   hexId: number | string;
   name: string;

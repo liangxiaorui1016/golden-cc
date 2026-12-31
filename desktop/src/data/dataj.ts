@@ -15,6 +15,8 @@ import type {
   ExplorerSelection,
   ExplorerTarget,
   GameVersion,
+  HexCompHeroRow,
+  HexCompRow,
   PieceKind,
   StatsKind,
   StatsRowMap,
@@ -502,6 +504,74 @@ export async function fetchStats<K extends StatsKind>(
   const rows = normalizeStatsRows(kind, (extractInitialRows(html) ?? []) as StatsRowMap[K][]);
   statsCache.set(key, { at: Date.now(), rows });
   return rows;
+}
+
+const hexCompCache = new Map<string, TimedEntry<HexCompRow[]>>();
+const hexCompInflight = new Map<string, Promise<HexCompRow[]>>();
+
+function hexCompOf(raw: unknown): HexCompRow | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  const rawId = record["compId"];
+  const compId = typeof rawId === "string" || typeof rawId === "number" ? String(rawId).trim() : "";
+  if (!compId) return null;
+  const heroes: HexCompHeroRow[] = [];
+  const rawHeroes = Array.isArray(record["heroes"]) ? record["heroes"] : [];
+  for (const item of rawHeroes) {
+    if (!item || typeof item !== "object") continue;
+    const hero = item as Record<string, unknown>;
+    const name = typeof hero["heroName"] === "string" ? hero["heroName"].trim() : "";
+    if (!name) continue;
+    const rawHeroId = hero["heroId"];
+    const heroId =
+      typeof rawHeroId === "string" || typeof rawHeroId === "number" ? String(rawHeroId).trim() : name;
+    const heroRow: HexCompHeroRow = { heroId: heroId || name, name };
+    const price = numeric(hero["price"]);
+    if (price !== null) heroRow.price = price;
+    if (hero["isCarry"] === true) heroRow.isCarry = true;
+    if (hero["isCore"] === true) heroRow.isCore = true;
+    heroes.push(heroRow);
+  }
+  const row: HexCompRow = {
+    compId,
+    name: typeof record["name"] === "string" ? record["name"] : "",
+    sampleCount: numeric(record["sampleCount"]) ?? 0,
+    heroes,
+  };
+  const avgPlacement = numeric(record["avgPlacement"]);
+  if (avgPlacement !== null) row.avgPlacement = avgPlacement;
+  const top4Rate = numeric(record["top4Rate"]);
+  if (top4Rate !== null) row.top4Rate = top4Rate;
+  return row;
+}
+
+export async function fetchHexComps(
+  hexId: string | number,
+  signal?: AbortSignal,
+  setId = DEFAULT_SET_ID,
+): Promise<HexCompRow[]> {
+  const id = String(hexId ?? "").trim();
+  if (!id) return [];
+  const gameVersion = await resolveVersion(signal, setId);
+  const key = `${id}:${setId}:${gameVersion}`;
+  const hit = hexCompCache.get(key);
+  if (hit && Date.now() - hit.at < STATS_TTL) return hit.value;
+  const running = hexCompInflight.get(key);
+  if (running) return running;
+  const task = (async () => {
+    const data = await getData<unknown[]>(
+      `/stats/hex/${encodeURIComponent(id)}/comps`,
+      { setId, gameVersion },
+      signal,
+    );
+    const rows = (Array.isArray(data) ? data : [])
+      .map(hexCompOf)
+      .filter((row): row is HexCompRow => row !== null);
+    hexCompCache.set(key, { at: Date.now(), value: rows });
+    trimCache(hexCompCache, 120);
+    return rows;
+  })();
+  return trackInflight(hexCompInflight, key, task);
 }
 
 /** 按名称解析检索器目标时保留的规则构造（与 CLI 同一请求契约）。 */

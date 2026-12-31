@@ -1,5 +1,7 @@
+import { heroPicture } from "./official";
 import type {
   EquipStatsRow,
+  HexCompRow,
   HexStatsRow,
   OfficialSeason,
   OfficialSeasonEntry,
@@ -270,6 +272,71 @@ export function traitHeroes(season: OfficialSeason | null, traitId: string | num
   return [...seen.values()].sort(
     (left, right) => (left.price ?? 0) - (right.price ?? 0) || left.name.localeCompare(right.name, "zh"),
   );
+}
+
+export interface StatHexHero {
+  name: string;
+  picture?: string;
+  price?: number;
+  sampleCount: number;
+}
+
+function heroNameKey(value: string): string {
+  return value.replace(/[·\s\u3000]/g, "");
+}
+
+function hexHeroPicture(
+  season: OfficialSeason | null,
+  heroId: string,
+  name: string,
+): string | undefined {
+  if (!season) return undefined;
+  const direct = heroPicture(season, heroId);
+  if (direct) return direct;
+  const key = heroNameKey(name);
+  if (!key) return undefined;
+  for (const entry of Object.values(season.heroes)) {
+    if (heroNameKey(entry.name ?? "") !== key) continue;
+    const picture = entry.picture || entry.icon;
+    if (picture) return picture;
+  }
+  return undefined;
+}
+
+export function hexHeroes(
+  comps: HexCompRow[],
+  season: OfficialSeason | null,
+  limit = 8,
+): StatHexHero[] {
+  const total = comps.reduce((sum, comp) => sum + (comp.sampleCount > 0 ? comp.sampleCount : 0), 0);
+  if (total <= 0) return [];
+  const buckets = new Map<string, { hero: StatHexHero; heroId: string }>();
+  for (const comp of comps) {
+    if (!(comp.sampleCount > 0)) continue;
+    for (const hero of comp.heroes) {
+      const key = hero.heroId || hero.name;
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.hero.sampleCount += comp.sampleCount;
+        continue;
+      }
+      const row: StatHexHero = {
+        name: hero.name,
+        sampleCount: comp.sampleCount,
+      };
+      if (hero.price !== undefined && hero.price > 0) row.price = hero.price;
+      buckets.set(key, { hero: row, heroId: hero.heroId || hero.name });
+    }
+  }
+  return [...buckets.values()]
+    .map((entry) => ({
+      ...entry.hero,
+      picture: hexHeroPicture(season, entry.heroId, entry.hero.name),
+    }))
+    .sort(
+      (left, right) => right.sampleCount - left.sampleCount || left.name.localeCompare(right.name, "zh"),
+    )
+    .slice(0, limit);
 }
 
 export function shortenText(text: string, max = 70): string {

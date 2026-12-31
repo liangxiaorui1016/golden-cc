@@ -2,6 +2,7 @@ import { expect, open, test } from "nsh/test";
 import {
   equipDescriptionParts,
   hexDescriptionParts,
+  hexHeroes,
   splitSentences,
   traitDescriptionParts,
   traitTiers,
@@ -241,4 +242,167 @@ test("羁绊详情：激活档位每档只用官方档位六边形（阈值压�
       expect(number.y + number.height).toBeLessThanOrEqual(first.y + first.height);
     }
   }
+});
+
+const hexComps = [
+  {
+    compId: "126",
+    name: "6护卫",
+    sampleCount: 100,
+    avgPlacement: 2.84,
+    top4Rate: 82.76,
+    heroes: [
+      { id: "2419", heroId: "3566", heroName: "奎桑提", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 3 },
+      { id: "2420", heroId: "2567", heroName: "萨勒芬妮", heroType: 0, isCarry: false, isSubCarry: false, isCore: true, price: 2 },
+    ],
+    traits: [{ id: "84770103", name: "护卫" }],
+    equips: [],
+  },
+  {
+    compId: "127",
+    name: "音乐总监",
+    sampleCount: 40,
+    avgPlacement: 3.2,
+    top4Rate: 70.2,
+    heroes: [
+      { id: "2421", heroId: "3566", heroName: "奎桑提", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 3 },
+      { id: "2422", heroId: "2563", heroName: "烈娜塔戈拉斯克", heroType: 0, isCarry: true, isSubCarry: false, isCore: true, price: 2 },
+    ],
+    traits: [{ id: "85700101", name: "古典乐" }],
+    equips: [],
+  },
+];
+
+const hexNetwork = {
+  ...emptyVideos,
+  "GET https://www.dataj.cc/api/web/gamedata/gameVersion?setId=19": {
+    body: { code: 200, data: [{ gameVersion: "19.2d", startTime: "2026-12-24T01:00:00.000Z" }] },
+  },
+  "GET https://www.dataj.cc/api/web/stats/hex/3137/comps?setId=19&gameVersion=19.2d": {
+    body: { code: 200, data: hexComps },
+  },
+};
+
+const hexCompRows = [
+  {
+    compId: "126",
+    name: "6护卫",
+    sampleCount: 100,
+    heroes: [
+      { heroId: "3566", name: "奎桑提", price: 3 },
+      { heroId: "2567", name: "萨勒芬妮", price: 2, isCore: true },
+    ],
+  },
+  {
+    compId: "127",
+    name: "音乐总监",
+    sampleCount: 40,
+    heroes: [
+      { heroId: "3566", name: "奎桑提", price: 3 },
+      { heroId: "2563", name: "烈娜塔戈拉斯克", price: 2, isCarry: true },
+    ],
+  },
+];
+
+test("海克斯推荐英雄：按阵容样本加权聚合、降序截断，头像按官方 id 与名称兜底", () => {
+  const season = {
+    mode: "19",
+    season: "S20",
+    channel: "11",
+    officialVersion: "19.19.4",
+    seasonName: "棱彩音乐盛典",
+    heroes: {
+      "13558": {
+        id: "13558",
+        name: "奎桑提",
+        picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/hero/s19_head_ksante.png",
+      },
+      "12563": {
+        id: "12563",
+        name: "烈娜塔·戈拉斯克",
+        picture: "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/hero/s19_head_renata.png",
+      },
+    },
+    equips: {},
+    traits: {},
+    hexes: {},
+  };
+  const heroes = hexHeroes(hexCompRows, season);
+  expect(heroes.map((hero) => hero.name)).toEqual(["奎桑提", "萨勒芬妮", "烈娜塔戈拉斯克"]);
+  expect(heroes.map((hero) => hero.sampleCount)).toEqual([140, 100, 40]);
+  expect(heroes[0].picture).toContain("s19_head_ksante.png");
+  expect(heroes[0].price).toBe(3);
+  expect(heroes[2].picture).toContain("s19_head_renata.png");
+  expect(heroes[1].picture).toBeUndefined();
+  expect(hexHeroes(hexCompRows, season, 2).map((hero) => hero.name)).toEqual(["奎桑提", "萨勒芬妮"]);
+  expect(hexHeroes(hexCompRows, null)[0].picture).toBeUndefined();
+  expect(hexHeroes([], season)).toEqual([]);
+  expect(
+    hexHeroes(
+      [
+        {
+          compId: "9",
+          name: "空样本",
+          sampleCount: 0,
+          heroes: [{ heroId: "3566", name: "奎桑提", price: 3 }],
+        },
+      ],
+      season,
+    ),
+  ).toEqual([]);
+});
+
+test("海克斯详情：推荐英雄区块在指标条下方、适用阶段上方，样本按阵容加权", async () => {
+  const app = await open("./StatsDetailHexHarness.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: hexNetwork,
+  });
+  await app.waitFor("推荐英雄");
+  await app.waitFor("适用阶段");
+  await app.waitFor("视频讲解", { state: "gone" });
+  const texts = app.texts();
+  expect(texts).toContain("3 名 · 2 套阵容");
+  for (const name of ["奎桑提", "萨勒芬妮", "烈娜塔戈拉斯克"]) {
+    expect(texts).toContain(name);
+  }
+  expect(texts).toContain("样本 140");
+  expect(texts).toContain("样本 100");
+  expect(texts).toContain("样本 40");
+  const strip = app.layout("text:前四率");
+  const heroes = app.layout("text:推荐英雄");
+  const stage = app.layout("text:适用阶段");
+  expect(strip).not.toBeNull();
+  expect(heroes).not.toBeNull();
+  expect(stage).not.toBeNull();
+  if (strip && heroes && stage) {
+    expect(heroes.y).toBeGreaterThan(strip.y);
+    expect(stage.y).toBeGreaterThan(heroes.y);
+  }
+});
+
+test("海克斯详情：推荐英雄接口失败或没有阵容时整块不渲染，主内容照常", async () => {
+  const app = await open("./StatsDetailHexHarness.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: {
+      ...emptyVideos,
+      "GET https://www.dataj.cc/api/web/gamedata/gameVersion?setId=19": {
+        body: { code: 200, data: [{ gameVersion: "19.2d", startTime: "2026-12-24T01:00:00.000Z" }] },
+      },
+      "GET https://www.dataj.cc/api/web/stats/hex/3137/comps?setId=19&gameVersion=19.2d": {
+        status: 404,
+        body: "not found",
+      },
+    },
+  });
+  await app.waitFor("适用阶段");
+  await app.waitFor("视频讲解", { state: "gone" });
+  await app.wait(400);
+  const texts = app.texts();
+  expect(texts).not.toContain("推荐英雄");
+  expect(texts).toContain("适用阶段");
+  expect(texts).toContain("前四率");
 });

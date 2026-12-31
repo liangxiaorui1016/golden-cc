@@ -1,5 +1,6 @@
-import { Scroll, Text, View } from "nsh";
+import { resource, Scroll, Text, View } from "nsh";
 import { Icon } from "nsh-ui";
+import { fetchHexComps } from "../data/dataj";
 import type {
   EquipStatsRow,
   HexStatsRow,
@@ -14,6 +15,7 @@ import {
   equipRecipe,
   hexDescriptionParts,
   hexEntry,
+  hexHeroes,
   traitDescriptionParts,
   traitHeroes,
   traitTierEntries,
@@ -93,6 +95,27 @@ function TierList(props: { tiers: TierRow[] }) {
         )}
       </Each>
     </View>
+  );
+}
+
+function HexHeroes(props: { hexId: string; season: OfficialSeason | null; accent: string }) {
+  const comps = resource(
+    () => props.hexId || undefined,
+    async (hexId, { signal }) => fetchHexComps(hexId, signal),
+  );
+  const list = () => comps() ?? [];
+  const heroes = (): HeroItem[] => hexHeroes(list(), props.season);
+  return (
+    <If when={heroes().length > 0}>
+      <Panel class="gap-3 p-4">
+        <SectionHeader
+          title="推荐英雄"
+          hint={`${heroes().length} 名 · ${list().length} 套阵容`}
+          accent={props.accent}
+        />
+        <HeroGrid heroes={heroes()} />
+      </Panel>
+    </If>
   );
 }
 
@@ -273,6 +296,10 @@ export function StatsDetail(props: {
               </Panel>
             </If>
           </View>
+        </If>
+
+        <If when={kind() === "hex"}>
+          <HexHeroes hexId={String(hex().hexId ?? "")} season={season()} accent={accent()} />
         </If>
 
         <If when={kind() === "hex" && roundStats().length > 0}>
