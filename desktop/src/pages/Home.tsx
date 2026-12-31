@@ -28,6 +28,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
+import { newsBadge } from "../newsMeta";
 import { CompCard } from "../components/CompCard";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { GameIcon } from "../components/GameIcon";
@@ -75,7 +76,9 @@ function topRows(kind: StatsKind, rows: AnyRow[] | undefined, limit = 5): AnyRow
 function QuickTile(props: {
   icon: IconName;
   title: string;
-  hint?: string;
+  hint: string;
+  tone: string;
+  ink: string;
   badge?: string;
   onPress: () => void;
 }) {
@@ -83,18 +86,26 @@ function QuickTile(props: {
     <Button
       variant="outline"
       size="md"
-      icon={props.icon}
       accessibilityLabel={`打开${props.title}`}
       accessibilityHint={props.hint}
       onPress={props.onPress}
-      class="flex-1"
+      class="h-auto min-w-[210px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border-border bg-card px-3 py-3 text-left"
     >
-      {props.title}
-      <If when={props.badge}>
-        <Badge variant="secondary" class="tabular-nums">
-          {props.badge}
-        </Badge>
-      </If>
+      <View class={`size-10 flex-none items-center justify-center rounded-xl ${props.tone}`}>
+        <Icon name={props.icon} size="md" class={props.ink} />
+      </View>
+      <View class="min-w-0 flex-1 gap-0.5">
+        <View class="flex-row items-center gap-1.5">
+          <Text class="flex-none text-sm font-semibold text-foreground">{props.title}</Text>
+          <If when={props.badge}>
+            <Badge variant="secondary" class="tabular-nums">
+              {props.badge}
+            </Badge>
+          </If>
+        </View>
+        <Text class="truncate text-xs text-muted-foreground">{props.hint}</Text>
+      </View>
+      <Icon name="chevron-right" size="sm" class="flex-none text-muted-foreground" />
     </Button>
   );
 }
@@ -214,7 +225,9 @@ export function Home() {
       .slice(0, 4);
   });
 
-  const latestNews = computed(() => (newsRes()?.items ?? []).slice(0, 4));
+  const latestNews = computed(() =>
+    (newsRes()?.items ?? []).slice(0, 4).map((item) => ({ id: item.id, item, badge: newsBadge(item.title) })),
+  );
 
   const loadingRank = () => {
     const state = rankRes.state();
@@ -330,13 +343,36 @@ export function Home() {
         </View>
 
         <View class="flex-row flex-wrap gap-2">
-          <QuickTile icon="search" title="数据检索" hint="按手牌反查阵容" onPress={goExplorer} />
-          <QuickTile icon="archive" title="推荐阵容" hint="阵容与运营思路" onPress={goOfficial} />
-          <QuickTile icon="info" title="公告" hint="版本更新与活动" onPress={goNews} />
+          <QuickTile
+            icon="search"
+            title="数据检索"
+            hint="按手牌反查阵容"
+            tone="bg-chart-1/10"
+            ink="text-chart-1"
+            onPress={goExplorer}
+          />
+          <QuickTile
+            icon="archive"
+            title="推荐阵容"
+            hint="阵容与运营思路"
+            tone="bg-chart-2/10"
+            ink="text-chart-2"
+            onPress={goOfficial}
+          />
+          <QuickTile
+            icon="info"
+            title="公告"
+            hint="版本更新与活动"
+            tone="bg-gold/10"
+            ink="text-gold"
+            onPress={goNews}
+          />
           <QuickTile
             icon="check"
             title="我的收藏"
             hint={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
+            tone="bg-chart-3/10"
+            ink="text-chart-3"
             badge={`${favorites().comps.length + favorites().official.length}`}
             onPress={goFavorites}
           />
@@ -433,19 +469,26 @@ export function Home() {
                 when={latestNews().length > 0}
                 else={<Text class="px-2 py-3 text-sm text-muted-foreground">暂无公告</Text>}
               >
-                <Each of={latestNews()} key={(item) => item.id}>
-                  {(item) => (
+                <Each of={latestNews()} key={(row) => row.id}>
+                  {(row) => (
                     <Button
                       variant="ghost"
                       size="sm"
-                      accessibilityLabel={`查看公告${item().title}`}
-                      onPress={() => openNews(item().id, item().title)}
+                      accessibilityLabel={`查看公告${row().item.title}`}
+                      onPress={() => openNews(row().item.id, row().item.title)}
                       class="h-auto w-full flex-row items-center justify-start gap-3 rounded-lg px-2 py-2 text-left"
                     >
                       <Text class="w-20 flex-none text-xs tabular-nums text-muted-foreground">
-                        {timeShort(item().publishTime || item().created).slice(0, 10)}
+                        {timeShort(row().item.publishTime || row().item.created).slice(0, 10)}
                       </Text>
-                      <Text class="min-w-0 flex-1 truncate text-sm text-foreground">{item().title}</Text>
+                      <Badge
+                        variant="outline"
+                        class={`flex-none ${row().badge.rootClass}`}
+                        labelClass={row().badge.labelClass}
+                      >
+                        {row().badge.label}
+                      </Badge>
+                      <Text class="min-w-0 flex-1 truncate text-sm text-foreground">{row().item.title}</Text>
                       <Icon name="chevron-right" size="xs" class="text-muted-foreground" />
                     </Button>
                   )}
