@@ -174,3 +174,29 @@ test("profile screenshots (stub data): light and dark", async () => {
     await app.screenshot(`shots/profile-${colorScheme}.png`);
   }
 }, 120000);
+
+test("narrow window screenshots (1024): comp detail, equip detail and home", async () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const app = await open("./App.tsx", { ...openOptions, width: 1024, height: 680, colorScheme });
+    await app.waitFor("琴女17");
+    await app.press("role:button[查看琴女17]");
+    await app.waitFor("名次分布", { timeout: 15000 });
+    await app.wait(1200);
+    await app.screenshot(`shots/comp-detail-1024-${colorScheme}.png`);
+    await app.press("label:返回阵容排行");
+    await app.waitFor("琴女17");
+    await app.press("role:button[装备]");
+    await app.waitFor("资料库 · 成装");
+    await app.waitFor("蓝霸符");
+    await app.press("role:button[查看蓝霸符] >> nth=0");
+    await app.waitFor("推荐英雄");
+    await app.waitFor("合成路径", { timeout: 15000 });
+    await app.wait(1200);
+    await app.screenshot(`shots/stats-equip-detail-1024-${colorScheme}.png`);
+    await app.press("role:button[总览]");
+    await app.waitFor("当前版本强势阵容");
+    await app.waitUntil(() => app.texts().filter((text) => text === "按出场率").length >= 4, { timeout: 20000 });
+    await app.wait(2500);
+    await app.screenshot(`shots/home-1024-${colorScheme}.png`);
+  }
+}, 120000);

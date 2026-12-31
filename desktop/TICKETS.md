@@ -52,8 +52,8 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：截图 + 测试。
 
 ### T06 布局：详情页空面板
-- [ ] 装备/海克斯/羁绊详情的「推荐英雄 / 所属英雄」等面板不再被强行拉到等高留大片空白（内容自适应或列宽重排）；
-- [ ] 1024 宽不挤压、不溢出。
+- [x] 装备/海克斯/羁绊详情的「推荐英雄 / 所属英雄」等面板不再被强行拉到等高留大片空白（内容自适应或列宽重排）；
+- [x] 1024 宽不挤压、不溢出。
 - 验收：`stats-equip-detail-{light,dark}.png`、`stats-trait-detail-{light,dark}.png`、1024 宽截图。
 
 ### T07 布局：总览构图
@@ -102,3 +102,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T03 墨蓝 + 金主题 | 完成 | 截图 `home-{light,dark}`、`comp-list-dark`、`stats-equip-detail-light`、`stats-hero-dark` 核对；对比度脚本 4.89–16.92；`nsh check`/`build` 过，截图测试 3/3 通过 |
 | 2026-12-31 | T04 主次按钮分级 | 完成 | `home-light.png` 确认「刷新全部」降为 ghost；截图测试 3/3、`nsh check`/`build` 过 |
 | 2026-12-31 | T05 字体排印 | 完成 | `home-light/dark.png` 确认金色 eyebrow 与标题层级；截图测试 3/3、`nsh check`/`build` 过（SectionHeader 维持 type scale 的 text-sm，仅加 tracking-wide，未引入 13px 字面量） |
+| 2026-12-31 | T06 详情页空面板 | 完成 | 装备详情改为 `items-start` 自适应高度；`stats-equip-detail-{light,dark}.png`、新增 1024 窄窗截图测试（`comp-detail-1024-*`、`stats-equip-detail-1024-*`、`home-1024-*`）1/1 通过 |

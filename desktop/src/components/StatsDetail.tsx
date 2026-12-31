@@ -220,14 +220,13 @@ export function StatsDetail(props: {
         />
 
         <If when={kind() === "equip"}>
-          <View class="flex-row flex-wrap items-stretch gap-4">
+          <View class="flex-row flex-wrap items-start gap-4">
             <Panel class="min-w-[220px] flex-1 gap-3 p-4">
               <SectionHeader title="核心占比" accent={accent()} />
               <RateBars
                 top4Rate={row().top4Rate}
                 topRate={row().topRate}
                 playRate={row().playRate}
-                fill
               />
             </Panel>
             <Panel class="min-w-[440px] flex-[2] gap-3 p-4">
