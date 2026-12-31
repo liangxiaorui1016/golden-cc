@@ -52,7 +52,7 @@ export function NewsList() {
         subtitle={subtitle()}
         actions={
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             loading={data.state() === "refreshing"}
             onPress={() => data.refetch()}

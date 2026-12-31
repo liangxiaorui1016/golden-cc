@@ -123,7 +123,7 @@ export function CompList() {
         eyebrow="金铲铲国服 · 当前版本"
         actions={
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             loading={data.state() === "refreshing"}
             onPress={() => data.refetch()}

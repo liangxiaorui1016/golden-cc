@@ -203,7 +203,7 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
         title="我的数据"
         actions={
           <View class="flex-row items-center gap-2">
-            <Button variant="outline" size="sm" loading={profileStage() === "loading"} onPress={loadProfile}>
+            <Button variant="ghost" size="sm" loading={profileStage() === "loading"} onPress={loadProfile}>
               刷新
             </Button>
             <Button variant="ghost" size="sm" onPress={changeBinding}>更换角色</Button>

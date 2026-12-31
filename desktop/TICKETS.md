@@ -40,9 +40,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`home`、`comp-list`、`comp-detail`、`stats-equip-detail` 浅/深截图；`nsh check/build/test`。
 
 ### T04 层级：主次按钮分级
-- [ ] 页头「刷新 / 刷新全部」统一为 `ghost` + `refresh-cw` 图标（loading 时保留转圈）；
-- [ ] 每屏最多一个实心主按钮；复制/收藏保持 outline/ghost；
-- [ ] 补 `accessibilityLabel` 若有缺失。
+- [x] 页头「刷新 / 刷新全部」统一为 `ghost`（nsh-ui 图标集无 `refresh-cw`，不加图标；loading 时保留内置转圈）；
+- [x] 每屏最多一个实心主按钮；复制/收藏保持 outline/ghost；
+- [x] 补 `accessibilityLabel` 若有缺失。
 - 验收：截图 + 测试。
 
 ### T05 排印：标题体系与数字对齐
@@ -100,3 +100,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T01 文案去实现注释 | 完成 | grep 无残留；`nsh check`/`build` 过 |
 | 2026-12-31 | T02 计数句式统一 | 完成 | `nsh test App.test.tsx --target windows --headless` 14/14 通过 |
 | 2026-12-31 | T03 墨蓝 + 金主题 | 完成 | 截图 `home-{light,dark}`、`comp-list-dark`、`stats-equip-detail-light`、`stats-hero-dark` 核对；对比度脚本 4.89–16.92；`nsh check`/`build` 过，截图测试 3/3 通过 |
+| 2026-12-31 | T04 主次按钮分级 | 完成 | `home-light.png` 确认「刷新全部」降为 ghost；截图测试 3/3、`nsh check`/`build` 过 |

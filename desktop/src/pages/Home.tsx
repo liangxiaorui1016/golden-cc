@@ -257,7 +257,7 @@ export function Home() {
         title="总览"
         eyebrow="金铲铲国服 · 当前版本"
         actions={
-          <Button variant="outline" size="sm" loading={refreshing()} onPress={refreshAll}>
+          <Button variant="ghost" size="sm" loading={refreshing()} onPress={refreshAll}>
             刷新全部
           </Button>
         }
