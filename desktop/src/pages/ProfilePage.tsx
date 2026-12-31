@@ -39,24 +39,12 @@ import {
 import { firstChar, formatDelta, formatInt, formatPercent } from "../format";
 import { DistributionBars } from "../components/DistributionBars";
 import { HeroPortrait } from "../components/HeroPortrait";
+import { SegmentMeter } from "../components/RateBars";
 import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { PageHeader } from "../ui/PageHeader";
 import { PageEnter } from "../ui/PageEnter";
-
-function rankBg(rank: number): string {
-  switch (rank) {
-    case 1: return "bg-rank-1";
-    case 2: return "bg-rank-2";
-    case 3: return "bg-rank-3";
-    case 4: return "bg-rank-4";
-    case 5: return "bg-rank-5";
-    case 6: return "bg-rank-6";
-    case 7: return "bg-rank-7";
-    default: return "bg-rank-8";
-  }
-}
 
 function battleDate(seconds: number | null): string {
   if (!seconds) return "—";
@@ -83,25 +71,10 @@ function PersonalRateBars(props: { top4Rate?: number | null; firstRate?: number 
     { key: "top4", label: "前四率", value: props.top4Rate, tone: "bg-chart-1" },
     { key: "first", label: "吃鸡率", value: props.firstRate, tone: "bg-chart-2" },
   ];
-  const clamp = (value: number | null | undefined) =>
-    value === null || value === undefined || Number.isNaN(value) ? 0 : Math.max(0, Math.min(100, value));
   return (
-    <View class="gap-2">
+    <View class="gap-3">
       <Each of={rows()} key={(row) => row.key}>
-        {(row) => (
-          <View class="flex-row items-center gap-2">
-            <Text class="w-14 flex-none text-xs text-muted-foreground">{row().label}</Text>
-            <View class="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-              <View
-                class={`h-full rounded-full ${row().tone}`}
-                style={{ width: `${clamp(row().value).toFixed(1)}%` as `${number}%` }}
-              />
-            </View>
-            <Text class="w-14 flex-none text-right text-xs tabular-nums text-foreground">
-              {formatPercent(row().value)}
-            </Text>
-          </View>
-        )}
+        {(row) => <SegmentMeter label={row().label} value={row().value} tone={row().tone} />}
       </Each>
     </View>
   );
@@ -109,23 +82,34 @@ function PersonalRateBars(props: { top4Rate?: number | null; firstRate?: number 
 
 function PlacementBars(props: { battles: ZmBattleRow[] }) {
   const recent = () => [...props.battles].slice(0, 24).reverse();
+  const tile = (ranking: number) => {
+    switch (ranking) {
+      case 1: return "border-rank-1/40 bg-rank-1/15 text-rank-1";
+      case 2: return "border-rank-2/40 bg-rank-2/15 text-rank-2";
+      case 3: return "border-rank-3/40 bg-rank-3/15 text-rank-3";
+      case 4: return "border-rank-4/40 bg-rank-4/15 text-rank-4";
+      case 5: return "border-rank-5/40 bg-rank-5/15 text-rank-5";
+      case 6: return "border-rank-6/40 bg-rank-6/15 text-rank-6";
+      case 7: return "border-rank-7/40 bg-rank-7/15 text-rank-7";
+      default: return "border-rank-8/40 bg-rank-8/15 text-rank-8";
+    }
+  };
   return (
     <If when={recent().length > 0} else={<Text class="text-sm text-muted-foreground">暂无对局</Text>}>
       <View class="gap-2">
-        <View class="h-28 flex-row items-end gap-1 border-b border-border pb-1">
+        <View class="flex-row flex-wrap gap-1.5">
           <Each of={recent()} key={(battle) => battle.key}>
             {(battle) => (
-              <View class="min-w-0 flex-1 items-center justify-end gap-1">
-                <View
-                  class={`w-3/4 rounded-t-md ${rankBg(battle().ranking)}`}
-                  style={{ height: Math.max(6, (9 - battle().ranking) * 9) }}
-                />
-                <Text class="text-xs tabular-nums text-muted-foreground">{battle().ranking}</Text>
+              <View
+                class={`size-8 flex-none items-center justify-center rounded-lg border ${tile(battle().ranking)}`}
+                accessibilityLabel={`第 ${battle().ranking} 名`}
+              >
+                <Text class="text-sm font-semibold tabular-nums">{battle().ranking}</Text>
               </View>
             )}
           </Each>
         </View>
-        <Text class="text-xs text-muted-foreground">由早到晚 · 柱越高名次越好 · 数字为名次</Text>
+        <Text class="text-xs text-muted-foreground">由早到晚 · 数字为名次，前四高亮</Text>
       </View>
     </If>
   );
@@ -144,7 +128,6 @@ function HeroUsage(props: { battles: ZmBattleRow[]; season: OfficialSeason | nul
     }
     return [...map.values()].sort((a, b) => b.games - a.games || b.top4 - a.top4).slice(0, 10);
   };
-  const max = () => Math.max(1, ...usage().map((item) => item.games));
   return (
     <If when={usage().length > 0} else={<Text class="text-sm text-muted-foreground">暂无英雄记录</Text>}>
       <View class="flex-row flex-wrap gap-3">
@@ -158,15 +141,7 @@ function HeroUsage(props: { battles: ZmBattleRow[]; season: OfficialSeason | nul
                 size={46}
               />
               <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
-              <View class="h-1 w-full overflow-hidden rounded-full bg-muted">
-                <View
-                  class="h-full rounded-full bg-chart-1"
-                  style={{
-                    width: `${Math.max(6, Math.min(100, (hero().games / max()) * 100)).toFixed(0)}%` as `${number}%`,
-                  }}
-                />
-              </View>
-              <Text class="text-xs tabular-nums text-muted-foreground">{hero().games} 次</Text>
+              <Text class="text-xs font-medium tabular-nums text-foreground">{hero().games} 次</Text>
             </View>
           )}
         </Each>

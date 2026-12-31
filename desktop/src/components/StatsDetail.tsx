@@ -35,38 +35,25 @@ import { VideoSection } from "./VideoSection";
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
   const points = () => props.stats ?? [];
-  const height = (value: number | null | undefined) =>
-    Math.max(8, Math.round(8 + (Math.max(0, Math.min(100, value ?? 0)) / 100) * 66));
   return (
     <If when={points().length > 0} else={<Text class="text-sm text-muted-foreground">暂无阶段数据</Text>}>
-      <View class="gap-2">
-        <View class="h-28 flex-row items-end gap-2 border-b border-border pb-1">
-          <Each of={points()} key={(point) => `${point.round}-${point.roundLabel}`}>
-            {(point) => (
-              <View class="min-w-0 flex-1 items-center justify-end gap-1">
-                <Text class="text-xs tabular-nums text-muted-foreground">
-                  {formatPercent(point().top4Rate)}
-                </Text>
-                <View
-                  class="w-3/4 rounded-t-md bg-chart-4"
-                  style={{ height: height(point().sampleCount) }}
-                />
-              </View>
-            )}
-          </Each>
-        </View>
-        <View class="flex-row gap-2">
-          <Each of={points()} key={(point) => `label-${point.round}-${point.roundLabel}`}>
-            {(point) => (
-              <View class="min-w-0 flex-1 items-center gap-0.5">
-                <Text class="text-xs text-muted-foreground">{point().roundLabel ?? "—"}</Text>
-                <Text class="text-xs tabular-nums text-muted-foreground">
-                  {formatCompact(point().sampleCount)}
-                </Text>
-              </View>
-            )}
-          </Each>
-        </View>
+      <View class="flex-row flex-wrap gap-2">
+        <Each of={points()} key={(point) => `${point.round}-${point.roundLabel}`}>
+          {(point) => (
+            <View
+              class="min-w-[120px] flex-1 gap-1 rounded-xl bg-background p-3"
+              accessibilityLabel={`阶段 ${point().roundLabel ?? "—"} 前四率 ${formatPercent(point().top4Rate)} 样本 ${formatCompact(point().sampleCount)}`}
+            >
+              <Text class="text-xs text-muted-foreground">{point().roundLabel ?? "—"}</Text>
+              <Text class="text-xl font-semibold tabular-nums text-foreground">
+                {formatPercent(point().top4Rate)}
+              </Text>
+              <Text class="text-xs tabular-nums text-muted-foreground">
+                样本 {formatCompact(point().sampleCount)}
+              </Text>
+            </View>
+          )}
+        </Each>
       </View>
     </If>
   );

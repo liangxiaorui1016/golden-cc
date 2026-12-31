@@ -1,10 +1,39 @@
-/** 资料库指标条形图：前四率 / 登顶率 / 出场率按 0–100% 显示，文字与数字同时表意。 */
+/** 占比刻度：大数字 + 20 格分段刻度，替代横向进度条。 */
 import { Text, View } from "nsh";
 import { formatPercent } from "../format";
+
+const SEGMENTS = 20;
 
 function clampPercent(value: number | null | undefined): number {
   if (value === null || value === undefined || Number.isNaN(value)) return 0;
   return Math.max(0, Math.min(100, value));
+}
+
+export function SegmentMeter(props: {
+  label: string;
+  value?: number | null;
+  /** 填充格的颜色 token，如 bg-chart-1。 */
+  tone: string;
+}) {
+  const filled = () => Math.round(clampPercent(props.value) / 100 * SEGMENTS);
+  const pctText = () => formatPercent(props.value);
+  return (
+    <View class="gap-1.5" accessibilityLabel={`${props.label} ${pctText()}`}>
+      <View class="flex-row items-baseline justify-between gap-2">
+        <Text class="text-xs text-muted-foreground">{props.label}</Text>
+        <Text class="text-sm font-semibold tabular-nums text-foreground">{pctText()}</Text>
+      </View>
+      <View class="flex-row gap-0.5">
+        <Each of={Array.from({ length: SEGMENTS }, (_, i) => i)} key={(i) => i}>
+          {(i) => (
+            <View
+              class={`h-1.5 min-w-0 flex-1 rounded-full ${i() < filled() ? props.tone : "bg-muted"}`}
+            />
+          )}
+        </Each>
+      </View>
+    </View>
+  );
 }
 
 export function RateBars(props: {
@@ -20,22 +49,9 @@ export function RateBars(props: {
     { key: "play", label: "出场率", value: props.playRate, tone: "bg-chart-3" },
   ];
   return (
-    <View class={`gap-2 ${props.fill ? "flex-1 justify-around" : ""}`}>
+    <View class={`gap-3 ${props.fill ? "flex-1 justify-around" : ""}`}>
       <Each of={rows()} key={(row) => row.key}>
-        {(row) => (
-          <View class="flex-row items-center gap-2">
-            <Text class="w-14 flex-none text-xs text-muted-foreground">{row().label}</Text>
-            <View class="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-              <View
-                class={`h-full rounded-full ${row().tone}`}
-                style={{ width: `${clampPercent(row().value).toFixed(1)}%` as `${number}%` }}
-              />
-            </View>
-            <Text class="w-14 flex-none text-right text-xs tabular-nums text-foreground">
-              {formatPercent(row().value)}
-            </Text>
-          </View>
-        )}
+        {(row) => <SegmentMeter label={row().label} value={row().value} tone={row().tone} />}
       </Each>
     </View>
   );

@@ -431,3 +431,34 @@ def maomi_update(cache: Cache | None, slug: str) -> dict[str, Any]:
     data = Maomi(cache).update(str(slug))
     data["source"] = "maomi"
     return data
+
+
+def odds(
+    cache: Cache | None,
+    level: int,
+    targets: Iterable[Any],
+    *,
+    pool_base: dict[int, int] | None = None,
+    hero_counts: dict[int, int] | None = None,
+    pool_removed: dict[int, int] | None = None,
+    level_odds: dict[int, tuple[int, int, int, int, int]] | None = None,
+    shop_size: int = 5,
+    roll_cost: int = 2,
+    rolls: int = 1,
+    gold: int | None = None,
+) -> dict[str, Any]:
+    """抽卡概率计算器（纯数学，不读取游戏）。cache 参数与其他 service 函数保持一致。"""
+    from .odds import compute_odds
+
+    return compute_odds(
+        level,
+        targets,
+        pool_base=pool_base,
+        hero_counts=hero_counts,
+        pool_removed=pool_removed,
+        level_odds=level_odds,
+        shop_size=shop_size,
+        roll_cost=roll_cost,
+        rolls=rolls,
+        gold=gold,
+    )

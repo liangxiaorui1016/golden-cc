@@ -8,6 +8,7 @@ import { Home } from "./src/pages/Home";
 import { CompList } from "./src/pages/CompList";
 import { CompDetail } from "./src/pages/CompDetail";
 import { Explorer } from "./src/pages/Explorer";
+import { OddsPage } from "./src/pages/OddsPage";
 import { OfficialLineups } from "./src/pages/OfficialLineups";
 import { OfficialLineupDetail } from "./src/pages/OfficialLineupDetail";
 import { HexDetailPage } from "./src/pages/HexDetailPage";
@@ -118,6 +119,8 @@ function CurrentPage() {
         <CompDetail compId={compRoute()!.compId} gameVersion={compRoute()!.gameVersion} title={compRoute()!.title} />
       ) : page() === "explorer" ? (
         <Explorer />
+      ) : page() === "odds" ? (
+        <OddsPage />
       ) : officialRoute() ? (
         <OfficialLineups />
       ) : officialDetailRoute() ? (

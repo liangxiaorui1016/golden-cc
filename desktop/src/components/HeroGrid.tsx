@@ -14,7 +14,6 @@ const CELL = "w-24 flex-none items-center gap-1";
 
 export function HeroGrid(props: { heroes: HeroItem[] }) {
   const heroes = () => props.heroes ?? [];
-  const max = () => Math.max(1, ...heroes().map((hero) => hero.sampleCount ?? 0));
   return (
     <View class="flex-row flex-wrap justify-start gap-3">
       <Each of={heroes()} key={(hero) => hero.name}>
@@ -28,16 +27,8 @@ export function HeroGrid(props: { heroes: HeroItem[] }) {
             />
             <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
             <If when={hero().sampleCount !== undefined && hero().sampleCount !== null}>
-              <View class="h-1 w-full overflow-hidden rounded-full bg-muted">
-                <View
-                  class="h-full rounded-full bg-chart-1"
-                  style={{
-                    width: `${Math.max(4, Math.min(100, ((hero().sampleCount ?? 0) / max()) * 100)).toFixed(0)}%` as `${number}%`,
-                  }}
-                />
-              </View>
-              <Text class="w-full text-center text-xs tabular-nums text-muted-foreground">
-                {formatCompact(hero().sampleCount)}
+              <Text class="w-full text-center text-xs font-medium tabular-nums text-muted-foreground">
+                样本 {formatCompact(hero().sampleCount)}
               </Text>
             </If>
           </View>

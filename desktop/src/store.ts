@@ -10,6 +10,7 @@ export type Route =
   | { name: "comps" }
   | { name: "comp"; compId: string; gameVersion: string; title: string }
   | { name: "explorer" }
+  | { name: "odds" }
   | { name: "official" }
   | { name: "official-detail"; lineupId: string; title: string }
   | { name: "hex-detail"; hexId: string; title: string }
@@ -50,6 +51,10 @@ export function openComp(compId: string, gameVersion: string, title: string) {
 
 export function goExplorer() {
   route.set({ name: "explorer" });
+}
+
+export function goOdds() {
+  route.set({ name: "odds" });
 }
 
 export function goOfficial() {
@@ -122,6 +127,7 @@ export function activeNav() {
   if (r.name === "home") return "home";
   if (r.name === "comps" || r.name === "comp") return "comps";
   if (r.name === "explorer") return "explorer";
+  if (r.name === "odds") return "odds";
   if (r.name === "official" || r.name === "official-detail") return "official";
   if (r.name === "hex-detail") return "stats:hex";
   if (r.name === "news" || r.name === "news-detail") return "news";
