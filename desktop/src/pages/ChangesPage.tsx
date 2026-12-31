@@ -30,10 +30,13 @@ import {
   loadVersionChanges,
   type ChangeGroup,
 } from "../data/changes";
-import type { ChangeCategory, VersionChangeItem } from "../data/types";
+import type { ChangeCategory, OfficialSeason, VersionChangeItem } from "../data/types";
+import type { EntityKind, EntityRef } from "../data/entity";
+import { loadOfficialSeason } from "../data/official";
 import { GameIcon } from "../components/GameIcon";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { TraitIcon } from "../components/TraitIcon";
+import { EntityHover } from "../components/EntityHover";
 import { clockShort } from "../format";
 import logo from "../../assets/jcc-logo.png";
 import { LoadingRows } from "../ui/LoadingCards";
@@ -80,6 +83,19 @@ function cardBorder(item: VersionChangeItem): string {
   if (item.direction === "nerf") return "border-down/30";
   if (item.direction === "mixed") return "border-gold/40";
   return "border-border";
+}
+
+function changeEntityKind(category: ChangeCategory): EntityKind | null {
+  if (category === "hero") return "hero";
+  if (category === "equip") return "equip";
+  if (category === "trait") return "trait";
+  if (category === "augment") return "hex";
+  return null;
+}
+
+function changeEntity(item: VersionChangeItem): EntityRef | null {
+  const kind = changeEntityKind(item.category);
+  return kind ? { kind, name: item.name, picture: item.picture, price: item.price } : null;
 }
 
 function summaryText(item: VersionChangeItem): string {
@@ -141,8 +157,13 @@ function PendingPill() {
   );
 }
 
-function ChangeCard(props: { item: VersionChangeItem; onOpen: () => void }) {
+function ChangeCard(props: {
+  item: VersionChangeItem;
+  season: OfficialSeason | null;
+  onOpen: () => void;
+}) {
   const item = () => props.item;
+  const entity = () => changeEntity(item());
   return (
     <Button
       variant="ghost"
@@ -153,7 +174,13 @@ function ChangeCard(props: { item: VersionChangeItem; onOpen: () => void }) {
         item(),
       )} bg-card px-3.5 py-3 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none`}
     >
-      <ChangeArt item={item()} size={48} />
+      <If when={entity()} else={<ChangeArt item={item()} size={48} />}>
+        {(ref) => (
+          <EntityHover season={props.season} entity={ref()} hint="点击查看变动详情">
+            <ChangeArt item={item()} size={48} />
+          </EntityHover>
+        )}
+      </If>
       <View class="min-w-0 flex-1 gap-1">
         <View class="flex-row flex-wrap items-center gap-1.5">
           <Text class="truncate text-sm font-semibold text-foreground">{item().name}</Text>
@@ -173,7 +200,11 @@ function groupItems(group: ChangeGroup): VersionChangeItem[] {
   return [...group.added, ...group.removed, ...group.adjusted];
 }
 
-function GroupsView(props: { groups: ChangeGroup[]; onSelect: (item: VersionChangeItem) => void }) {
+function GroupsView(props: {
+  groups: ChangeGroup[];
+  season: OfficialSeason | null;
+  onSelect: (item: VersionChangeItem) => void;
+}) {
   return (
     <Each of={props.groups} key={(group) => group.category}>
       {(group) => (
@@ -181,7 +212,9 @@ function GroupsView(props: { groups: ChangeGroup[]; onSelect: (item: VersionChan
           <SectionHeader title={group().label} hint={`${group().total} 项`} />
           <View class="flex-row flex-wrap gap-3">
             <Each of={groupItems(group())} key={(item) => item.id}>
-              {(item) => <ChangeCard item={item()} onOpen={() => props.onSelect(item())} />}
+              {(item) => (
+                <ChangeCard item={item()} season={props.season} onOpen={() => props.onSelect(item())} />
+              )}
             </Each>
           </View>
         </View>
@@ -262,6 +295,8 @@ export function ChangesPage() {
     updatedAt.set(clockShort());
     return result;
   });
+  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const season = (): OfficialSeason | null => seasonRes() ?? null;
 
   const items = computed(() =>
     filterChangeItems(data()?.items ?? [], {
@@ -394,7 +429,7 @@ export function ChangesPage() {
             when={groups().length === 0}
             else={
               <View class="gap-6">
-                <GroupsView groups={groups()} onSelect={(item) => selected.set(item)} />
+                <GroupsView groups={groups()} season={season()} onSelect={(item) => selected.set(item)} />
               </View>
             }
           >

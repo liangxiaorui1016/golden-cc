@@ -1,10 +1,11 @@
 /** 阵容排行表格行：适合横向对比，仍保留头像、装备与羁绊图标。 */
 import { Text, View } from "nsh";
-import { Button, Tooltip } from "nsh-ui";
+import { Button } from "nsh-ui";
 import type { CompSummary, OfficialSeason } from "../data/types";
 import { TableCell, TableRow } from "nsh-ui";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
+import { EntityHover } from "./EntityHover";
 import { HeroPortrait } from "./HeroPortrait";
 import { ItemIcon } from "./ItemIcon";
 import { TierBadge } from "./TierBadge";
@@ -49,13 +50,18 @@ export function CompTableRow(props: {
               const gear = () => heroGears(hero(), view().gearMap, props.season);
               return (
                 <View class="w-[46px] flex-none items-center gap-1">
-                  <HeroPortrait
-                    name={hero().heroName}
-                    picture={compHeroPicture(hero(), props.season)}
-                    price={hero().price}
-                    star={hero().heroStarNum}
-                    size={30}
-                  />
+                  <EntityHover
+                    season={props.season}
+                    entity={{ kind: "hero", id: hero().heroId, name: hero().heroName, price: hero().price }}
+                  >
+                    <HeroPortrait
+                      name={hero().heroName}
+                      picture={compHeroPicture(hero(), props.season)}
+                      price={hero().price}
+                      star={hero().heroStarNum}
+                      size={30}
+                    />
+                  </EntityHover>
                   <If when={gear().length > 0}>
                     <View class="flex-row items-center justify-center gap-0.5">
                       <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
@@ -75,9 +81,12 @@ export function CompTableRow(props: {
         <View class="flex-row items-center gap-1">
           <Each of={props.comp.traits.slice(0, 3)} key={(trait) => trait.id}>
             {(trait) => (
-              <View tooltip={<Tooltip>{trait().name}</Tooltip>}>
+              <EntityHover
+                season={props.season}
+                entity={{ kind: "trait", id: trait().id, name: trait().name }}
+              >
                 <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={22} />
-              </View>
+              </EntityHover>
             )}
           </Each>
         </View>

@@ -35,6 +35,7 @@ import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
 import { CompCard } from "../components/CompCard";
 import { CompTableRow } from "../components/CompTableRow";
+import { EntityDialog } from "../components/EntityDialog";
 import { compQuery, compSort, compTier, compView, openComp } from "../store";
 import { PageEnter } from "../ui/PageEnter";
 
@@ -273,6 +274,8 @@ export function CompList() {
           </If>
         </Scroll>
       </If>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

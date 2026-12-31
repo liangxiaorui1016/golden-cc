@@ -18,6 +18,8 @@ import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
+import { EntityDialog } from "../components/EntityDialog";
+import { EntityHover } from "../components/EntityHover";
 import { TierBadge } from "../components/TierBadge";
 import { TraitIcon } from "../components/TraitIcon";
 import { DistributionBars } from "../components/DistributionBars";
@@ -163,7 +165,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
               <View class="min-w-[420px] flex-1 gap-4">
                 <Panel class="gap-3 p-4">
                   <SectionHeader title="站位棋盘" hint="4×7 · 前排在上、后排在下" />
-                  <Board units={boardUnitsFromComp(item(), season())} />
+                  <Board units={boardUnitsFromComp(item(), season())} season={season()} />
                   <Text class="text-xs text-muted-foreground">
                     描边表示费用 · 角标为推荐装备
                   </Text>
@@ -178,10 +180,12 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                     <View class="flex-row flex-wrap gap-2">
                       <Each of={item().traits} key={(trait) => trait.id}>
                         {(trait) => (
-                          <View class="flex-row items-center gap-1.5 rounded-full border border-border bg-background px-2 py-1">
-                            <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, season())} size={22} />
-                            <Text class="text-xs text-foreground">{trait().name}</Text>
-                          </View>
+                          <EntityHover season={season()} entity={{ kind: "trait", id: trait().id, name: trait().name }}>
+                            <View class="flex-row items-center gap-1.5 rounded-full border border-border bg-background px-2 py-1">
+                              <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, season())} size={22} />
+                              <Text class="text-xs text-foreground">{trait().name}</Text>
+                            </View>
+                          </EntityHover>
                         )}
                       </Each>
                     </View>
@@ -225,7 +229,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
             <View class="flex-row flex-wrap gap-4">
               <CompHeroStats compId={props.compId} gameVersion={props.gameVersion} season={season()} />
-              <CompHexStats compId={props.compId} gameVersion={props.gameVersion} />
+              <CompHexStats compId={props.compId} gameVersion={props.gameVersion} season={season()} />
             </View>
 
             <View class="flex-row flex-wrap gap-4">
@@ -244,6 +248,8 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
           </Scroll>
         )}
       </If>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

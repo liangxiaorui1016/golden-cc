@@ -27,6 +27,7 @@ import { formatInt, timeShort } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { errorText } from "../ui/errorText";
 import { Board } from "../components/Board";
+import { EntityDialog } from "../components/EntityDialog";
 import { GameIcon } from "../components/GameIcon";
 import {
   boardUnitsFromOfficial,
@@ -312,7 +313,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                     </Empty>
                   }
                 >
-                  <Board units={boardUnitsFromOfficial(currentUnits(), season())} />
+                  <Board units={boardUnitsFromOfficial(currentUnits(), season())} season={season()} />
                 </If>
                 <If when={currentUnits().length > 0}>
                   <Text class="text-xs text-muted-foreground">
@@ -373,6 +374,8 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
           </Scroll>
         )}
       </If>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

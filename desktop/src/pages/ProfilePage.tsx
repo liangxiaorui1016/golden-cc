@@ -38,6 +38,8 @@ import {
 } from "../profile";
 import { firstChar, formatDelta, formatInt, formatPercent } from "../format";
 import { DistributionBars } from "../components/DistributionBars";
+import { EntityDialog } from "../components/EntityDialog";
+import { EntityHover } from "../components/EntityHover";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { SegmentMeter } from "../components/RateBars";
 import { EmptyHint } from "../ui/EmptyHint";
@@ -134,12 +136,14 @@ function HeroUsage(props: { battles: ZmBattleRow[]; season: OfficialSeason | nul
         <Each of={usage()} key={(item) => item.name}>
           {(hero) => (
             <View class="w-20 items-center gap-1">
-              <HeroPortrait
-                name={hero().name}
-                picture={heroMeta(props.season, hero().name).picture}
-                price={heroMeta(props.season, hero().name).price}
-                size={46}
-              />
+              <EntityHover season={props.season} entity={{ kind: "hero", name: hero().name }}>
+                <HeroPortrait
+                  name={hero().name}
+                  picture={heroMeta(props.season, hero().name).picture}
+                  price={heroMeta(props.season, hero().name).price}
+                  size={46}
+                />
+              </EntityHover>
               <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
               <Text class="text-xs font-medium tabular-nums text-foreground">{hero().games} 次</Text>
             </View>
@@ -290,13 +294,15 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
                     >
                       <Each of={battle().units.slice(0, 7)} key={(unit, index) => `${unit.name}-${index}`}>
                         {(unit) => (
-                          <HeroPortrait
-                            name={unit().name}
-                            picture={heroMeta(season(), unit().name).picture}
-                            price={heroMeta(season(), unit().name).price}
-                            star={unit().star}
-                            size={26}
-                          />
+                          <EntityHover season={season()} entity={{ kind: "hero", name: unit().name }}>
+                            <HeroPortrait
+                              name={unit().name}
+                              picture={heroMeta(season(), unit().name).picture}
+                              price={heroMeta(season(), unit().name).price}
+                              star={unit().star}
+                              size={26}
+                            />
+                          </EntityHover>
                         )}
                       </Each>
                     </If>
@@ -314,6 +320,7 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
           </Panel>
         </If>
       </Scroll>
+      <EntityDialog />
     </View>
   );
 }

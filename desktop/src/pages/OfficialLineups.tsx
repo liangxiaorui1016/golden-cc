@@ -14,7 +14,6 @@ import {
   EmptyTitle,
   Icon,
   Input,
-  Tooltip,
 } from "nsh-ui";
 import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
 import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
@@ -24,6 +23,8 @@ import { PageHeader } from "../ui/PageHeader";
 import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
 import { HeroPortrait } from "../components/HeroPortrait";
+import { EntityDialog } from "../components/EntityDialog";
+import { EntityHover } from "../components/EntityHover";
 import { boardUnitsFromOfficial, lineupMainUnits } from "../components/compView";
 import { officialQuery, openOfficial } from "../store";
 import { PageEnter } from "../ui/PageEnter";
@@ -59,7 +60,11 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
       <View class="w-full flex-row flex-wrap items-end gap-1.5">
         <Each of={units().slice(0, 10)} key={(unit) => unit.key}>
           {(unit) => (
-            <View tooltip={<Tooltip>{`${unit().name}${unit().isCarry ? " · 主C" : ""}`}</Tooltip>}>
+            <EntityHover
+              season={props.season}
+              entity={{ kind: "hero", id: unit().id, name: unit().name, picture: unit().picture, price: unit().price }}
+              hint={unit().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
+            >
               <HeroPortrait
                 name={unit().name}
                 picture={unit().picture}
@@ -67,7 +72,7 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
                 items={unit().items}
                 size={38}
               />
-            </View>
+            </EntityHover>
           )}
         </Each>
       </View>
@@ -194,6 +199,8 @@ export function OfficialLineups() {
           </If>
         </Scroll>
       </If>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

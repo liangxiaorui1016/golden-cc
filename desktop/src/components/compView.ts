@@ -68,6 +68,7 @@ export function boardUnitsFromComp(
   const gearMap = gearByCompHero(comp.equips);
   return comp.heroes.map((hero) => ({
     key: hero.id,
+    id: hero.heroId,
     position: hero.position,
     name: hero.heroName,
     picture: compHeroPicture(hero, season),
@@ -91,6 +92,7 @@ export function boardUnitsFromOfficial(
       .filter(Boolean);
     return {
       key: `${unit.idInLineup ?? id}-${index}`,
+      id,
       position: unit.location,
       name: entry?.name ?? `英雄 ${id}`,
       picture: entry?.picture || entry?.icon,

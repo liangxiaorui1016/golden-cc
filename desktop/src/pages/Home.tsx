@@ -13,6 +13,7 @@ import {
 import { fetchCompRank, fetchStats } from "../data/dataj";
 import { compsArtworkUrls, prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import { fetchOfficialNews, loadOfficialSeason } from "../data/official";
+import type { EntityRef } from "../data/entity";
 import type {
   EquipStatsRow,
   HeroStatsRow,
@@ -30,6 +31,8 @@ import { LoadingCards } from "../ui/LoadingCards";
 import { errorText } from "../ui/errorText";
 import { newsBadge } from "../newsMeta";
 import { CompCard } from "../components/CompCard";
+import { EntityDialog } from "../components/EntityDialog";
+import { EntityHover } from "../components/EntityHover";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { GameIcon } from "../components/GameIcon";
 import { TraitIcon } from "../components/TraitIcon";
@@ -119,8 +122,30 @@ function HeroStat(props: { label: string; value: string }) {
   );
 }
 
-function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | undefined; onMore: () => void }) {
+function TopPanel(props: {
+  title: string;
+  kind: StatsKind;
+  rows: AnyRow[] | undefined;
+  season: OfficialSeason | null;
+  onMore: () => void;
+}) {
   const top = () => topRows(props.kind, props.rows);
+  const entityOf = (row: AnyRow): EntityRef => {
+    if (props.kind === "hero") {
+      const hero = row as HeroStatsRow;
+      return { kind: "hero", id: String(hero.heroId ?? ""), name: hero.name, picture: hero.picture, price: hero.price };
+    }
+    if (props.kind === "equip") {
+      const equip = row as EquipStatsRow;
+      return { kind: "equip", id: String(equip.equipId ?? ""), name: equip.name, picture: equip.picture };
+    }
+    if (props.kind === "hex") {
+      const hex = row as HexStatsRow;
+      return { kind: "hex", id: String(hex.hexId ?? ""), name: hex.name, picture: hex.icon };
+    }
+    const trait = row as TraitStatsRow;
+    return { kind: "trait", id: String(trait.traitId ?? ""), name: trait.name, picture: trait.picture };
+  };
   const accent = () =>
     props.kind === "hero"
       ? "bg-chart-1"
@@ -157,23 +182,25 @@ function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | unde
                 <Text class="w-4 flex-none text-xs tabular-nums text-muted-foreground">
                   {index() + 1}
                 </Text>
-                <If when={props.kind === "hero"}>
-                  <HeroPortrait
-                    name={rowName(row())}
-                    picture={(row() as HeroStatsRow).picture}
-                    price={(row() as HeroStatsRow).price}
-                    size={30}
-                  />
-                </If>
-                <If when={props.kind === "equip"}>
-                  <GameIcon name={rowName(row())} src={(row() as EquipStatsRow).picture} size={30} />
-                </If>
-                <If when={props.kind === "hex"}>
-                  <GameIcon name={rowName(row())} src={(row() as HexStatsRow).icon} size={30} />
-                </If>
-                <If when={props.kind === "trait"}>
-                  <TraitIcon name={rowName(row())} picture={(row() as TraitStatsRow).picture} size={30} />
-                </If>
+                <EntityHover season={props.season} entity={entityOf(row())}>
+                  <If when={props.kind === "hero"}>
+                    <HeroPortrait
+                      name={rowName(row())}
+                      picture={(row() as HeroStatsRow).picture}
+                      price={(row() as HeroStatsRow).price}
+                      size={30}
+                    />
+                  </If>
+                  <If when={props.kind === "equip"}>
+                    <GameIcon name={rowName(row())} src={(row() as EquipStatsRow).picture} size={30} />
+                  </If>
+                  <If when={props.kind === "hex"}>
+                    <GameIcon name={rowName(row())} src={(row() as HexStatsRow).icon} size={30} />
+                  </If>
+                  <If when={props.kind === "trait"}>
+                    <TraitIcon name={rowName(row())} picture={(row() as TraitStatsRow).picture} size={30} />
+                  </If>
+                </EntityHover>
                 <Text class="min-w-0 flex-1 truncate text-sm text-foreground">{rowName(row())}</Text>
                 <Text class="w-16 flex-none text-right text-sm tabular-nums text-foreground">
                   {formatPercent(rowMetric(row(), "top4Rate"))}
@@ -276,6 +303,7 @@ export function Home() {
       .sortedHeroes.slice(0, 4)
       .map((hero) => ({
         key: hero.id,
+        id: hero.heroId,
         name: hero.heroName,
         picture: compHeroPicture(hero, season()),
         price: hero.price,
@@ -324,13 +352,18 @@ export function Home() {
                 <View class="flex-row items-end gap-1.5">
                   <Each of={heroArt()} key={(hero) => hero.key}>
                     {(hero) => (
-                      <HeroPortrait
-                        name={hero().name}
-                        picture={hero().picture}
-                        price={hero().price}
-                        star={hero().star}
-                        size={58}
-                      />
+                      <EntityHover
+                        season={season()}
+                        entity={{ kind: "hero", id: hero().id, name: hero().name, picture: hero().picture, price: hero().price }}
+                      >
+                        <HeroPortrait
+                          name={hero().name}
+                          picture={hero().picture}
+                          price={hero().price}
+                          star={hero().star}
+                          size={58}
+                        />
+                      </EntityHover>
                     )}
                   </Each>
                 </View>
@@ -433,10 +466,10 @@ export function Home() {
           </If>
           <If when={!!statsRes() && !statsRes.error()}>
             <View class="flex-row flex-wrap gap-4">
-              <TopPanel title="英雄" kind="hero" rows={statsRes()?.hero as AnyRow[] | undefined} onMore={() => goStats("hero")} />
-              <TopPanel title="装备" kind="equip" rows={statsRes()?.equip as AnyRow[] | undefined} onMore={() => goStats("equip")} />
-              <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} onMore={() => goStats("hex")} />
-              <TopPanel title="羁绊" kind="trait" rows={statsRes()?.trait as AnyRow[] | undefined} onMore={() => goStats("trait")} />
+              <TopPanel title="英雄" kind="hero" rows={statsRes()?.hero as AnyRow[] | undefined} season={season()} onMore={() => goStats("hero")} />
+              <TopPanel title="装备" kind="equip" rows={statsRes()?.equip as AnyRow[] | undefined} season={season()} onMore={() => goStats("equip")} />
+              <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} season={season()} onMore={() => goStats("hex")} />
+              <TopPanel title="羁绊" kind="trait" rows={statsRes()?.trait as AnyRow[] | undefined} season={season()} onMore={() => goStats("trait")} />
             </View>
           </If>
         </View>
@@ -499,6 +532,8 @@ export function Home() {
         </View>
 
       </Scroll>
+
+      <EntityDialog />
     </PageEnter>
   );
 }

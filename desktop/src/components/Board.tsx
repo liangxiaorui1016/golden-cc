@@ -1,10 +1,12 @@
 /** 4×7 尖头六边形站位棋盘：真实站位 row,col（row 1 在前排，row 4 在后排）。 */
 import { signal, Text, View } from "nsh";
-import { Tooltip } from "nsh-ui";
+import type { OfficialSeason } from "../data/types";
+import { EntityHover } from "./EntityHover";
 import { HEX_CLIP, HeroPortrait, type GearRef } from "./HeroPortrait";
 
 export interface BoardUnit {
   key: string;
+  id?: string;
   position?: string;
   name: string;
   picture?: string | null;
@@ -68,7 +70,7 @@ function slotClass(row: number, col: number): string {
   return (row + col) % 2 === 0 ? "bg-board-light" : "bg-board-dark";
 }
 
-export function Board(props: { units: BoardUnit[]; size?: number }) {
+export function Board(props: { units: BoardUnit[]; size?: number; season?: OfficialSeason | null }) {
   // 面板宽度随窗口/布局变化：量一次外层可用宽度，再按六边形几何反推格子尺寸，
   // 避免固定小尺寸在宽面板里留下大片空白，也避免窄面板溢出。
   const available = signal(0);
@@ -140,12 +142,16 @@ export function Board(props: { units: BoardUnit[]; size?: number }) {
                                 class="absolute items-center justify-center"
                                 style={{ left: 0, top: 0, right: 0, bottom: 0 }}
                               >
-                                <View
-                                  tooltip={
-                                    <Tooltip>
-                                      {`${item().name}${item().price ? ` · ${item().price}费` : ""}${item().isCarry ? " · 主C" : ""}`}
-                                    </Tooltip>
-                                  }
+                                <EntityHover
+                                  season={props.season ?? null}
+                                  entity={{
+                                    kind: "hero",
+                                    id: item().id,
+                                    name: item().name,
+                                    picture: item().picture,
+                                    price: item().price,
+                                  }}
+                                  hint={item().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
                                 >
                                   <HeroPortrait
                                     name={item().name}
@@ -155,7 +161,7 @@ export function Board(props: { units: BoardUnit[]; size?: number }) {
                                     items={item().items ?? []}
                                     size={size() - 4}
                                   />
-                                </View>
+                                </EntityHover>
                               </View>
                             )}
                           </If>

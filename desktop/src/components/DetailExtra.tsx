@@ -5,6 +5,7 @@ import { fetchCompBattleBuilds, fetchCompTrend } from "../data/dataj";
 import { formatCompact, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
+import { EntityHover } from "./EntityHover";
 import { HeroPortrait } from "./HeroPortrait";
 import { TrendBars } from "./TrendBars";
 import { compHeroPicture, heroGears } from "./compView";
@@ -24,13 +25,24 @@ function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) 
               return Number.isFinite(value) && value > 0 ? value : undefined;
             };
             return (
-              <HeroPortrait
-                name={entry()?.name ?? `英雄 ${hero().heroId}`}
-                picture={entry()?.picture || entry()?.icon}
-                price={price()}
-                star={hero().heroStarNum}
-                size={28}
-              />
+              <EntityHover
+                season={props.season}
+                entity={{
+                  kind: "hero",
+                  id: String(hero().heroId),
+                  name: entry()?.name,
+                  picture: entry()?.picture || entry()?.icon,
+                  price: price(),
+                }}
+              >
+                <HeroPortrait
+                  name={entry()?.name ?? `英雄 ${hero().heroId}`}
+                  picture={entry()?.picture || entry()?.icon}
+                  price={price()}
+                  star={hero().heroStarNum}
+                  size={28}
+                />
+              </EntityHover>
             );
           }}
         </Each>
@@ -134,14 +146,19 @@ export function Roster(props: { comp: CompDetail; season: OfficialSeason | null 
             const gears = () => heroGears(hero(), gearMap(), props.season);
             return (
               <View class="min-w-[190px] flex-1 flex-row items-center gap-2 rounded-lg bg-background p-2">
-                <HeroPortrait
-                  name={hero().heroName}
-                  picture={compHeroPicture(hero(), props.season)}
-                  price={hero().price}
-                  star={hero().heroStarNum}
-                  items={gears()}
-                  size={44}
-                />
+                <EntityHover
+                  season={props.season}
+                  entity={{ kind: "hero", id: hero().heroId, name: hero().heroName, price: hero().price }}
+                >
+                  <HeroPortrait
+                    name={hero().heroName}
+                    picture={compHeroPicture(hero(), props.season)}
+                    price={hero().price}
+                    star={hero().heroStarNum}
+                    items={gears()}
+                    size={44}
+                  />
+                </EntityHover>
                 <View class="min-w-0 flex-1 gap-0.5">
                   <Text class="truncate text-sm font-medium text-foreground">{hero().heroName}</Text>
                   <View class="flex-row items-center gap-1.5">
