@@ -352,7 +352,7 @@ test("海克斯推荐英雄：按阵容样本加权聚合、降序截断，头�
   ).toEqual([]);
 });
 
-test("海克斯详情：推荐英雄区块在指标条下方、适用阶段上方，样本按阵容加权", async () => {
+test("海克斯详情：推荐英雄区块在指标条下方、适用阶段上方，只出头像与名字", async () => {
   const app = await open("./StatsDetailHexHarness.tsx", {
     width: 1280,
     height: 900,
@@ -363,13 +363,19 @@ test("海克斯详情：推荐英雄区块在指标条下方、适用阶段上�
   await app.waitFor("适用阶段");
   await app.waitFor("视频讲解", { state: "gone" });
   const texts = app.texts();
-  expect(texts).toContain("3 名 · 2 套阵容");
-  for (const name of ["奎桑提", "萨勒芬妮", "烈娜塔戈拉斯克"]) {
+  const names = ["奎桑提", "萨勒芬妮", "烈娜塔戈拉斯克"];
+  for (const name of names) {
     expect(texts).toContain(name);
   }
-  expect(texts).toContain("样本 140");
-  expect(texts).toContain("样本 100");
-  expect(texts).toContain("样本 40");
+  const lefts = names.map((name) => app.layout(`text:${name}`)?.x ?? Number.NaN);
+  for (let index = 1; index < lefts.length; index += 1) {
+    expect(lefts[index]).toBeGreaterThan(lefts[index - 1]);
+  }
+  expect(texts.some((text) => text.includes("套阵容"))).toBe(false);
+  expect(texts.filter((text) => /^\d+\s*名/.test(text))).toEqual([]);
+  expect(texts).not.toContain("样本 140");
+  expect(texts).not.toContain("样本 100");
+  expect(texts).not.toContain("样本 40");
   const strip = app.layout("text:前四率");
   const heroes = app.layout("text:推荐英雄");
   const stage = app.layout("text:适用阶段");

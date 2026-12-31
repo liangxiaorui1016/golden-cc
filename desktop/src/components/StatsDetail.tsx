@@ -30,6 +30,7 @@ import { Panel, SectionHeader } from "../ui/Panel";
 import { MeterBar, StatStrip } from "../ui/StatStrip";
 import { DetailHero } from "./DetailHero";
 import { HeroGrid, type HeroItem } from "./HeroGrid";
+import { HeroPortrait } from "./HeroPortrait";
 import { ItemIcon } from "./ItemIcon";
 import { TraitTierIcon } from "./TraitTierIcon";
 import { VideoSection } from "./VideoSection";
@@ -98,6 +99,27 @@ function TierList(props: { tiers: TierRow[] }) {
   );
 }
 
+function HexHeroGrid(props: { heroes: HeroItem[] }) {
+  const heroes = () => props.heroes ?? [];
+  return (
+    <View class="flex-row flex-wrap justify-start gap-3">
+      <Each of={heroes()} key={(hero) => hero.name}>
+        {(hero) => (
+          <View class="w-24 flex-none items-center gap-1">
+            <HeroPortrait
+              name={hero().name}
+              picture={hero().picture}
+              price={hero().price}
+              size={60}
+            />
+            <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
 function HexHeroes(props: { hexId: string; season: OfficialSeason | null; accent: string }) {
   const comps = resource(
     () => props.hexId || undefined,
@@ -108,12 +130,8 @@ function HexHeroes(props: { hexId: string; season: OfficialSeason | null; accent
   return (
     <If when={heroes().length > 0}>
       <Panel class="gap-3 p-4">
-        <SectionHeader
-          title="推荐英雄"
-          hint={`${heroes().length} 名 · ${list().length} 套阵容`}
-          accent={props.accent}
-        />
-        <HeroGrid heroes={heroes()} />
+        <SectionHeader title="推荐英雄" accent={props.accent} />
+        <HexHeroGrid heroes={heroes()} />
       </Panel>
     </If>
   );
