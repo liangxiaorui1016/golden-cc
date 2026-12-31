@@ -1,20 +1,161 @@
-/** 视频讲解：B 站搜索 URL 编码、videoFor 命中/回退、VideoButton 打开与关闭。 */
+/** 视频讲解：搜索解析、游客 cookie、卡片打开、播放失败兜底与重试。 */
 import { expect, open, test } from "nsh/test";
-import { bilibiliSearchUrl, videoFor, type CuratedVideo } from "./src/data/media";
+import {
+  bilibiliSearchUrl,
+  filterVideoSearchResults,
+  parseVideoSearchResult,
+  videoFor,
+  type CuratedVideo,
+} from "./src/data/media";
+import type { OfficialSeason } from "./src/data/types";
 
 const appOptions = { width: 1280, height: 900, platform: "windows" as const };
 
-test("bilibiliSearchUrl：按「金铲铲之战 + 名称 + 标签」编码，特殊字符不丢失", () => {
+const spiResponse = {
+  body: { code: 0, data: { b_3: "TEST-B3", b_4: "TEST-B4" } },
+};
+
+const searchBody = {
+  body: {
+    code: 0,
+    data: {
+      result: [
+        {
+          bvid: "BV1TESTVID",
+          title: '<em class="keyword">石像鬼石板甲</em> &amp; 讲解',
+          pic: "//i0.hdslb.com/bfs/archive/cover.jpg",
+          author: "测试作者",
+          duration: "4:20",
+          play: "12345",
+          pubdate: 1798700000,
+          tag: "金铲铲之战,装备",
+        },
+        {
+          bvid: "BV1OTHER",
+          title: "梦战百科 石像鬼外套",
+          pic: "//i0.hdslb.com/bfs/archive/other.jpg",
+          author: "其它游戏",
+          duration: "1:00",
+          play: 999999,
+          pubdate: 1798700000,
+          tag: "梦幻模拟战",
+        },
+      ],
+    },
+  },
+};
+
+function mediaRoutes(overrides: Record<string, unknown> = {}) {
+  return {
+    "GET https://api.bilibili.com/x/frontend/finger/spi": spiResponse,
+    "GET https://api.bilibili.com/x/web-interface/search/type*": searchBody,
+    "GET https://api.bilibili.com/x/web-interface/view*": {
+      body: { code: 0, data: { cid: 123456 } },
+    },
+    "GET https://api.bilibili.com/x/player/playurl*": {
+      body: {
+        code: 0,
+        data: { durl: [{ url: "https://example.com/demo.mp4" }] },
+      },
+    },
+    ...overrides,
+  };
+}
+
+test("bilibiliSearchUrl：按「名称 + 金铲铲 + 标签」编码，特殊字符不丢失", () => {
   const url = bilibiliSearchUrl("石像鬼石板甲", "装备");
   expect(url).toBe(
     "https://search.bilibili.com/video?keyword=" +
-      encodeURIComponent("金铲铲之战 石像鬼石板甲 装备"),
+      encodeURIComponent("石像鬼石板甲 金铲铲 装备"),
   );
-  expect(url).toContain("%E9%87%91%E9%93%B2%E9%93%B2%E4%B9%8B%E6%88%98");
-  expect(url).toContain("%20%E7%9F%B3%E5%83%8F%E9%AC%BC%E7%9F%B3%E6%9D%BF%E7%94%B2%20");
+  expect(url).toContain("%E7%9F%B3%E5%83%8F%E9%AC%BC%E7%9F%B3%E6%9D%BF%E7%94%B2");
+  expect(url).toContain(encodeURIComponent("金铲铲"));
   expect(bilibiliSearchUrl("升级咯！", "海克斯")).toContain(encodeURIComponent("升级咯！"));
   expect(bilibiliSearchUrl("A&B", "装备")).toContain("A%26B");
   expect(url.startsWith("https://search.bilibili.com/video?keyword=")).toBe(true);
+});
+
+test("parseVideoSearchResult：去标签、解实体、补全协议并去重", () => {
+  const hits = parseVideoSearchResult([
+    {
+      bvid: "BV1A",
+      title: '<em class="keyword">石像鬼石板甲</em> &amp; 讲解',
+      pic: "//i0.hdslb.com/cover-a.jpg",
+      author: "作者&amp;A",
+      duration: "4:20",
+      play: "12345",
+      pubdate: 1798700000,
+    },
+    {
+      bvid: "BV1A",
+      title: "重复条目",
+      pic: "//i0.hdslb.com/cover-a2.jpg",
+      author: "重复作者",
+      duration: "1:00",
+      play: 1,
+    },
+    { bvid: "BV1B", title: "缺封面", author: "作者B", duration: "1:00", play: 1 },
+    { title: "缺 bvid", pic: "//i0.hdslb.com/cover-c.jpg" },
+  ]);
+  expect(hits.length).toBe(1);
+  expect(hits[0]?.title).toBe("石像鬼石板甲 & 讲解");
+  expect(hits[0]?.cover).toBe("https://i0.hdslb.com/cover-a.jpg");
+  expect(hits[0]?.author).toBe("作者&A");
+  expect(hits[0]?.playCount).toBe(12345);
+  expect(hits[0]?.publishedAt).toBe(1798700000);
+  expect(hits[0]?.durationSeconds).toBe(260);
+  expect(hits[0]?.pageUrl).toBe("https://www.bilibili.com/video/BV1A/");
+});
+
+test("filterVideoSearchResults：平台、赛季、条目聚焦、付费与时长门禁", () => {
+  const season: OfficialSeason = {
+    mode: "19",
+    season: "S20",
+    channel: "11",
+    officialVersion: "19.19.4",
+    seasonName: "棱彩音乐盛典",
+    seasonStartAt: "2026-12-03",
+    oldSeasonNames: ["自然之力"],
+    heroes: {},
+    equips: {},
+    traits: {},
+    hexes: {},
+  };
+  const afterStart = Date.parse("2026-12-04T00:00:00+08:00") / 1000;
+  const beforeStart = Date.parse("2026-11-20T00:00:00+08:00") / 1000;
+  const base = {
+    pic: "//i0.hdslb.com/cover.jpg",
+    author: "测试作者",
+    duration: "4:20",
+    play: 1000,
+    pubdate: afterStart,
+  };
+  const items = [
+    { ...base, bvid: "BVGOOD", title: "金铲铲 石像鬼石板甲 装备讲解", tag: "金铲铲之战,装备" },
+    { ...base, bvid: "BVOLD", title: "金铲铲 石像鬼石板甲 装备讲解", tag: "金铲铲之战", pubdate: beforeStart },
+    { ...base, bvid: "BVTFT", title: "云顶之弈S20 石像鬼石板甲", tag: "云顶之弈,金铲铲" },
+    { ...base, bvid: "BVBOTH", title: "金铲铲 云顶 石像鬼石板甲", tag: "金铲铲之战" },
+    { ...base, bvid: "BVCOMP", title: "金铲铲推荐阵容 石像鬼石板甲", tag: "金铲铲之战" },
+    { ...base, bvid: "BVSEASON", title: "金铲铲 自然之力 石像鬼石板甲", tag: "金铲铲之战" },
+    { ...base, bvid: "BVPAY", title: "金铲铲 石像鬼石板甲 装备讲解", tag: "金铲铲之战", is_pay: 1 },
+    { ...base, bvid: "BVDUR", title: "金铲铲 石像鬼石板甲 装备讲解", tag: "金铲铲之战", duration: "0:10" },
+    {
+      ...base,
+      bvid: "BVNEUTRAL",
+      title: "石像鬼石板甲 装备讲解",
+      tag: "",
+      description: "英雄联盟云顶之弈正版授权手游《金铲铲之战》",
+    },
+  ];
+  const allowed = filterVideoSearchResults(items, "equip", "石像鬼石板甲", season);
+  expect(allowed.map((video) => video.bvid)).toEqual(["BVGOOD", "BVNEUTRAL"]);
+
+  const shortItems = [
+    { ...base, bvid: "BVSHORTCOMP", title: "金铲铲 主唱艾希 阵容", tag: "金铲铲之战" },
+    { ...base, bvid: "BVSHORT", title: "金铲铲 主唱 羁绊讲解", tag: "金铲铲之战,羁绊" },
+  ];
+  const shortAllowed = filterVideoSearchResults(shortItems, "trait", "主唱", season);
+  expect(shortAllowed.map((video) => video.bvid)).toEqual(["BVSHORT"]);
 });
 
 test("videoFor：逐条视频命中返回 video，未命中返回 B 站搜索 webview", () => {
@@ -64,50 +205,50 @@ test("videoFor：逐条视频命中返回 video，未命中返回 B 站搜索 we
   expect(traitFallback.url).toBe(bilibiliSearchUrl("主唱", "羁绊"));
 });
 
-test("VideoButton：点击「看视频」打开对话框并显示标题，关闭后可重新打开", async () => {
-  const app = await open("./MediaHarness.tsx", appOptions);
-  await app.waitFor("看视频");
-  expect(app.count("label:视频讲解：石像鬼石板甲")).toBe(1);
+test("VideoSection：渲染预览卡片，点击后在对话框中播放，失败可改用浏览器", async () => {
+  const app = await open("./MediaHarness.tsx", {
+    ...appOptions,
+    network: mediaRoutes(),
+  });
+  await app.waitFor("label:播放视频：石像鬼石板甲 & 讲解");
+  const search = app.requests().find((request) => request.url.includes("/search/type"));
+  expect(search?.headers["cookie"] ?? "").toContain("buvid3=TEST-B3");
+  expect(search?.url).toContain(encodeURIComponent("石像鬼石板甲 金铲铲 装备"));
 
-  await app.press("label:视频讲解：石像鬼石板甲");
-  await app.waitFor("石像鬼石板甲 · 视频讲解");
-  await app.waitFor("在应用内打开 B 站搜索结果，选择视频播放");
+  await app.press("label:播放视频：石像鬼石板甲 & 讲解");
+  await app.waitFor("正在准备视频…", { state: "gone" });
+  await app.waitFor("视频无法加载", { timeout: 15000 });
+  await app.press("label:在浏览器打开");
+  expect(app.openedUrls()).toContain("https://www.bilibili.com/video/BV1TESTVID/");
 
   await app.keyboard.press("escape");
-  await app.waitFor("石像鬼石板甲 · 视频讲解", { state: "gone" });
-
-  await app.press("label:视频讲解：石像鬼石板甲");
-  await app.waitFor("石像鬼石板甲 · 视频讲解");
-
-  await app.keyboard.press("escape");
-  await app.waitFor("石像鬼石板甲 · 视频讲解", { state: "gone" });
-
-  await app.press("label:视频讲解：主唱");
-  await app.waitFor("主唱 · 视频讲解");
+  await app.waitFor("label:在浏览器打开", { state: "gone" });
 });
 
-test("VideoButton：逐条视频模式显示播放按钮，不自动播放", async () => {
-  const app = await open("./MediaHarness.tsx", appOptions);
-  await app.waitFor("看视频");
-
-  await app.press("label:视频讲解：测试视频");
-  await app.waitFor("测试视频 · 视频讲解");
-  // 初始不挂载 Video，只显示播放入口，避免自动播放带声音的视频。
-  await app.waitFor("点击播放后加载视频");
-  await app.press("label:播放：测试视频");
-  await app.waitFor("视频无法加载");
-  // 视频加载失败时提供浏览器兜底。
-  await app.press("label:在浏览器打开");
-  expect(app.openedUrls()).toContain("https://game.gtimg.cn/demo.mp4");
+test("VideoSection：搜索失败显示重试，重试成功后出现卡片", async () => {
+  let calls = 0;
+  const app = await open("./MediaHarness.tsx", {
+    ...appOptions,
+    network: mediaRoutes({
+      "GET https://api.bilibili.com/x/web-interface/search/type*": () => {
+        calls += 1;
+        return calls === 1 ? { status: 400, body: "bad request" } : searchBody;
+      },
+    }),
+  });
+  await app.waitFor("视频加载失败");
+  await app.press("role:button[重试]");
+  await app.waitFor("label:播放视频：石像鬼石板甲 & 讲解");
 });
 
-test("VideoButton：WebView 无法打开时显示兜底，并能在浏览器打开", async () => {
-  const app = await open("./MediaHarness.tsx", appOptions);
-  await app.waitFor("看视频");
-
-  await app.press("label:视频讲解：测试网页");
-  await app.waitFor("测试网页 · 视频讲解");
-  await app.waitFor("无法在应用内打开", { timeout: 15000 });
-  await app.press("label:在浏览器打开");
-  expect(app.openedUrls()).toContain("https://example.com/");
+test("VideoSection：没有结果时显示空态", async () => {
+  const app = await open("./MediaHarness.tsx", {
+    ...appOptions,
+    network: mediaRoutes({
+      "GET https://api.bilibili.com/x/web-interface/search/type*": {
+        body: { code: 0, data: { result: [] } },
+      },
+    }),
+  });
+  await app.waitFor("暂无相关视频");
 });

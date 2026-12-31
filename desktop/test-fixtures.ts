@@ -407,12 +407,22 @@ const versionConfig = JSON.stringify([
   {
     mode: "19",
     version: "19.19.4",
+    season: "S20",
     name: "棱彩音乐盛典",
+    version_start_time: "2026-12-03",
     is_newest_version: "1",
     herourl: "/19/19.19.4-S20/chess.js",
     equipurl: "/19/19.19.4-S20/equip.js",
     traiturl: "/19/19.19.4-S20/trait.js",
     hexurl: "/19/19.19.4-S20/hex.js",
+  },
+  {
+    mode: "18",
+    version: "18.18.7",
+    season: "S19",
+    name: "自然之力",
+    version_start_time: "2026-11-18",
+    is_newest_version: "0",
   },
 ]);
 

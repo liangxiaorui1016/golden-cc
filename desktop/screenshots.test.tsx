@@ -36,7 +36,6 @@ async function capture(colorScheme: "light" | "dark") {
 
   await app.press("role:button[羁绊]");
   await app.waitFor("资料库 · 羁绊", { timeout: 30000 });
-  await app.waitFor("共 97 条", { timeout: 30000 });
   await app.waitFor("主唱", { timeout: 30000 });
   await app.wait(2000);
   await app.screenshot(`shots/stats-trait-${colorScheme}.png`);

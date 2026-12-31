@@ -23,6 +23,7 @@ interface VersionEntry {
   version?: string;
   season?: string;
   name?: string;
+  version_start_time?: string;
   is_newest_version?: string | number;
   herourl?: string;
   equipurl?: string;
@@ -98,18 +99,23 @@ async function loadVersionConfig(signal?: AbortSignal): Promise<VersionEntry[]> 
   return Array.isArray(payload) ? payload : [];
 }
 
-async function latestVersionEntry(config: BasicConfig, signal?: AbortSignal): Promise<VersionEntry> {
-  const entries = (await loadVersionConfig(signal)).filter(
-    (entry) => String(entry.mode ?? "") === config.mode,
-  );
+interface VersionState {
+  entry: VersionEntry;
+  all: VersionEntry[];
+}
+
+async function latestVersionState(config: BasicConfig, signal?: AbortSignal): Promise<VersionState> {
+  const all = await loadVersionConfig(signal);
+  const entries = all.filter((entry) => String(entry.mode ?? "") === config.mode);
   if (entries.length === 0) throw new Error(`版本配置里没有 mode=${config.mode} 的条目`);
-  const marked = entries.find((entry) => String(entry.is_newest_version ?? "") === "1");
-  if (marked) return marked;
-  let newest = entries[0];
-  for (const entry of entries) {
-    if (isNewer(String(entry.version ?? ""), String(newest.version ?? ""))) newest = entry;
+  let newest = entries.find((entry) => String(entry.is_newest_version ?? "") === "1");
+  if (!newest) {
+    newest = entries[0];
+    for (const entry of entries) {
+      if (isNewer(String(entry.version ?? ""), String(newest.version ?? ""))) newest = entry;
+    }
   }
-  return newest;
+  return { entry: newest, all };
 }
 
 async function seasonRows(
@@ -146,23 +152,57 @@ export async function loadOfficialSeason(signal?: AbortSignal): Promise<Official
   if (!seasonInflight) {
     seasonInflight = (async () => {
       const config = await loadBasicConfig(signal);
-      const entry = await latestVersionEntry(config, signal);
+      const state = await latestVersionState(config, signal);
+      const entry = state.entry;
       const [heroRows, equipRows, traitRows, hexRows] = await Promise.all([
         seasonRows(entry.herourl, signal),
         seasonRows(entry.equipurl, signal),
         seasonRows(entry.traiturl, signal),
         seasonRows(entry.hexurl, signal),
       ]);
+      const heroes = toEntryMap(heroRows);
+      const equips = toEntryMap(equipRows);
+      const traits = toEntryMap(traitRows);
+      const hexes = toEntryMap(hexRows);
+      const currentSeason = String(entry.season ?? "");
+      const startDates = state.all
+        .filter(
+          (item) =>
+            String(item.mode ?? "") === config.mode &&
+            String(item.season ?? "") === currentSeason,
+        )
+        .map((item) => String(item.version_start_time ?? "").slice(0, 10))
+        .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+        .sort();
+      const currentNames = new Set<string>();
+      for (const map of [heroes, equips, traits, hexes]) {
+        for (const row of Object.values(map)) {
+          if (row.name) currentNames.add(row.name);
+        }
+      }
+      const oldSeasonNames = Array.from(
+        new Set(
+          state.all
+            .filter((item) => String(item.season ?? "") !== currentSeason)
+            .map((item) => String(item.name ?? "").trim())
+            .filter(
+              (name) =>
+                name.length >= 2 && name !== String(entry.name ?? "") && !currentNames.has(name),
+            ),
+        ),
+      );
       const season: OfficialSeason = {
         mode: config.mode,
         season: config.season,
         channel: config.channel,
         officialVersion: String(entry.version ?? ""),
         seasonName: String(entry.name ?? "当前赛季"),
-        heroes: toEntryMap(heroRows),
-        equips: toEntryMap(equipRows),
-        traits: toEntryMap(traitRows),
-        hexes: toEntryMap(hexRows),
+        ...(startDates.length > 0 ? { seasonStartAt: startDates[0] } : {}),
+        ...(oldSeasonNames.length > 0 ? { oldSeasonNames } : {}),
+        heroes,
+        equips,
+        traits,
+        hexes,
       };
       seasonCache = season;
       return season;

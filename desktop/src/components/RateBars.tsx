@@ -11,6 +11,8 @@ export function RateBars(props: {
   top4Rate?: number | null;
   topRate?: number | null;
   playRate?: number | null;
+  /** 在等高并排面板中撑满剩余高度，让三行指标均匀分布。 */
+  fill?: boolean;
 }) {
   const rows = () => [
     { key: "top4", label: "前四率", value: props.top4Rate, tone: "bg-chart-1" },
@@ -18,7 +20,7 @@ export function RateBars(props: {
     { key: "play", label: "出场率", value: props.playRate, tone: "bg-chart-3" },
   ];
   return (
-    <View class="gap-2">
+    <View class={`gap-2 ${props.fill ? "flex-1 justify-around" : ""}`}>
       <Each of={rows()} key={(row) => row.key}>
         {(row) => (
           <View class="flex-row items-center gap-2">

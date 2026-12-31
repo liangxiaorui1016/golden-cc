@@ -130,8 +130,8 @@
 - 搜索 + 均排/前四/登顶/出场/样本排序；首次加载为骨架，错误给重试，空结果给清除搜索。
 - 表格收在一张 Panel 内：表头与行共用列宽，行是语义 Button，整行可点；行 hover 有底色，表头不再悬空。工具栏（搜索 + 排序）放在独立的圆角表面里。
 - 装备 / 海克斯 / 羁绊行：鼠标悬浮图片时，`HoverCard` 锚定在图片右侧（`placement="right"`、`align="start"`）弹出（大图、一句说明、均排/前四/出场），不遮挡图片本身；整行点击进入详情。
-- 详情页：页头带图标 + 名称 + 类型 + 右侧「看视频」；说明与合成路径在首张 Panel；指标用 `StatStrip`；装备为「核心占比 : 推荐英雄」1:2 并排（推荐英雄头像 60px、统一 `w-24` 列宽、样本条）；海克斯为「核心占比 / 适用阶段」两列并排（柱高为前四率、下方为样本）；羁绊为左列「核心占比 + 所属英雄」与右列「激活档位」并排，使用 `items-start` 不强行拉伸面板；三种详情区块的标题竖条分别用琥珀（装备）/ 紫（海克斯）/ 蓝（羁绊）着色。
-- 视频讲解：`VideoButton`（nsh-ui `Button` + `Dialog`，播放图标用几何三角形，因 nsh-ui 0.2.1 `IconName` 无 play）放在详情页头右侧；当前赛季没有逐条官方视频，`CURATED_VIDEOS` 为空，点击后在 Dialog 内用 NSH `WebView` 打开 B 站视频搜索结果（760×428，远程访问、不下载）；WebView 失败时提供「在浏览器打开」。`nsh.json` 放开 B 站页面、视频 CDN（`bilibili.com` / `*.bilibili.com` / `*.bilivideo.com` / `*.hdslb.com` / `*.biliapi.net` / `*.akamaized.net` / `*.acgvideo.com`）的 webview hosts 与 https openUrl。
+- 详情页：页头带图标 + 名称 + 类型；说明与合成路径在首张 Panel；指标用 `StatStrip`；装备为「核心占比 : 推荐英雄」1:2 并排（推荐英雄头像 60px、统一 `w-24` 列宽、样本条），核心占比的指标条在等高面板中纵向均匀铺开；海克斯为「核心占比 / 适用阶段」两列并排（柱高为前四率、下方为样本），核心占比同样铺满，与右侧柱图等高且无底部留白；羁绊为左列「核心占比 + 所属英雄」与右列「激活档位」并排，使用 `items-start` 不强行拉伸面板；三种详情区块的标题竖条分别用琥珀（装备）/ 紫（海克斯）/ 蓝（羁绊）着色。
+- 视频讲解：放在详情内容最下方（页头不再放「看视频」）；`VideoSection` 按条目名检索 B 站视频，采用缩略图卡片网格（2/3 列自适应），卡片保留 16:9 封面、播放图标、时长、标题、作者与播放量，标题区显示「视频讲解 + N 个视频 · 点击播放」；点击卡片后在 Dialog 内用 NSH `Video` 直接播放，Dialog 内不再显示标题/作者等文字，只保留视频和关闭按钮（`resolveVideoPlayback` 通过 view + playurl 解析 720p 直链；首次检索先用 `finger/spi` 取游客 cookie），播放失败提供「在浏览器打开」。检索失败可重试，无结果给空态。检索结果先过硬门禁：纯云顶/端游/PBE/测试服或标题同时含金铲铲与云顶的拒；当前赛季起始日前的旧视频拒；旧赛季主题名拒；标题不含条目名（短名还需类别词）或含阵容/上分/运营等类标题的拒；付费/过短过长视频拒。`nsh.json` 的 network hosts 放开 `api.bilibili.com`、`*.hdslb.com` 与视频 CDN（`*.bilivideo.com` 等）。
 - 返回按钮的可访问名称为「返回装备列表 / 返回海克斯列表 / 返回羁绊列表」。
 
 ### 我的数据
@@ -196,7 +196,7 @@
 | 快捷入口 / 公告行 / 列表行 hover | `hover:border-primary/35 hover:bg-muted/40` 或 `hover:bg-muted/30` 颜色变化 | 150ms（卡片）或库内置 | `motion-reduce:transition-none` |
 | 棋盘布局随窗口宽度变化 | `onLayout` 量宽后按六边形几何重算格子尺寸，条件渲染无动画 | 即时（避免拖动窗口时抖动） | 同 |
 | 资料库详情英雄网格 | 数据到达后条件渲染；无逐项入场动画 | 无（数据阅读区） | 同 |
-| 视频讲解 Dialog | nsh-ui Dialog 原生打开/关闭；WebView / Video 在 Dialog 内加载 | 按库内置 | 按库内置关闭 |
+| 视频讲解 Dialog | nsh-ui Dialog 原生打开/关闭；点击卡片后加载视频直链并用原生 `Video` 播放 | 按库内置 | 按库内置关闭 |
 | Combobox 弹层打开/关闭、选择 chip | nsh-ui Combobox 原生弹层动效 | 按库内置 | 按库内置关闭 |
 | Select 弹层打开/关闭 | nsh-ui Select 原生弹层动效 | 按库内置 | 按库内置关闭 |
 | ToggleGroup / Tabs 外观切换 | nsh-ui 原生状态 | 按库内置 | 按库内置关闭 |
@@ -262,13 +262,13 @@
 - 主题：以 NSH 官方 blue 预设为主色与表面基底，保留 nsh 胶囊控件与 Figtree，合并官方 longbridge 的彩色图表色（浅色用较深色保证对比度）；新增 `hero-*`、`tier-s-from/to/foreground/highlight` 等 token。S 级徽章改为金属金渐变 + 深金文字，浅/深截图确认不再像普通黄底标签。
 - 总览：顶部新增深蓝渐变赛季 Hero 横幅（赛季名、当前最强阵容、阵容/英雄/装备胶囊、4 个真实英雄头像、「查看强势阵容」），4 个快捷入口改为蓝/琥珀/紫/青绿彩色图标底；`home-light.png` / `home-dark.png` 确认无多余空白、明暗对比正常。
 - 棋盘：`Board.tsx` 改为 4×7 尖头六边形、奇偶行错位半格、六边形凹槽与行号 1–4 垂直居中，按面板宽度自适应（1280 宽约 80px 格子，1024 宽约 50px，不溢出）；`comp-detail-light.png` / `comp-detail-dark.png` 确认。
-- 详情布局：`HeroGrid` 头像 48→60px、统一 `w-24` 列宽、名称/样本条/数字同列对齐；装备为「核心占比 : 推荐英雄」1:2；海克斯为「核心占比 / 适用阶段」两列；羁绊改为上排「核心占比 + 激活档位」、下排「所属英雄」通栏，避免三列高低差与强行拉伸留白；三种详情区块竖条分别用琥珀/紫/蓝。`stats-equip-detail-{light,dark}.png`、`stats-hex-detail-{light,dark}.png`、`stats-trait-detail-{light,dark}.png` 确认。
-- 视频：装备/羁绊/海克斯详情页头右侧有「看视频」；`VideoButton` 用 nsh-ui `Button` + `Dialog`，未命中逐条视频时用 NSH `WebView` 打开 `https://search.bilibili.com/video?keyword=金铲铲之战 <名称> <类型>`（760×428，远程访问、不下载）。真实 Win32 测试宿主已加载出 B 站视频搜索结果（`kda-video-dialog-light.png` / `media-webview-light.png`）；WebView 失败时显示「在浏览器打开」。
+- 详情布局：`HeroGrid` 头像 48→60px、统一 `w-24` 列宽、名称/样本条/数字同列对齐；装备为「核心占比 : 推荐英雄」1:2；海克斯为「核心占比 / 适用阶段」两列，装备与海克斯的「核心占比」在等高面板中用 `fill` 把三行指标均匀铺开，解决右侧高面板并排时底部留白；羁绊改为上排「核心占比 + 激活档位」、下排「所属英雄」通栏，避免三列高低差与强行拉伸留白；三种详情区块竖条分别用琥珀/紫/蓝。`hex-detail-layout-{light,dark}.png` 与 live 详情截图确认。
+- 视频：详情页头不再放「看视频」；`VideoSection` 位于内容最下方，B 站检索结果以缩略图卡片展示（封面、播放图标、时长、标题、作者、播放量），点击卡片后在 Dialog 内用原生 `Video` 直接播放，Dialog 内不显示视频标题/作者文字。当前已加平台/赛季/条目聚焦/时长/付费硬门禁，实测「升级咯」只剩 1 个当前赛季相关视频（`video-filtered-live.png`），云顶与旧赛季结果被挡掉。真实 Win32 测试宿主已加载真实卡片并播放视频（`video-cards-restored.png` / `video-dialog-clean.png`）；检索失败可重试，无结果有空态；播放失败可「在浏览器打开」。核心占比去掉「按 0–100% 绘制」副标题，阶段柱图去掉底部说明，减少无信息文字。
 - 视频资源调研：官方 `equip.js` / `hex.js` / `trait.js`（19.19.4-S20）不含 video 字段；官方 B 站账号与 TFT 官方 YouTube 未发现逐条装备/羁绊/海克斯视频，只有赛季/分类级内容。`CURATED_VIDEOS` 保持为空，不把旧赛季或分类级视频冒充逐条视频。
-- `nsh check` 通过、`nsh build` 0 警告、`nsh test --target windows --headless` 22 条通过（App.test 14、Media.test 5、Screenshots.test 3）。
+- `nsh check` 通过、`nsh build` 0 警告、`nsh test --target windows --headless` 25 条通过（App.test 14、Media.test 7、StatsDetail.test 1、Screenshots.test 3）。
 
 **未验证 / 限制**
-- B 站搜索结果页在应用内已实际加载，但**未验证在 WebView 内点开某个视频后的实际播放**（可能需要 B 站登录或受网络/编码影响）；逐条官方视频当前不存在，`Video` 直链模式只用假 URL 验证了加载失败兜底。
+- B 站视频来自搜索结果而非逐条官方授权视频，只保留标题/标签/简介含金铲铲 / 云顶 / TFT 的结果；未逐个验证所有视频编码都能被原生 `Video` 播放，加载失败时有浏览器兜底。
 - K/DA 详情在测试夹具里所属英雄为 0（官方赛季夹具未含 K/DA 英雄映射），真实 8 名英雄的头像网格未截图；主唱（9 名英雄）的 live 截图已覆盖通栏英雄网格。
 - 1024 窄窗只做了装备/羁绊详情与棋盘的专项截图，未在真实可交互窗口逐个页面手测；tooltip 悬浮与窗口拖动 resize 未逐帧验证。
 - 未做读屏人工测试；键盘/焦点沿用 nsh-ui 组件能力。

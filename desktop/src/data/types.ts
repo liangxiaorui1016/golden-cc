@@ -280,6 +280,10 @@ export interface OfficialSeason {
   channel: string;
   officialVersion: string;
   seasonName: string;
+  /** 当前模式当前赛季最早版本的起始日期（YYYY-MM-DD），用于旧赛季视频门禁。 */
+  seasonStartAt?: string;
+  /** 版本文档里其它赛季的主题名，用于拒绝旧赛季内容。 */
+  oldSeasonNames?: string[];
   heroes: Record<string, OfficialSeasonEntry>;
   equips: Record<string, OfficialSeasonEntry>;
   traits: Record<string, OfficialSeasonEntry>;

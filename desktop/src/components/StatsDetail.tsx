@@ -31,7 +31,7 @@ import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
 import { RateBars } from "./RateBars";
 import { TraitIcon } from "./TraitIcon";
-import { VideoButton } from "./VideoButton";
+import { VideoSection } from "./VideoSection";
 
 function RoundBars(props: { stats?: RoundStat[] | null }) {
   const points = () => props.stats ?? [];
@@ -67,7 +67,6 @@ function RoundBars(props: { stats?: RoundStat[] | null }) {
             )}
           </Each>
         </View>
-        <Text class="text-xs text-muted-foreground">柱高为前四率，下方数字为样本量</Text>
       </View>
     </If>
   );
@@ -141,15 +140,6 @@ export function StatsDetail(props: {
   };
   const tiers = () => traitTiers(traitRows());
   const rounds = () => (kind() === "hex" ? hex().rounds ?? [] : []);
-  const videoId = () => {
-    const value =
-      kind() === "equip"
-        ? equip().equipId
-        : kind() === "hex"
-          ? props.hexInfoId ?? hex().hexId
-          : trait().traitId;
-    return value === undefined || value === null ? undefined : String(value);
-  };
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
@@ -177,9 +167,6 @@ export function StatsDetail(props: {
             </Text>
             <Text class="truncate text-sm text-muted-foreground">{meta()}</Text>
           </View>
-        </View>
-        <View class="flex-none">
-          <VideoButton kind={kind()} name={row().name} id={videoId()} />
         </View>
       </View>
 
@@ -235,11 +222,12 @@ export function StatsDetail(props: {
         <If when={kind() === "equip"}>
           <View class="flex-row flex-wrap items-stretch gap-4">
             <Panel class="min-w-[220px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
+              <SectionHeader title="核心占比" accent={accent()} />
               <RateBars
                 top4Rate={row().top4Rate}
                 topRate={row().topRate}
                 playRate={row().playRate}
+                fill
               />
             </Panel>
             <Panel class="min-w-[440px] flex-[2] gap-3 p-4">
@@ -257,11 +245,12 @@ export function StatsDetail(props: {
         <If when={kind() === "hex"}>
           <View class="flex-row flex-wrap items-stretch gap-4">
             <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
+              <SectionHeader title="核心占比" accent={accent()} />
               <RateBars
                 top4Rate={row().top4Rate}
                 topRate={row().topRate}
                 playRate={row().playRate}
+                fill
               />
             </Panel>
             <Panel class="min-w-[280px] flex-1 gap-3 p-4">
@@ -275,7 +264,7 @@ export function StatsDetail(props: {
           <View class="gap-4">
             <View class="flex-row flex-wrap items-start gap-4">
               <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-                <SectionHeader title="核心占比" hint="按 0–100% 绘制" accent={accent()} />
+                <SectionHeader title="核心占比" accent={accent()} />
                 <RateBars
                   top4Rate={row().top4Rate}
                   topRate={row().topRate}
@@ -303,6 +292,8 @@ export function StatsDetail(props: {
             </Panel>
           </View>
         </If>
+
+        <VideoSection kind={kind()} name={row().name} season={season()} />
       </Scroll>
     </View>
   );

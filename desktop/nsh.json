@@ -25,15 +25,10 @@
         "q.qlogo.cn",
         "mlol.qt.qq.com",
         "open.weixin.qq.com",
-        "long.open.weixin.qq.com"
-      ]
-    },
-    "webview": {
-      "hosts": [
-        "bilibili.com",
-        "*.bilibili.com",
-        "*.bilivideo.com",
+        "long.open.weixin.qq.com",
+        "api.bilibili.com",
         "*.hdslb.com",
+        "*.bilivideo.com",
         "*.biliapi.net",
         "*.akamaized.net",
         "*.acgvideo.com"
