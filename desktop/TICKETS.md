@@ -63,9 +63,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`home-{light,dark}.png`、`home-1024.png`。
 
 ### T08 一致性：图标风格
-- [ ] 主题设 `icon-stroke-width: 1.75`（线宽统一）；
-- [ ] 侧边栏当前项改为金色图标 + 浅金底，分组标签与分隔线更克制；图标路径改为语义化（阵容排行不再用 `activity` 与 Skills 重名）；
-- [ ] 所有 icon-only 按钮有可访问名称（抽查）。
+- [x] 主题设 `icon-stroke-width: 1.75`（线宽统一）；
+- [x] 侧边栏当前项改为金色图标 + 浅金底，分组标签与分隔线更克制；图标路径改为语义化（阵容排行不再用 `activity` 与 Skills 重名）；
+- [x] 所有 icon-only 按钮有可访问名称（抽查）。
 - 验收：`sidebar-*`、`home-*` 截图；`nsh test`。
 
 ### T09 数据表达：图表去报表味
@@ -104,3 +104,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T05 字体排印 | 完成 | `home-light/dark.png` 确认金色 eyebrow 与标题层级；截图测试 3/3、`nsh check`/`build` 过（SectionHeader 维持 type scale 的 text-sm，仅加 tracking-wide，未引入 13px 字面量） |
 | 2026-12-31 | T06 详情页空面板 | 完成 | 装备详情改为 `items-start` 自适应高度；`stats-equip-detail-{light,dark}.png`、新增 1024 窄窗截图测试（`comp-detail-1024-*`、`stats-equip-detail-1024-*`、`home-1024-*`）1/1 通过 |
 | 2026-12-31 | T07 总览构图 | 完成 | 金色高光线、`py-6`、区块 `gap-6`、快捷入口金色 hover + 箭头位移、1024 四卡一排；`home-{light,dark}`、`home-1024-light` 核对；live+narrow 截图测试 3/3 通过 |
+| 2026-12-31 | T08 图标一致性 | 完成 | `icon-stroke-width: 1.75`、侧边栏选中项金色图标、阵容排行 icon 改 `file`、分组标签/分隔线收敛；icon-only 按钮全有 `accessibilityLabel`（脚本扫描）；`comp-detail-1024-dark.png` 核对，narrow + profile 截图测试 2/2 通过 |

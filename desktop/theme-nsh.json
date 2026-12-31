@@ -37,7 +37,8 @@
       "font-sans": "Figtree, \"Microsoft YaHei UI\", \"Microsoft YaHei\", system-ui, sans-serif",
       "card-gap": "12px",
       "card-description-font-size": "13px",
-      "font-heading": "Figtree, \"Microsoft YaHei UI\", \"Microsoft YaHei\", system-ui, sans-serif"
+      "font-heading": "Figtree, \"Microsoft YaHei UI\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "icon-stroke-width": "1.75"
     },
     "light": {
       "background": "#f5f2ea",

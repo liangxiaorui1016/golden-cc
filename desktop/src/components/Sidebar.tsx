@@ -38,7 +38,7 @@ const GROUPS: NavGroup[] = [
   {
     label: "阵容",
     items: [
-      { key: "comps", label: "阵容排行", icon: "activity", onPress: goComps },
+      { key: "comps", label: "阵容排行", icon: "file", onPress: goComps },
       { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer },
       { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial },
     ],
@@ -83,8 +83,8 @@ export function Sidebar() {
               {(group) => (
                 <View class="gap-1">
                   <View class="flex-row items-center gap-2 px-2">
-                    <Text class="text-xs font-semibold tracking-wide text-muted-foreground">{group().label}</Text>
-                    <View class="h-px flex-1 bg-sidebar-border" />
+                    <Text class="text-xs font-medium tracking-wider text-muted-foreground">{group().label}</Text>
+                    <View class="h-px flex-1 bg-border" />
                   </View>
                   <Each of={group().items} key={(item) => item.key}>
                     {(item) => {
@@ -95,7 +95,7 @@ export function Sidebar() {
                           size="md"
                           selected={active()}
                           icon={item().icon}
-                          iconClass={active() ? "text-primary" : "text-muted-foreground"}
+                          iconClass={active() ? "text-gold" : "text-muted-foreground"}
                           onPress={item().onPress}
                           class={`w-full justify-start gap-2 ${active() ? "bg-sidebar-accent" : ""}`}
                         >
