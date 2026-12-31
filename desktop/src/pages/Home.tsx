@@ -92,16 +92,16 @@ function QuickTile(props: {
       size="sm"
       accessibilityLabel={`打开${props.title}`}
       onPress={props.onPress}
-      class="h-auto min-w-[220px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left transition-colors duration-150 hover:border-primary/35 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none"
+      class="group h-auto min-w-[180px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none"
     >
-      <View class={`size-10 flex-none items-center justify-center rounded-xl ${tone().icon}`}>
+      <View class={`size-10 flex-none items-center justify-center rounded-xl transition-transform duration-150 motion-safe:group-hover:scale-105 motion-reduce:transition-none ${tone().icon}`}>
         <Icon name={props.icon} size="sm" />
       </View>
       <View class="min-w-0 flex-1 gap-0.5">
         <Text class="text-sm font-semibold text-foreground">{props.title}</Text>
         <Text class="truncate text-xs text-muted-foreground">{props.desc}</Text>
       </View>
-      <Icon name="chevron-right" size="xs" class="text-muted-foreground/70" />
+      <Icon name="chevron-right" size="xs" class="text-muted-foreground/70 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
     </Button>
   );
 }
@@ -263,9 +263,10 @@ export function Home() {
         }
       />
 
-      <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>
-        <View class="overflow-hidden rounded-2xl border border-hero-border bg-linear-to-br from-hero-from to-hero-to">
-          <View class="flex-row flex-wrap items-center gap-5 px-6 py-5">
+      <Scroll class="flex-1" contentClass="gap-6 px-6 pb-6 pt-4" fadingEdgeLength={12}>
+        <View class="relative overflow-hidden rounded-2xl border border-hero-border bg-linear-to-br from-hero-from to-hero-to">
+          <View class="absolute left-6 right-6 top-0 h-px bg-hero-accent/40" />
+          <View class="flex-row flex-wrap items-center gap-5 px-6 py-6">
             <View class="min-w-[280px] flex-1 gap-1.5">
               <View class="flex-row items-center gap-2">
                 <Text class="text-xs font-medium tracking-wide text-hero-muted">赛季概览</Text>
@@ -273,7 +274,7 @@ export function Home() {
                   <Text class="text-xs font-semibold text-hero-accent">当前版本</Text>
                 </View>
               </View>
-              <Text class="text-[26px] font-semibold leading-8 tracking-tight text-hero-foreground">
+              <Text class="font-heading text-2xl font-semibold leading-8 tracking-tight text-hero-foreground">
                 {season()?.seasonName ?? "当前赛季"}
               </Text>
               <Text class="text-sm text-hero-muted">

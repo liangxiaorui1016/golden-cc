@@ -57,9 +57,9 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 - 验收：`stats-equip-detail-{light,dark}.png`、`stats-trait-detail-{light,dark}.png`、1024 宽截图。
 
 ### T07 布局：总览构图
-- [ ] Hero 横幅加金色描边/高光细节与更紧凑的内边距，主操作明确；
-- [ ] 快捷入口卡片 hover 反馈更明确（金色边/浅金底），与下方区块间距统一；
-- [ ] 页头与内容区节奏一致。
+- [x] Hero 横幅加金色描边/高光细节与更紧凑的内边距，主操作明确；
+- [x] 快捷入口卡片 hover 反馈更明确（金色边/浅金底），与下方区块间距统一；
+- [x] 页头与内容区节奏一致。
 - 验收：`home-{light,dark}.png`、`home-1024.png`。
 
 ### T08 一致性：图标风格
@@ -103,3 +103,4 @@ nsh test --target windows --headless     # 截图写到 desktop/shots/*.png（�
 | 2026-12-31 | T04 主次按钮分级 | 完成 | `home-light.png` 确认「刷新全部」降为 ghost；截图测试 3/3、`nsh check`/`build` 过 |
 | 2026-12-31 | T05 字体排印 | 完成 | `home-light/dark.png` 确认金色 eyebrow 与标题层级；截图测试 3/3、`nsh check`/`build` 过（SectionHeader 维持 type scale 的 text-sm，仅加 tracking-wide，未引入 13px 字面量） |
 | 2026-12-31 | T06 详情页空面板 | 完成 | 装备详情改为 `items-start` 自适应高度；`stats-equip-detail-{light,dark}.png`、新增 1024 窄窗截图测试（`comp-detail-1024-*`、`stats-equip-detail-1024-*`、`home-1024-*`）1/1 通过 |
+| 2026-12-31 | T07 总览构图 | 完成 | 金色高光线、`py-6`、区块 `gap-6`、快捷入口金色 hover + 箭头位移、1024 四卡一排；`home-{light,dark}`、`home-1024-light` 核对；live+narrow 截图测试 3/3 通过 |
