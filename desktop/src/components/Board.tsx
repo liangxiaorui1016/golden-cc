@@ -70,7 +70,25 @@ function slotClass(row: number, col: number): string {
   return (row + col) % 2 === 0 ? "bg-board-light" : "bg-board-dark";
 }
 
-export function Board(props: { units: BoardUnit[]; size?: number; season?: OfficialSeason | null }) {
+function UnitPortrait(props: { unit: BoardUnit; size: number }) {
+  return (
+    <HeroPortrait
+      name={props.unit.name}
+      picture={props.unit.picture ?? undefined}
+      price={props.unit.price ?? undefined}
+      star={props.unit.star ?? undefined}
+      items={props.unit.items ?? []}
+      size={props.size}
+    />
+  );
+}
+
+export function Board(props: {
+  units: BoardUnit[];
+  size?: number;
+  season?: OfficialSeason | null;
+  interactive?: boolean;
+}) {
   // 面板宽度随窗口/布局变化：量一次外层可用宽度，再按六边形几何反推格子尺寸，
   // 避免固定小尺寸在宽面板里留下大片空白，也避免窄面板溢出。
   const available = signal(0);
@@ -142,26 +160,24 @@ export function Board(props: { units: BoardUnit[]; size?: number; season?: Offic
                                 class="absolute items-center justify-center"
                                 style={{ left: 0, top: 0, right: 0, bottom: 0 }}
                               >
-                                <EntityHover
-                                  season={props.season ?? null}
-                                  entity={{
-                                    kind: "hero",
-                                    id: item().id,
-                                    name: item().name,
-                                    picture: item().picture,
-                                    price: item().price,
-                                  }}
-                                  hint={item().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
+                                <If
+                                  when={props.interactive !== false}
+                                  else={<UnitPortrait unit={item()} size={size() - 4} />}
                                 >
-                                  <HeroPortrait
-                                    name={item().name}
-                                    picture={item().picture ?? undefined}
-                                    price={item().price ?? undefined}
-                                    star={item().star ?? undefined}
-                                    items={item().items ?? []}
-                                    size={size() - 4}
-                                  />
-                                </EntityHover>
+                                  <EntityHover
+                                    season={props.season ?? null}
+                                    entity={{
+                                      kind: "hero",
+                                      id: item().id,
+                                      name: item().name,
+                                      picture: item().picture,
+                                      price: item().price,
+                                    }}
+                                    hint={item().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
+                                  >
+                                    <UnitPortrait unit={item()} size={size() - 4} />
+                                  </EntityHover>
+                                </If>
                               </View>
                             )}
                           </If>
