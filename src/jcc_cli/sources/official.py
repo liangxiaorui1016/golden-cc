@@ -27,6 +27,12 @@ SEASON_FIELDS = {
     "augments": "hexurl",
     "traits": "traiturl",
 }
+DATA_FILE_KINDS = {
+    "chess": "champions",
+    "equip": "items",
+    "hex": "augments",
+    "trait": "traits",
+}
 
 
 def news_sign(timestamp: int) -> str:
@@ -102,13 +108,40 @@ class Official:
             return newest[0]
         return max(entries, key=lambda e: _version_key(e.get("version")))
 
-    def season_data(self, kind: str) -> dict[str, Any]:
-        if kind not in SEASON_FIELDS:
+    def current_versions(self) -> list[dict[str, Any]]:
+        """当前模式、当前赛季的版本列表，按生效日与版本号升序。"""
+        cfg = self.basic_config()
+        mode = str(cfg.get("mode") or "")
+        season = str(cfg.get("season") or "")
+        entries = [
+            e
+            for e in self.version_config()
+            if str(e.get("mode")) == mode and (not season or str(e.get("season")) == season)
+        ]
+        entries.sort(
+            key=lambda e: (
+                str(e.get("version_start_time") or ""),
+                _version_key(e.get("version")),
+            )
+        )
+        return entries
+
+    def version_entry(self, version: str) -> dict[str, Any]:
+        entries = self.current_versions()
+        for entry in entries:
+            if str(entry.get("version")) == str(version):
+                return entry
+        available = ", ".join(str(e.get("version")) for e in entries) or "-"
+        raise NotFoundError(f"未找到当前赛季版本: {version}（可选 {available}）")
+
+    def version_data(self, entry: dict[str, Any], kind: str) -> dict[str, Any]:
+        """按版本配置条目读取一个官方数据文件，返回 id -> 原始行。"""
+        field_kind = DATA_FILE_KINDS.get(kind, kind)
+        if field_kind not in SEASON_FIELDS:
             raise ValueError(f"unknown season data kind: {kind}")
-        entry = self.latest_version()
-        rel = entry.get(SEASON_FIELDS[kind])
+        rel = entry.get(SEASON_FIELDS[field_kind])
         if not rel:
-            raise UpstreamError(f"版本配置缺少 {kind} 的地址")
+            raise UpstreamError(f"版本 {entry.get('version')} 缺少 {kind} 的地址")
         url = GTIMG_JS_BASE + str(rel)
 
         def fetch() -> dict[str, Any]:
@@ -117,18 +150,34 @@ class Official:
 
         payload = cached(self.cache, "GET official " + url, fetch) or {}
         raw = payload.get("data")
+        rows: dict[str, Any] = {}
         if isinstance(raw, dict):
-            items = list(raw.values())
+            rows = {str(k): v for k, v in raw.items()}
         elif isinstance(raw, list):
-            items = raw
-        else:
-            items = []
+            for index, row in enumerate(raw):
+                if isinstance(row, dict):
+                    rows[str(row.get("id", index))] = row
+        return {
+            "kind": kind,
+            "version": payload.get("version") or entry.get("version"),
+            "season": payload.get("season") or entry.get("season"),
+            "time": payload.get("time"),
+            "url": url,
+            "rows": rows,
+        }
+
+    def season_data(self, kind: str) -> dict[str, Any]:
+        if kind not in SEASON_FIELDS:
+            raise ValueError(f"unknown season data kind: {kind}")
+        entry = self.latest_version()
+        payload = self.version_data(entry, kind)
+        items = list(payload["rows"].values())
         return {
             "kind": kind,
             "officialVersion": payload.get("version") or entry.get("version"),
             "season": payload.get("season") or entry.get("season"),
             "time": payload.get("time"),
-            "url": url,
+            "url": payload["url"],
             "count": len(items),
             "items": items,
         }

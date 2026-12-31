@@ -5,11 +5,12 @@ from __future__ import annotations
 import functools
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable
 
 import click
 
-from . import __version__, service
+from . import __version__, drawlog, service
 from .cache import Cache
 from .errors import JccError
 from .formatting import fnum, fpct, render_table, short_text
@@ -811,6 +812,436 @@ def odds_cmd(
         level_odds=_odds_row(level, odds_text) if odds_text else None,
     )
     _emit(state, data, _render_odds)
+
+
+# ---------------- 版本变动 ----------------
+
+
+def _change_source_text(item: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for source in item.get("sources") or []:
+        if source.get("kind") == "announcement":
+            label = source.get("versionLabel") or ""
+            text = "公告"
+            if label:
+                text += f" {label}"
+            if source.get("announcementId"):
+                text += f" #{source.get('announcementId')}"
+            if source.get("date"):
+                text += f" · {source.get('date')}"
+            parts.append(text)
+        elif source.get("kind") == "versionData":
+            text = f"版本数据 {source.get('file') or ''}".strip()
+            if source.get("version"):
+                text += f" · {source.get('version')}"
+            if source.get("date"):
+                text += f" · {source.get('date')}"
+            parts.append(text)
+    return "；".join(parts)
+
+
+def _render_changes(data: dict[str, Any]) -> str:
+    from .changes import CATEGORIES, CHANGE_LABELS, DIRECTION_LABELS
+
+    frm = data.get("from") or {}
+    to = data.get("to") or {}
+    lines = [
+        f"版本变动 {frm.get('version')} → {to.get('version')}  "
+        f"（{to.get('seasonName') or to.get('season') or '-'} · "
+        f"{frm.get('startDate') or '-'} → {to.get('startDate') or '-'}）"
+    ]
+    announcement = to.get("announcement") or {}
+    if announcement:
+        label = announcement.get("label") or ""
+        lines.append(
+            f"公告：{label + ' ' if label else ''}{announcement.get('title') or ''}  "
+            f"({announcement.get('date') or '-'}, id={announcement.get('id') or '-'})"
+        )
+    else:
+        lines.append("公告：未找到对应的官方更新公告（仅比较官方版本数据）")
+    summary = data.get("summary") or {}
+    lines.append(
+        f"共 {summary.get('total', 0)} 条：新增 {summary.get('added', 0)} · "
+        f"移除 {summary.get('removed', 0)} · 数值调整 {summary.get('adjusted', 0)} · "
+        f"待确认 {summary.get('pending', 0)} · 方向待确认 {summary.get('directionPending', 0)}"
+    )
+    groups = data.get("groups") or {}
+    for category, label in CATEGORIES:
+        group = groups.get(category) or {}
+        if not any(group.get(key) for key in ("added", "removed", "adjusted")):
+            continue
+        lines.append("")
+        lines.append(f"【{label}】")
+        for change in ("added", "removed", "adjusted"):
+            entries = group.get(change) or []
+            if not entries:
+                continue
+            lines.append(f"{CHANGE_LABELS[change]}（{len(entries)}）")
+            for item in entries:
+                tags: list[str] = []
+                if change == "adjusted":
+                    tags.append(DIRECTION_LABELS.get(item.get("direction"), "方向待确认"))
+                if item.get("confidence") == "pending":
+                    tags.append("待确认")
+                suffix = f" [{' · '.join(tags)}]" if tags else ""
+                lines.append(f"  - {item.get('name')}{suffix}")
+                for change_item in item.get("changes") or []:
+                    text = short_text(change_item.get("text"), 240)
+                    if text:
+                        lines.append(f"      {text}")
+                source_text = _change_source_text(item)
+                if source_text:
+                    lines.append(f"      来源：{source_text}")
+    if not data.get("items"):
+        lines.append("")
+        lines.append("没有匹配的变更。")
+    warnings = data.get("warnings") or []
+    if warnings:
+        lines.append("")
+        lines.append("解析提示：")
+        for warning in warnings:
+            lines.append(f"  - {warning}")
+    notes = data.get("notes") or []
+    if notes:
+        lines.append("")
+        for note in notes:
+            lines.append(f"* {note}")
+    return "\n".join(lines)
+
+
+@cli.command(
+    "changes",
+    help=(
+        "两个官方版本之间的结构化变动：新增/移除/数值调整（不做解读、摘要或玩法建议）。"
+        "省略版本时比较当前官方版本与上一版本；只给一个版本时视为 TO。"
+    ),
+)
+@click.argument("from_version", metavar="[FROM]", required=False)
+@click.argument("to_version", metavar="[TO]", required=False)
+@click.option(
+    "--category",
+    "categories",
+    multiple=True,
+    type=click.Choice(["hero", "equip", "trait", "augment", "mechanic"]),
+    help="筛选类别（英雄/装备/羁绊/海克斯/机制），可重复",
+)
+@click.option("--keyword", default=None, help="按名称或调整内容包含过滤")
+@click.option(
+    "--only",
+    type=click.Choice(["buff", "nerf"]),
+    default=None,
+    help="仅看增强或削弱（按属性语义与数值方向判定，方向不明的条目不计入）",
+)
+@click.pass_obj
+@guard
+def changes_cmd(
+    state: State,
+    from_version: str | None,
+    to_version: str | None,
+    categories: tuple[str, ...],
+    keyword: str | None,
+    only: str | None,
+) -> None:
+    if from_version and not to_version:
+        # `jcc changes 19.2d`：单个版本视为目标版本。
+        from_version, to_version = None, from_version
+    data = service.changes(
+        state.cache,
+        from_version=from_version,
+        to_version=to_version,
+        categories=categories or None,
+        keyword=keyword,
+        only=only,
+    )
+    _emit(state, data, _render_changes)
+# ---------------- 抽牌日志 / 探索性统计（只读） ----------------
+
+@cli.group(
+    "draw-log",
+    help="抽牌研究日志：手动记录/CSV 导入商店序列；只读统计检验，不预测下一刷",
+)
+def draw_log_group() -> None:
+    pass
+
+
+def _draw_store(file_: str | None) -> Path:
+    return Path(file_) if file_ else drawlog.default_store_path()
+
+
+def _render_draw_add(data: dict[str, Any]) -> str:
+    record = data.get("record") or {}
+    slots = "|".join(
+        f"{slot.get('name') or '?'}:{slot.get('cost')}" for slot in record.get("slots", [])
+    )
+    return (
+        f"已记录 {record.get('session')} #{record.get('seq')} 等级{record.get('level')}：{slots}\n"
+        f"来源 {record.get('source')} | 时间 {record.get('recordedAt') or '-'} | 文件 {data.get('file')}"
+    )
+
+
+@draw_log_group.command("add", help="手动追加一条商店记录（5 格，带来源/时间）；只写本地 JSONL")
+@click.option("--file", "file_", default=None, help="JSONL 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl")
+@click.option("--session", required=True, help="会话 ID（同一局/同一段连续刷新）")
+@click.option("--level", type=int, required=True, help="当前等级 1–10")
+@click.option("--slots", required=True, help='5 格商店，如 "娑娜:5|盖伦:1|..."；也可只写费用 "4|2|..."')
+@click.option("--seq", type=int, default=None, help="商店序号（默认按会话自动递增）")
+@click.option("--source", type=click.Choice(drawlog.SOURCES), default="manual", show_default=True, help="采集来源")
+@click.option("--recorded-at", default=None, help="采集时间（ISO8601，默认当前时间）")
+@click.option("--evidence", default=None, help="截图/证据路径或标识（可选）")
+@click.option("--notes", default=None, help="备注（可选）")
+@click.option("--set-id", type=int, default=None, help="赛季 setId（可选）")
+@click.option("--game-version", default=None, help="游戏版本（可选）")
+@click.pass_obj
+@guard
+def draw_log_add_cmd(
+    state: State,
+    file_: str | None,
+    session: str,
+    level: int,
+    slots: str,
+    seq: int | None,
+    source: str,
+    recorded_at: str | None,
+    evidence: str | None,
+    notes: str | None,
+    set_id: int | None,
+    game_version: str | None,
+) -> None:
+    path = _draw_store(file_)
+    record = drawlog.add_record(
+        path,
+        session=session,
+        level=level,
+        slots=slots,
+        seq=seq,
+        source=source,
+        recorded_at=recorded_at,
+        evidence=evidence,
+        notes=notes,
+        set_id=set_id,
+        game_version=game_version,
+    )
+    _emit(state, {"file": str(path), "record": record}, _render_draw_add)
+
+
+def _render_draw_import(data: dict[str, Any]) -> str:
+    sessions = "、".join(data.get("sessions") or []) or "-"
+    return (
+        f"已导入 {data.get('imported')} 条（会话：{sessions}）\n"
+        f"CSV {data.get('csv')} → {data.get('store')}"
+    )
+
+
+@draw_log_group.command("import", help="导入 CSV 到 JSONL 存储（拒绝重复 session+seq）；不改 CSV")
+@click.argument("csv_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--file", "file_", default=None, help="JSONL 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl")
+@click.option(
+    "--source",
+    "source_default",
+    type=click.Choice(drawlog.SOURCES),
+    default="csv",
+    show_default=True,
+    help="CSV 行未写 source 列时使用的来源",
+)
+@click.pass_obj
+@guard
+def draw_log_import_cmd(state: State, csv_path: str, file_: str | None, source_default: str) -> None:
+    path = _draw_store(file_)
+    data = drawlog.import_csv(csv_path, path, source_default=source_default)
+    _emit(state, data, _render_draw_import)
+
+
+def _fmt_p(value: Any) -> str:
+    if value is None:
+        return "-"
+    try:
+        return f"{float(value):.4g}"
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _fmt_rate(interval: Any) -> str:
+    if not isinstance(interval, dict) or interval.get("point") is None:
+        return "-"
+    point = interval.get("point")
+    low = interval.get("low")
+    high = interval.get("high")
+    return f"{point * 100:.2f}% [{low * 100:.2f}, {high * 100:.2f}]"
+
+
+def _render_draw_analyze(data: dict[str, Any]) -> str:
+    evidence = data.get("evidence") or {}
+    sample = data.get("sample") or {}
+    conclusion = data.get("conclusion") or {}
+    lines = [
+        f"文件 {data.get('file') or '-'}",
+        f"证据状态 {evidence.get('status')} | 来源 {evidence.get('sources') or {}} | 合成={evidence.get('synthetic')}",
+        f"事件 {((data.get('event') or {}).get('label'))} | 样本 {sample.get('shops')} 店 / "
+        f"{sample.get('slots')} 格 / {sample.get('sessions')} 会话 | 等级 {sample.get('levels')} | "
+        f"focusLevel {sample.get('focusLevel')} | 转移 {sample.get('transitions')} | 命中 {sample.get('hits')}",
+        f"提示：{data.get('disclaimer')}",
+        "",
+    ]
+    tests = data.get("tests") or {}
+    cost_dist = tests.get("costDistribution") or {}
+    cost_rows = []
+    for item in cost_dist.get("perLevel", []):
+        observed = item.get("observedRate") or {}
+        expected = item.get("expectedRate") or {}
+        cost_rows.append(
+            [
+                item.get("level"),
+                item.get("shops"),
+                f"{observed.get('4', 0) * 100:.2f}% / {expected.get('4', 0) * 100:.1f}%"
+                if item.get("testable")
+                else "-",
+                _fmt_p(item.get("pValue")),
+                _fmt_p(item.get("adjustedP")),
+                "-" if item.get("testable") else item.get("reason", "不可检验"),
+            ]
+        )
+    if cost_rows:
+        lines.append("费用分布 vs 等级概率模型（4 费实际 / 期望，其余见 JSON）：")
+        lines.append(render_table(["等级", "店数", "4费实际/期望", "p", "Holm p", "备注"], cost_rows))
+        combined = cost_dist.get("combinedStratified") or {}
+        lines.append(
+            f"分层合并卡方：chi2={fnum(combined.get('chi2'), 2)} df={combined.get('df')} "
+            f"p={_fmt_p(combined.get('pValue'))} Holm p={_fmt_p(combined.get('adjustedP'))}"
+        )
+    calibration = tests.get("modelCalibration") or {}
+    if calibration.get("testable"):
+        lines.append(
+            f"事件命中率 vs 模型：实际 {calibration.get('observedRate') * 100:.2f}% "
+            f"[{calibration.get('observedCI', {}).get('low', 0) * 100:.2f}, "
+            f"{calibration.get('observedCI', {}).get('high', 0) * 100:.2f}] / 期望 "
+            f"{calibration.get('expectedRate') * 100:.2f}% | p={_fmt_p(calibration.get('pValue'))} "
+            f"Holm p={_fmt_p(calibration.get('adjustedP'))}"
+        )
+    slot = tests.get("slotPosition") or {}
+    if slot.get("testable"):
+        lines.append(
+            f"槽位×费用关联（focusLevel {slot.get('level')}）：p={_fmt_p(slot.get('pValue'))} "
+            f"Holm p={_fmt_p(slot.get('adjustedP'))} valid={slot.get('validApproximation')}"
+        )
+    sequence = tests.get("sequence") or {}
+    lag = sequence.get("lagAutocorrelation") or {}
+    lines.append("")
+    if lag.get("testable"):
+        lag_rows = [
+            [item.get("lag"), fnum(item.get("r"), 3), item.get("nPairs"), _fmt_p(item.get("pValue"))]
+            for item in lag.get("lags", [])
+        ]
+        lines.append(
+            f"序列：lag1..{len(lag.get('lags', []))} 自相关（focusLevel {sequence.get('focusLevel')}，"
+            f"置换 {lag.get('permutations')} 次，最大 |r|={fnum(lag.get('maxAbsR'), 3)}，max-stat p={_fmt_p(lag.get('maxStatP'))}，"
+            f"Holm p={_fmt_p(lag.get('adjustedP'))}）"
+        )
+        lines.append(render_table(["lag", "r", "配对数", "置换 p"], lag_rows))
+    else:
+        lines.append(f"序列：自相关不可检验（{lag.get('reason', '-')}）")
+    conditional = sequence.get("hitToNextHit") or {}
+    if conditional.get("testable"):
+        diff = conditional.get("difference") or {}
+        lines.append(
+            f"上一店命中→下一店命中：{_fmt_rate(conditional.get('pNextGivenPrevHit'))} vs "
+            f"{_fmt_rate(conditional.get('pNextGivenPrevNoHit'))}，差 {diff.get('difference', 0) * 100:.2f}% "
+            f"[{diff.get('low', 0) * 100:.2f}, {diff.get('high', 0) * 100:.2f}]，Fisher p={_fmt_p(conditional.get('pValue'))} "
+            f"Holm p={_fmt_p(conditional.get('adjustedP'))}"
+        )
+    conditional_intensity = sequence.get("nextHitByPrevIntensity") or {}
+    if conditional_intensity.get("testable"):
+        lines.append(
+            f"上一店命中强度→下一店命中：chi2 p={_fmt_p(conditional_intensity.get('pValue'))} "
+            f"Holm p={_fmt_p(conditional_intensity.get('adjustedP'))} valid={conditional_intensity.get('validApproximation')}"
+        )
+    runs = sequence.get("runs") or {}
+    if runs.get("testable"):
+        lines.append(
+            f"游程检验：z={fnum(runs.get('z'), 2)} p={_fmt_p(runs.get('pValue'))} "
+            f"Holm p={_fmt_p(runs.get('adjustedP'))}"
+        )
+    pity = tests.get("pity") or {}
+    hazard = pity.get("hazardByGap") or {}
+    if hazard.get("testable"):
+        lines.append("")
+        bucket_rows = [
+            [
+                item.get("gap"),
+                item.get("n"),
+                item.get("hits"),
+                _fmt_rate(item.get("hitCI")),
+            ]
+            for item in hazard.get("buckets", [])
+        ]
+        lines.append(
+            f"保底/周期：命中后间隔风险集 {hazard.get('riskObservations')} 条，"
+            f"模型基线命中率 {((hazard.get('baselineModelHitProbability') or 0) * 100):.2f}%"
+        )
+        lines.append(render_table(["间隔", "n", "命中", "命中率 [95%CI]"], bucket_rows))
+        homogeneity = hazard.get("homogeneity") or {}
+        trend = hazard.get("trend") or {}
+        lines.append(
+            f"间隔桶同质 chi2 p={_fmt_p(homogeneity.get('pValue'))} Holm p={_fmt_p(homogeneity.get('adjustedP'))}；"
+            f"趋势 z={fnum(trend.get('z'), 2)} p={_fmt_p(trend.get('pValue'))} Holm p={_fmt_p(trend.get('adjustedP'))}"
+        )
+    else:
+        lines.append(f"保底/周期：不可检验（{hazard.get('reason', '-')}）")
+    lines.append("")
+    families = (data.get("multipleTesting") or {}).get("families") or []
+    if families:
+        lines.append("多重检验（族内 Holm，alpha={})：".format((data.get("multipleTesting") or {}).get("alpha")))
+        family_rows = []
+        for family in families:
+            for item in family.get("tests", []):
+                family_rows.append(
+                    [family.get("family"), item.get("name"), _fmt_p(item.get("pValue")), _fmt_p(item.get("adjustedP"))]
+                )
+        lines.append(render_table(["族", "检验", "p", "Holm p"], family_rows))
+        global_tests = ((data.get("multipleTesting") or {}).get("globalHolm") or {}).get("tests") or []
+        if global_tests:
+            min_global = min(item.get("adjustedP") for item in global_tests if item.get("adjustedP") is not None)
+            lines.append(f"全局 Holm（所有主检验）最小校正 p={_fmt_p(min_global)}")
+    adequacy = data.get("adequacy") or {}
+    if adequacy.get("warnings"):
+        lines.append("样本量提示：" + "；".join(adequacy.get("warnings") or []))
+    lines.append("")
+    lines.append(f"结论[{conclusion.get('status')}]：{conclusion.get('text')}")
+    return "\n".join(lines)
+
+
+@draw_log_group.command("analyze", help="只读统计检验：费用分布/序列相关/周期/保底；不预测下一刷")
+@click.option("--file", "file_", default=None, help="JSONL/JSON/CSV 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl")
+@click.option("--event", default="cost>=4", show_default=True, help="命中事件：cost>=4 / cost:4 / name:英雄名")
+@click.option("--focus-level", type=int, default=None, help="序列/槽位/保底检验固定等级（默认出现最多的等级）")
+@click.option("--alpha", type=float, default=0.05, show_default=True, help="显著性水平；族内 Holm + 全局 Holm 校正")
+@click.option("--permutations", type=int, default=1000, show_default=True, help="lag 置换次数（≥19；建议≥500）")
+@click.option("--seed", type=int, default=20261231, show_default=True, help="置换随机种子")
+@click.option("--max-lag", type=int, default=10, show_default=True, help="最大 lag")
+@click.pass_obj
+@guard
+def draw_log_analyze_cmd(
+    state: State,
+    file_: str | None,
+    event: str,
+    focus_level: int | None,
+    alpha: float,
+    permutations: int,
+    seed: int,
+    max_lag: int,
+) -> None:
+    path = _draw_store(file_)
+    records = drawlog.load_records(path)
+    data = drawlog.analyze_records(
+        records,
+        event=event,
+        alpha=alpha,
+        permutations=permutations,
+        seed=seed,
+        max_lag=max_lag,
+        focus_level=focus_level,
+    )
+    data["file"] = str(path)
+    _emit(state, data, _render_draw_analyze)
 
 
 # ---------------- MCP ----------------

@@ -14,6 +14,7 @@ import { OfficialLineupDetail } from "./src/pages/OfficialLineupDetail";
 import { HexDetailPage } from "./src/pages/HexDetailPage";
 import { NewsList } from "./src/pages/NewsList";
 import { NewsDetail } from "./src/pages/NewsDetail";
+import { ChangesPage } from "./src/pages/ChangesPage";
 import { Favorites } from "./src/pages/Favorites";
 import { StatsPage } from "./src/pages/StatsPage";
 import { ProfilePage } from "./src/pages/ProfilePage";
@@ -129,6 +130,8 @@ function CurrentPage() {
         <HexDetailPage hexId={hexDetailRoute()!.hexId} name={hexDetailRoute()!.title} />
       ) : page() === "news" ? (
         <NewsList />
+      ) : page() === "changes" ? (
+        <ChangesPage />
       ) : newsDetailRoute() ? (
         <NewsDetail docId={newsDetailRoute()!.docId} title={newsDetailRoute()!.title} />
       ) : page() === "favorites" ? (

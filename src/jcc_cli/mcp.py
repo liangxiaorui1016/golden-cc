@@ -202,6 +202,30 @@ TOOLS: list[dict[str, Any]] = [
             ["level", "targets"],
         ),
     },
+    {
+        "name": "jcc_changes",
+        "description": "两个官方版本之间的结构化变动（官方版本数据 + 官方更新公告的调整条目）：按英雄/装备/羁绊/海克斯/机制分组，列出新增/移除/数值调整；不生成解读、摘要或玩法建议。每条保留来源与日期，解析不确定的条目标待确认。",
+        "inputSchema": _schema(
+            {
+                "from": _p("string", "起始官方版本（如 19.19.3），缺省为 to 的上一版本"),
+                "to": _p("string", "目标官方版本（如 19.19.4），缺省为当前最新版本；也可用公告版本号如 19.2d"),
+                "categories": _p(
+                    "array",
+                    "筛选类别：hero / equip / trait / augment / mechanic",
+                    items={
+                        "type": "string",
+                        "enum": ["hero", "equip", "trait", "augment", "mechanic"],
+                    },
+                ),
+                "keyword": _p("string", "按名称或调整内容包含过滤"),
+                "only": _p(
+                    "string",
+                    "仅看增强或削弱（按属性语义与数值方向判定）",
+                    enum=["buff", "nerf"],
+                ),
+            }
+        ),
+    },
 ]
 
 
@@ -361,6 +385,17 @@ def _h_odds(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
     )
 
 
+def _h_changes(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
+    return service.changes(
+        cache,
+        from_version=_opt_str(args.get("from")),
+        to_version=_opt_str(args.get("to")),
+        categories=_str_list(args.get("categories")),
+        keyword=_opt_str(args.get("keyword")),
+        only=_opt_str(args.get("only")),
+    )
+
+
 HANDLERS: dict[str, Callable[[dict[str, Any], Cache], dict[str, Any]]] = {
     "jcc_info": _h_info,
     "jcc_status": _h_status,
@@ -378,6 +413,7 @@ HANDLERS: dict[str, Callable[[dict[str, Any], Cache], dict[str, Any]]] = {
     "jcc_maomi_updates": _h_maomi_updates,
     "jcc_maomi_update": _h_maomi_update,
     "jcc_odds": _h_odds,
+    "jcc_changes": _h_changes,
 }
 
 

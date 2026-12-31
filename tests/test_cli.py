@@ -10,7 +10,7 @@ from jcc_cli.errors import UpstreamError
 def test_cli_help_lists_commands():
     result = CliRunner().invoke(cli, ["--help"])
     assert result.exit_code == 0
-    for name in ("comps", "comp", "hero", "explorer", "official", "maomi", "mcp"):
+    for name in ("comps", "comp", "hero", "explorer", "official", "maomi", "mcp", "changes"):
         assert name in result.output
 
 
@@ -107,3 +107,69 @@ def test_cli_explorer_multiple_options(monkeypatch):
     assert captured["heroes"] == ("娑娜", "盖伦")
     assert captured["equips"] == ("无尽之刃",)
     assert json.loads(result.output)["ok"] is True
+
+
+def test_cli_changes_passes_options(monkeypatch):
+    captured = {}
+
+    def fake_changes(cache, **kwargs):
+        captured.update(kwargs)
+        return {
+            "source": "official",
+            "from": {"version": "19.19.3"},
+            "to": {"version": "19.19.4"},
+            "items": [],
+            "groups": {},
+            "summary": {"total": 0},
+            "warnings": [],
+            "notes": [],
+        }
+
+    monkeypatch.setattr(service, "changes", fake_changes)
+    result = CliRunner().invoke(
+        cli,
+        [
+            "--json",
+            "changes",
+            "19.19.3",
+            "19.19.4",
+            "--category",
+            "hero",
+            "--category",
+            "equip",
+            "--keyword",
+            "安妮",
+            "--only",
+            "nerf",
+        ],
+    )
+    assert result.exit_code == 0
+    assert captured["from_version"] == "19.19.3"
+    assert captured["to_version"] == "19.19.4"
+    assert captured["categories"] == ("hero", "equip")
+    assert captured["keyword"] == "安妮"
+    assert captured["only"] == "nerf"
+    assert json.loads(result.output)["ok"] is True
+
+
+def test_cli_changes_single_argument_is_to(monkeypatch):
+    captured = {}
+
+    def fake_changes(cache, **kwargs):
+        captured.update(kwargs)
+        return {
+            "source": "official",
+            "from": {"version": "19.19.3"},
+            "to": {"version": "19.19.4"},
+            "items": [],
+            "groups": {},
+            "summary": {"total": 0},
+            "warnings": [],
+            "notes": [],
+        }
+
+    monkeypatch.setattr(service, "changes", fake_changes)
+    result = CliRunner().invoke(cli, ["--json", "changes", "19.2d"])
+    assert result.exit_code == 0
+    assert captured["from_version"] is None
+    assert captured["to_version"] == "19.2d"

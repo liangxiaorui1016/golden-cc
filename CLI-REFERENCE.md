@@ -38,6 +38,18 @@
 | `--refresh` | flag | false | 忽略已有缓存，强制重新请求 |
 | `--cache-ttl` integer | integer | 3600 | 缓存有效期（秒） |
 
+### `jcc changes`
+
+两个官方版本之间的结构化变动：新增/移除/数值调整（不做解读、摘要或玩法建议）。省略版本时比较当前官方版本与上一版本；只给一个版本时视为 TO。
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `[FROM]` | text | — |  |
+| `[TO]` | text | — |  |
+| `--category` choice | choice | Sentinel.UNSET | 筛选类别（英雄/装备/羁绊/海克斯/机制），可重复 |
+| `--keyword` text | text | — | 按名称或调整内容包含过滤 |
+| `--only` choice | choice | — | 仅看增强或削弱（按属性语义与数值方向判定，方向不明的条目不计入） |
+
 ### `jcc comp`
 
 单套阵容详情（加 --full 拉取统计明细/走势/构筑）
@@ -59,6 +71,52 @@
 | `--version` text | text | — | 游戏版本（默认自动取最新） |
 | `--tier` text | text | — | 按梯队过滤，如 S / A |
 | `--limit` integer | integer | 20 | 最多显示条数 |
+
+### `jcc draw-log`
+
+抽牌研究日志：手动记录/CSV 导入商店序列；只读统计检验，不预测下一刷
+
+### `jcc draw-log add`
+
+手动追加一条商店记录（5 格，带来源/时间）；只写本地 JSONL
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `--file` text | text | — | JSONL 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl |
+| `--session` text | text | Sentinel.UNSET | 会话 ID（同一局/同一段连续刷新） |
+| `--level` integer | integer | Sentinel.UNSET | 当前等级 1–10 |
+| `--slots` text | text | Sentinel.UNSET | 5 格商店，如 "娑娜:5\|盖伦:1\|..."；也可只写费用 "4\|2\|..." |
+| `--seq` integer | integer | — | 商店序号（默认按会话自动递增） |
+| `--source` choice | choice | manual | 采集来源 |
+| `--recorded-at` text | text | — | 采集时间（ISO8601，默认当前时间） |
+| `--evidence` text | text | — | 截图/证据路径或标识（可选） |
+| `--notes` text | text | — | 备注（可选） |
+| `--set-id` integer | integer | — | 赛季 setId（可选） |
+| `--game-version` text | text | — | 游戏版本（可选） |
+
+### `jcc draw-log analyze`
+
+只读统计检验：费用分布/序列相关/周期/保底；不预测下一刷
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `--file` text | text | — | JSONL/JSON/CSV 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl |
+| `--event` text | text | cost>=4 | 命中事件：cost>=4 / cost:4 / name:英雄名 |
+| `--focus-level` integer | integer | — | 序列/槽位/保底检验固定等级（默认出现最多的等级） |
+| `--alpha` float | float | 0.05 | 显著性水平；族内 Holm + 全局 Holm 校正 |
+| `--permutations` integer | integer | 1000 | lag 置换次数（≥19；建议≥500） |
+| `--seed` integer | integer | 20261231 | 置换随机种子 |
+| `--max-lag` integer | integer | 10 | 最大 lag |
+
+### `jcc draw-log import`
+
+导入 CSV 到 JSONL 存储（拒绝重复 session+seq）；不改 CSV
+
+| 参数 | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `csv_path` | file | 必填 |  |
+| `--file` text | text | — | JSONL 数据文件；默认 JCC_DRAW_LOG 或 %LOCALAPPDATA%/jcc-cli/draw-log.jsonl |
+| `--source` choice | choice | csv | CSV 行未写 source 列时使用的来源 |
 
 ### `jcc equip`
 
@@ -262,12 +320,22 @@ maomi 更新公告索引
 ### S6 给 AI 助手接入（MCP）
 - 触发：要让其他 AI/客户端调用这些数据。
 - 步骤：配置 stdio MCP 命令 `python -X utf8 -m jcc_cli.mcp`（需 `PYTHONPATH=仓库\src`）或安装后直接用 `jcc-mcp`。
-- 判据：`initialize` 返回 `serverInfo.name=jcc`；`tools/list` 返回 15 个 `jcc_*` 工具；`tools/call jcc_status` 返回 `isError:false` 且含三个 source 状态。
+- 判据：`initialize` 返回 `serverInfo.name=jcc`；`tools/list` 返回 17 个 `jcc_*` 工具；`tools/call jcc_status` 返回 `isError:false` 且含三个 source 状态。
 
 ### S7 机器可读输出
 - 触发：脚本/pipeline 消费。
 - 步骤：一律 `jcc --json <命令>`，用 `jq` 或 Python 解析。
 - 判据：成功 `ok=true`，失败退出码 1 且 `ok=false`。
+
+### S8 看两个版本改了什么
+- 触发：版本更新后想结构化核对英雄/装备/羁绊/海克斯/机制的新增、移除与数值调整。
+- 步骤：`jcc changes`（当前版 vs 上一版）或 `jcc changes <FROM> <TO>`；按需加 `--category hero --keyword 安妮 --only nerf`。
+- 判据：每条带公告 id/版本数据与日期；方向/解析不确定的标「待确认」；公告无调整章节或缺失时输出「解析提示」，不生成解读/摘要/玩法建议。
+
+### S9 抽牌规律研究（只读，不预测）
+- 触发：要手动记录/导入商店序列并做统计检验；**不是**预测下一刷。
+- 步骤：`jcc draw-log add --session s1 --level 7 --slots "A:4|B:1|C:2|D:3|E:2"`（写 JSONL）；`jcc draw-log import <csv>`；`jcc --json draw-log analyze --file <数据>`。
+- 判据：输出含证据状态、样本量、多重检验与结论；合成数据只验证流程；真实样本未采集时不写有/无偏差结论。协议见 `research/draw-pattern/REPORT.md`。
 
 ## 5. 错误码速查
 

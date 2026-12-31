@@ -27,6 +27,7 @@ export JCC_CACHE_DIR="$(cygpath -w /tmp/jcc_cache)"   # 可选，指定缓存目
 ./jcc.cmd official season
 ./jcc.cmd official lineups --share-code-only --limit 5
 ./jcc.cmd official news --limit 3
+./jcc.cmd changes
 ./jcc.cmd maomi comps --tier T0
 ```
 
@@ -52,11 +53,15 @@ jcc status
 | `jcc official lineups [--share-code-only] [--search]` | 官方阵容库列表 |
 | `jcc official lineup <ID>` | 官方阵容详情（含 shareCode、站位、运营原文） |
 | `jcc official news [--start --limit]` / `news-detail <ID>` | 官方公告列表/正文 |
+| `jcc changes [FROM] [TO] [--category] [--keyword] [--only]` | 两个官方版本之间的结构化变动（新增/移除/数值调整，不做解读）；缺省为当前版 vs 上一版 |
 | `jcc official data champions/items/augments/traits [名称]` | 官方资料原始数据 |
 | `jcc maomi comps [--tier T0]` / `updates` / `update <slug>` | maomi 静态页 |
+| `jcc draw-log add/import/analyze` | 抽牌研究：手动记录/CSV 导入商店序列；只读统计检验（**不预测下一刷**） |
 | `jcc mcp` | 启动 stdio MCP 服务器 |
 
 完整参数、SOP 与错误码见 [CLI-REFERENCE.md](CLI-REFERENCE.md)。设计与架构见 [DESIGN.md](DESIGN.md)，测试见 [TEST.md](TEST.md)。
+
+> 抽牌规律研究（F17）：`jcc draw-log` 只做记录与统计检验，不承诺上线、不提供预测；采集协议、合成数据集与证据状态见 [research/draw-pattern/REPORT.md](research/draw-pattern/REPORT.md)。真实游戏数据尚未采集，不能据此判断游戏有/无偏差。
 
 ## 全局选项与 JSON 契约
 
@@ -81,9 +86,9 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。配置示例（把 `
 }
 ```
 
-安装 `pip install -e .` 后可直接用命令 `jcc-mcp`。共 15 个工具：
+安装 `pip install -e .` 后可直接用命令 `jcc-mcp`。共 17 个工具：
 
-`jcc_info`, `jcc_status`, `jcc_comps`, `jcc_comp`, `jcc_stats`, `jcc_explorer`, `jcc_official_season`, `jcc_official_lineups`, `jcc_official_lineup`, `jcc_official_news`, `jcc_official_news_detail`, `jcc_official_data`, `jcc_maomi_comps`, `jcc_maomi_updates`, `jcc_maomi_update`。
+`jcc_info`, `jcc_status`, `jcc_comps`, `jcc_comp`, `jcc_stats`, `jcc_explorer`, `jcc_official_season`, `jcc_official_lineups`, `jcc_official_lineup`, `jcc_official_news`, `jcc_official_news_detail`, `jcc_official_data`, `jcc_maomi_comps`, `jcc_maomi_updates`, `jcc_maomi_update`, `jcc_odds`, `jcc_changes`。
 
 ## 合规与限流
 
@@ -96,7 +101,8 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。配置示例（把 `
 ## 开发
 
 ```bash
-python -X utf8 -m pytest -q                       # 34 条离线测试
+# 77 条离线测试
+
 python -X utf8 scripts/gen_cli_reference.py       # 重新生成 CLI-REFERENCE.md
 ```
 
