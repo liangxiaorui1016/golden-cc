@@ -1,5 +1,5 @@
 /** 推荐阵容详情：阶段站位（4~9 级）、海克斯推荐、阵容码与分区运营攻略。 */
-import { Clipboard, linkedSignal, resource, Scroll, Text, View } from "nsh";
+import { Clipboard, effect, linkedSignal, resource, Scroll, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -20,6 +20,7 @@ import {
   ToggleGroupItem,
 } from "nsh-ui";
 import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { hexDescription, hexEntry, shortenText } from "../data/statInfo";
 import type { OfficialSeason } from "../data/types";
 import { formatInt, timeShort } from "../format";
@@ -126,6 +127,14 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
   const lineup = () => data()?.items.find((item) => item.id === props.lineupId);
   const season = () => seasonRes() ?? null;
+
+  effect(() => {
+    const current = lineup();
+    const currentSeason = season();
+    if (current && currentSeason) {
+      prefetchArtwork(officialLineupsArtworkUrls([current], currentSeason), { priority: "high" });
+    }
+  });
 
   const levels = () => (lineup() ? lineupLevels(lineup()!) : []);
   const availableLevels = () => levels().filter((item) => item.units.length > 0);

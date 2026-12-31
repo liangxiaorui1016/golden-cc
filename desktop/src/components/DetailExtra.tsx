@@ -46,7 +46,9 @@ function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) 
 }
 
 export function CompBattleBuilds(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal }) => fetchCompBattleBuilds(props.compId, props.gameVersion, signal));
+  const res = resource(async ({ signal, refetching }) =>
+    fetchCompBattleBuilds(props.compId, props.gameVersion, signal, refetching),
+  );
   const groups = () => {
     const all = res() ?? [];
     const withBuilds = all.filter((group) => (group.builds ?? []).length > 0);
@@ -95,7 +97,7 @@ export function CompBattleBuilds(props: { compId: string; gameVersion: string; s
 }
 
 export function CompTrend(props: { compId: string }) {
-  const res = resource(async ({ signal }) => fetchCompTrend(props.compId, signal));
+  const res = resource(async ({ signal, refetching }) => fetchCompTrend(props.compId, signal, refetching));
   return (
     <Panel class="gap-3 p-4">
       <SectionHeader title="近况趋势" hint="每日前四率与平均排名" />

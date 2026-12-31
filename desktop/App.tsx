@@ -22,6 +22,7 @@ import { AboutPage } from "./src/pages/AboutPage";
 import { currentRoute } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
+import { initArtwork } from "./src/data/artwork";
 
 setTranslator((key) => {
   const labels: Record<string, string> = {
@@ -169,6 +170,7 @@ function App() {
 
 void loadFavorites();
 void initProfile();
+void initArtwork();
 
 mount(() => (
   <Window

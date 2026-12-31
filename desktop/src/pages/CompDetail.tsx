@@ -1,5 +1,5 @@
 /** 阵容详情：站位棋盘、名次分布、阵容码、羁绊、装备与补充数据区块。 */
-import { Clipboard, resource, Scroll, Text, View } from "nsh";
+import { Clipboard, effect, resource, Scroll, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -10,6 +10,7 @@ import {
   toast,
 } from "nsh-ui";
 import { fetchCompDetail } from "../data/dataj";
+import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { loadOfficialSeason } from "../data/official";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -35,8 +36,18 @@ function avgTone(value: number | null | undefined): "default" | "up" | "down" {
 }
 
 export function CompDetail(props: { compId: string; gameVersion: string; title: string }) {
-  const detail = resource(async ({ signal }) => fetchCompDetail(props.compId, props.gameVersion, undefined, signal));
+  const detail = resource(async ({ signal, refetching }) =>
+    fetchCompDetail(props.compId, props.gameVersion, undefined, signal, refetching),
+  );
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+
+  effect(() => {
+    const current = detail();
+    const season = seasonRes() ?? null;
+    if (current && season) {
+      prefetchArtwork(compsArtworkUrls([current], season), { priority: "high" });
+    }
+  });
 
   const comp = () => detail();
   const season = () => seasonRes() ?? null;

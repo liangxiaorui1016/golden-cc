@@ -44,7 +44,35 @@ interface VersionCache {
 }
 
 let versionCache: VersionCache | null = null;
+let versionInflight: Promise<string> | null = null;
 const VERSION_TTL = 5 * 60 * 1000;
+const COMP_CACHE_TTL = 4 * 60 * 1000;
+
+interface TimedEntry<T> {
+  at: number;
+  value: T;
+}
+
+function trimCache<K, V>(map: Map<K, V>, max: number): void {
+  while (map.size > max) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) break;
+    map.delete(oldest);
+  }
+}
+
+function trackInflight<K, V>(map: Map<K, Promise<V>>, key: K, task: Promise<V>): Promise<V> {
+  map.set(key, task);
+  void task.then(
+    () => {
+      if (map.get(key) === task) map.delete(key);
+    },
+    () => {
+      if (map.get(key) === task) map.delete(key);
+    },
+  );
+  return task;
+}
 
 function buildUrl(path: string, params: Record<string, string | number>): string {
   const query = Object.entries(params)
@@ -72,37 +100,87 @@ export async function resolveVersion(signal?: AbortSignal, setId = DEFAULT_SET_I
   if (versionCache && versionCache.setId === setId && Date.now() - versionCache.at < VERSION_TTL) {
     return versionCache.gameVersion;
   }
-  const versions = await getData<GameVersion[]>("/gamedata/gameVersion", { setId }, signal);
-  if (!versions || versions.length === 0) throw new Error(`没有 setId=${setId} 的版本信息`);
-  let newest = versions[0];
-  for (const version of versions) {
-    if (String(version.startTime ?? "") > String(newest.startTime ?? "")) newest = version;
+  if (!versionInflight) {
+    const task = (async () => {
+      const versions = await getData<GameVersion[]>("/gamedata/gameVersion", { setId }, signal);
+      if (!versions || versions.length === 0) throw new Error(`没有 setId=${setId} 的版本信息`);
+      let newest = versions[0];
+      for (const version of versions) {
+        if (String(version.startTime ?? "") > String(newest.startTime ?? "")) newest = version;
+      }
+      const gameVersion = String(newest.gameVersion);
+      versionCache = { setId, gameVersion, at: Date.now() };
+      return gameVersion;
+    })();
+    versionInflight = task;
+    void task.then(
+      () => {
+        if (versionInflight === task) versionInflight = null;
+      },
+      () => {
+        if (versionInflight === task) versionInflight = null;
+      },
+    );
   }
-  const gameVersion = String(newest.gameVersion);
-  versionCache = { setId, gameVersion, at: Date.now() };
-  return gameVersion;
+  return versionInflight;
 }
 
+const rankCache = new Map<string, TimedEntry<CompRankResult>>();
+const rankInflight = new Map<string, Promise<CompRankResult>>();
+
 /** 当前版本完整梯队榜。刷新按钮会重新请求本接口。 */
-export async function fetchCompRank(signal?: AbortSignal, setId = DEFAULT_SET_ID): Promise<CompRankResult> {
+export async function fetchCompRank(
+  signal?: AbortSignal,
+  setId = DEFAULT_SET_ID,
+  force = false,
+): Promise<CompRankResult> {
   const gameVersion = await resolveVersion(signal, setId);
-  const comps = await getData<CompSummary[]>("/comp/rank", { setId, gameVersion }, signal);
-  return { setId, gameVersion, comps: comps ?? [] };
+  const key = `${setId}:${gameVersion}`;
+  if (!force) {
+    const hit = rankCache.get(key);
+    if (hit && Date.now() - hit.at < COMP_CACHE_TTL) return hit.value;
+  }
+  const running = rankInflight.get(key);
+  if (running) return running;
+  const task = (async () => {
+    const comps = await getData<CompSummary[]>("/comp/rank", { setId, gameVersion }, signal);
+    const result: CompRankResult = { setId, gameVersion, comps: comps ?? [] };
+    rankCache.set(key, { at: Date.now(), value: result });
+    trimCache(rankCache, 20);
+    return result;
+  })();
+  return trackInflight(rankInflight, key, task);
 }
+
+const detailCache = new Map<string, TimedEntry<CompDetail>>();
+const detailInflight = new Map<string, Promise<CompDetail>>();
 
 export async function fetchCompDetail(
   compId: string,
   gameVersion: string,
   setId = DEFAULT_SET_ID,
   signal?: AbortSignal,
+  force = false,
 ): Promise<CompDetail> {
-  const comp = await getData<CompDetail>(
-    `/comp/${encodeURIComponent(compId)}`,
-    { setId, gameVersion },
-    signal,
-  );
-  if (!comp) throw new Error(`未找到阵容 id=${compId}`);
-  return comp;
+  const key = `${setId}:${gameVersion}:${compId}`;
+  if (!force) {
+    const hit = detailCache.get(key);
+    if (hit && Date.now() - hit.at < COMP_CACHE_TTL) return hit.value;
+  }
+  const running = detailInflight.get(key);
+  if (running) return running;
+  const task = (async () => {
+    const comp = await getData<CompDetail>(
+      `/comp/${encodeURIComponent(compId)}`,
+      { setId, gameVersion },
+      signal,
+    );
+    if (!comp) throw new Error(`未找到阵容 id=${compId}`);
+    detailCache.set(key, { at: Date.now(), value: comp });
+    trimCache(detailCache, 60);
+    return comp;
+  })();
+  return trackInflight(detailInflight, key, task);
 }
 
 export interface PieceResultMap {
@@ -113,42 +191,61 @@ export interface PieceResultMap {
   trend: CompTrendPiece;
 }
 
+const pieceCache = new Map<string, TimedEntry<unknown>>();
+const pieceInflight = new Map<string, Promise<unknown>>();
+
 export async function fetchCompPiece<K extends PieceKind>(
   compId: string,
   piece: K,
   gameVersion: string,
   setId = DEFAULT_SET_ID,
   signal?: AbortSignal,
+  force = false,
 ): Promise<PieceResultMap[K]> {
+  const key = `${piece}:${setId}:${gameVersion}:${compId}`;
+  if (!force) {
+    const hit = pieceCache.get(key);
+    if (hit && Date.now() - hit.at < COMP_CACHE_TTL) return hit.value as PieceResultMap[K];
+  }
+  const running = pieceInflight.get(key);
+  if (running) return running as Promise<PieceResultMap[K]>;
   const path = `/comp/${encodeURIComponent(compId)}/${piece}`;
   const params: Record<string, string | number> = piece === "trend" ? {} : { setId, gameVersion };
-  const data = await getData<PieceResultMap[K]>(path, params, signal);
-  if (piece === "battle-builds") return (Array.isArray(data) ? data : []) as PieceResultMap[K];
-  return ((data ?? (piece === "heroes" ? { heroes: [] } : piece === "hexes" ? { hexes: [] } : piece === "equips" ? { equips: [] } : { trend: [] })) as PieceResultMap[K]);
+  const task = (async () => {
+    const data = await getData<PieceResultMap[K]>(path, params, signal);
+    const value = (piece === "battle-builds"
+      ? (Array.isArray(data) ? data : [])
+      : (data ?? (piece === "heroes" ? { heroes: [] } : piece === "hexes" ? { hexes: [] } : piece === "equips" ? { equips: [] } : { trend: [] }))) as PieceResultMap[K];
+    pieceCache.set(key, { at: Date.now(), value });
+    trimCache(pieceCache, 200);
+    return value;
+  })();
+  return trackInflight(pieceInflight, key, task as Promise<unknown>) as Promise<PieceResultMap[K]>;
 }
 
-export async function fetchCompHeroes(compId: string, gameVersion: string, signal?: AbortSignal): Promise<CompHeroesPiece> {
-  return fetchCompPiece(compId, "heroes", gameVersion, DEFAULT_SET_ID, signal);
+export async function fetchCompHeroes(compId: string, gameVersion: string, signal?: AbortSignal, force = false): Promise<CompHeroesPiece> {
+  return fetchCompPiece(compId, "heroes", gameVersion, DEFAULT_SET_ID, signal, force);
 }
 
-export async function fetchCompHexes(compId: string, gameVersion: string, signal?: AbortSignal): Promise<CompHexesPiece> {
-  return fetchCompPiece(compId, "hexes", gameVersion, DEFAULT_SET_ID, signal);
+export async function fetchCompHexes(compId: string, gameVersion: string, signal?: AbortSignal, force = false): Promise<CompHexesPiece> {
+  return fetchCompPiece(compId, "hexes", gameVersion, DEFAULT_SET_ID, signal, force);
 }
 
-export async function fetchCompEquips(compId: string, gameVersion: string, signal?: AbortSignal): Promise<CompEquipsPiece> {
-  return fetchCompPiece(compId, "equips", gameVersion, DEFAULT_SET_ID, signal);
+export async function fetchCompEquips(compId: string, gameVersion: string, signal?: AbortSignal, force = false): Promise<CompEquipsPiece> {
+  return fetchCompPiece(compId, "equips", gameVersion, DEFAULT_SET_ID, signal, force);
 }
 
 export async function fetchCompBattleBuilds(
   compId: string,
   gameVersion: string,
   signal?: AbortSignal,
+  force = false,
 ): Promise<BattleBuildGroup[]> {
-  return fetchCompPiece(compId, "battle-builds", gameVersion, DEFAULT_SET_ID, signal);
+  return fetchCompPiece(compId, "battle-builds", gameVersion, DEFAULT_SET_ID, signal, force);
 }
 
-export async function fetchCompTrend(compId: string, signal?: AbortSignal): Promise<CompTrendPiece> {
-  return fetchCompPiece(compId, "trend", "", DEFAULT_SET_ID, signal);
+export async function fetchCompTrend(compId: string, signal?: AbortSignal, force = false): Promise<CompTrendPiece> {
+  return fetchCompPiece(compId, "trend", "", DEFAULT_SET_ID, signal, force);
 }
 
 /** 从 Next.js RSC payload 中取出 initialRows 的原始 JSON 数组。 */

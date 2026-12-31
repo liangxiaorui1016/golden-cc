@@ -1,5 +1,5 @@
 /** 数据检索：按英雄 / 装备 / 羁绊 / 海克斯多选反查阵容（AND），展示命中指标与阵容卡片。 */
-import { computed, resource, signal, Scroll, Text, View } from "nsh";
+import { computed, effect, resource, signal, Scroll, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -11,6 +11,7 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import { fetchExplorer, fetchStats } from "../data/dataj";
+import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { errorText } from "../ui/errorText";
 import { loadOfficialSeason } from "../data/official";
 import type {
@@ -132,6 +133,14 @@ export function Explorer() {
   const resultsReady = computed(() => {
     const current = result();
     return current && current.comps ? current : null;
+  });
+
+  effect(() => {
+    const ready = resultsReady();
+    const season = seasonRes() ?? null;
+    if (ready && season) {
+      prefetchArtwork(compsArtworkUrls(ready.comps.slice(0, 30), season), { priority: "high" });
+    }
   });
 
   return (

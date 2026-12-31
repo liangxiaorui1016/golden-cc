@@ -1,5 +1,5 @@
 /** 阵容排行（默认页）：卡片/表格双视图、梯队筛选、搜索、排序、刷新与完整状态。 */
-import { computed, resource, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -26,6 +26,7 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import { fetchCompRank } from "../data/dataj";
+import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { loadOfficialSeason } from "../data/official";
 import type { CompSummary } from "../data/types";
 import { clockShort } from "../format";
@@ -57,8 +58,8 @@ function sortValue(comp: CompSummary, key: string): number {
 
 export function CompList() {
   const updatedAt = signal<string | null>(null);
-  const data = resource(async ({ signal }) => {
-    const result = await fetchCompRank(signal);
+  const data = resource(async ({ signal, refetching }) => {
+    const result = await fetchCompRank(signal, undefined, refetching);
     updatedAt.set(clockShort());
     return result;
   });
@@ -104,6 +105,14 @@ export function CompList() {
       return key === "avgPlacement" ? l - r : r - l;
     });
     return list;
+  });
+
+  effect(() => {
+    const season = seasonRes() ?? null;
+    const list = rows();
+    if (season && list.length > 0) {
+      prefetchArtwork(compsArtworkUrls(list.slice(0, 40), season), { priority: "high" });
+    }
   });
 
   const loading = () => {

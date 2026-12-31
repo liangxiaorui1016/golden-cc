@@ -1,5 +1,5 @@
 /** 推荐阵容：卡片为主，一次取到明细并直接展示英雄头像、时间、赞与 shareCode。 */
-import { computed, resource, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -17,6 +17,7 @@ import {
   Tooltip,
 } from "nsh-ui";
 import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import type { OfficialLineup, OfficialSeason } from "../data/types";
 import { clockShort, formatInt, timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
@@ -92,6 +93,14 @@ export function OfficialLineups() {
       if (lineup.name.toLowerCase().includes(q)) return true;
       return lineup.shareCode.toLowerCase().includes(q);
     });
+  });
+
+  effect(() => {
+    const season = seasonRes() ?? null;
+    const list = items();
+    if (season && list.length > 0) {
+      prefetchArtwork(officialLineupsArtworkUrls(list.slice(0, 20), season), { priority: "high" });
+    }
   });
 
   const loading = () => {
