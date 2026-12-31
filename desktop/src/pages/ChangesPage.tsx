@@ -35,6 +35,7 @@ import { GameIcon } from "../components/GameIcon";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { TraitIcon } from "../components/TraitIcon";
 import { clockShort } from "../format";
+import logo from "../../assets/jcc-logo.png";
 import { LoadingRows } from "../ui/LoadingCards";
 import { PageEnter } from "../ui/PageEnter";
 import { PageHeader } from "../ui/PageHeader";
@@ -114,12 +115,7 @@ function ChangeArt(props: { item: VersionChangeItem; size: number }) {
         <GameIcon name={item().name} src={item().picture} size={props.size} />
       </If>
       <If when={item().category === "mechanic"}>
-        <View
-          class="items-center justify-center rounded-lg border border-border bg-muted"
-          style={{ width: props.size, height: props.size }}
-        >
-          <Icon name="settings" class="text-muted-foreground" />
-        </View>
+        <GameIcon name={item().name} src={item().picture || logo.url} size={props.size} />
       </If>
     </View>
   );

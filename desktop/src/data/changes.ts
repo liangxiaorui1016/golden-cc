@@ -18,6 +18,12 @@ import type {
   VersionChangesResult,
   VersionInfo,
 } from "./types";
+import mechanicCrestBook from "../../assets/mechanic-crest-book.png";
+import mechanicGreedOne from "../../assets/mechanic-greed-1.png";
+import mechanicGreedTwo from "../../assets/mechanic-greed-2.png";
+import mechanicKeyPiltover from "../../assets/mechanic-key-piltover.png";
+import mechanicSmolder from "../../assets/mechanic-smolder.png";
+import mechanicUnlockLadder from "../../assets/mechanic-unlock-ladder.png";
 
 export interface VersionEntry {
   mode?: string | number;
@@ -515,29 +521,81 @@ function rowArt(row: Record<string, unknown> | undefined): { picture?: string; p
   return { picture, price };
 }
 
-type ChangeArt = { picture?: string; price?: number };
+export type ChangeArt = { picture?: string; price?: number };
+
+const MECHANIC_LOCAL_ART: Record<string, string> = {
+  "皮尔特沃夫秩序钥匙": mechanicKeyPiltover.url,
+  "斯莫德": mechanicSmolder.url,
+  "解锁天梯": mechanicUnlockLadder.url,
+  "纹章之书II": mechanicCrestBook.url,
+  "贪欲恶魔I": mechanicGreedOne.url,
+  "贪欲恶魔II": mechanicGreedTwo.url,
+};
+const MECHANIC_SOURCE_CATEGORIES: ChangeCategory[] = ["augment", "equip", "trait", "hero"];
+const TIER_SUFFIX_RE = /(?:[+＋]|[ⅠⅡⅢⅣⅤⅥ]|[IVX]{1,3})$/u;
+
+function baseName(name: unknown): string {
+  return normalizeText(name).replace(/密钥/g, "钥匙");
+}
+
+export function mechanicKey(name: unknown): string {
+  let key = baseName(name);
+  for (let round = 0; round < 2; round += 1) {
+    const next = key.replace(TIER_SUFFIX_RE, "");
+    if (!next || next === key) break;
+    key = next;
+  }
+  return key;
+}
+
+export function localMechanicArt(name: string): string | undefined {
+  return MECHANIC_LOCAL_ART[baseName(name)];
+}
 
 function collectArtByName(map: Map<string, ChangeArt>, rows: Record<string, unknown>): void {
   for (const value of Object.values(rows)) {
     if (!value || typeof value !== "object") continue;
     const row = value as Record<string, unknown>;
-    const name = textOf(row["name"]).trim();
-    if (!name || map.has(name)) continue;
+    const key = baseName(row["name"]);
+    if (!key || map.has(key)) continue;
     const art = rowArt(row);
-    if (art.picture || art.price) map.set(name, art);
+    if (art.picture || art.price) map.set(key, art);
   }
 }
 
-function lookupArtByName(map: Map<string, ChangeArt> | undefined, name: string): ChangeArt | undefined {
+export function artMapOf(rows: Record<string, unknown>): Map<string, ChangeArt> {
+  const map = new Map<string, ChangeArt>();
+  collectArtByName(map, rows);
+  return map;
+}
+
+export function lookupArtByName(map: Map<string, ChangeArt> | undefined, name: string): ChangeArt | undefined {
   if (!map) return undefined;
-  const key = name.trim();
-  const direct = map.get(key);
-  if (direct) return direct;
+  const exact = map.get(baseName(name));
+  if (exact) return exact;
+  const key = mechanicKey(name);
   if (key.length < 2) return undefined;
+  let fuzzy: ChangeArt | undefined;
   for (const [candidate, art] of map) {
-    if (candidate.length >= 2 && (key.includes(candidate) || candidate.includes(key))) return art;
+    const other = mechanicKey(candidate);
+    if (other.length < 2) continue;
+    if (other === key) return art;
+    if (!fuzzy && (key.includes(other) || other.includes(key))) fuzzy = art;
   }
-  return undefined;
+  return fuzzy;
+}
+
+export function mechanicArt(
+  name: string,
+  artByCategory: Map<ChangeCategory, Map<string, ChangeArt>>,
+): ChangeArt {
+  const local = localMechanicArt(name);
+  if (local) return { picture: local };
+  for (const category of MECHANIC_SOURCE_CATEGORIES) {
+    const art = lookupArtByName(artByCategory.get(category), name);
+    if (art?.picture) return { picture: art.picture };
+  }
+  return {};
 }
 
 export function diffVersionData(
@@ -974,7 +1032,10 @@ export async function loadVersionChanges(signal?: AbortSignal): Promise<VersionC
   // 公告解析出的条目本身没有图片：按名称回填官方版本数据里的美术资源。
   for (const item of merged) {
     if (item.picture && item.price) continue;
-    const art = lookupArtByName(artByCategory.get(item.category), item.name);
+    const art =
+      item.category === "mechanic"
+        ? mechanicArt(item.name, artByCategory)
+        : lookupArtByName(artByCategory.get(item.category), item.name);
     if (!art) continue;
     if (!item.picture && art.picture) item.picture = art.picture;
     if (!item.price && art.price) item.price = art.price;

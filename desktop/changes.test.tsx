@@ -1,6 +1,48 @@
 import { expect, open, test } from "nsh/test";
 import { changesNetwork, changesOpenOptions } from "./changes-fixtures";
-import { classifyDirection, diffVersionData, parseAnnouncement } from "./src/data/changes";
+import {
+  artMapOf,
+  classifyDirection,
+  diffVersionData,
+  localMechanicArt,
+  lookupArtByName,
+  mechanicArt,
+  mechanicKey,
+  parseAnnouncement,
+  type ChangeArt,
+} from "./src/data/changes";
+import type { ChangeCategory } from "./src/data/types";
+
+const MECHANIC_NAMES = ["皮尔特沃夫秩序钥匙", "斯莫德", "解锁天梯", "纹章之书 II", "贪欲恶魔 I", "贪欲恶魔 II"];
+
+test("版本变动：机制条目的官方美术匹配规则", async () => {
+  expect(mechanicKey("纹章之书 II")).toBe("纹章之书");
+  expect(mechanicKey("贪欲恶魔I")).toBe("贪欲恶魔");
+  expect(mechanicKey("皮尔特沃夫秩序密钥")).toBe("皮尔特沃夫秩序钥匙");
+  expect(mechanicKey("打捞桶+")).toBe("打捞桶");
+
+  for (const name of MECHANIC_NAMES) expect(localMechanicArt(name)).toBeTruthy();
+  expect(localMechanicArt("贪欲恶魔 I")).not.toBe(localMechanicArt("贪欲恶魔 II"));
+  expect(localMechanicArt("未收录的机制条目")).toBeUndefined();
+
+  const equipPic = "https://game.gtimg.cn/images/lol/act/jkzlk/gamedata/equip/3505.png";
+  const equipMap = artMapOf({ 3505: { id: "3505", name: "纹章之书", picture: equipPic } });
+  expect(lookupArtByName(equipMap, "纹章之书 II")?.picture).toBe(equipPic);
+  expect(lookupArtByName(equipMap, "贪欲恶魔 I")).toBeUndefined();
+
+  const tierPic = "https://game.gtimg.cn/images/lol/act/jkzlk/gamedata/hex/tier2.png";
+  const tierMap = artMapOf({
+    1: { id: "1", name: "装备百宝袋I", picture: "https://game.gtimg.cn/images/lol/act/jkzlk/gamedata/hex/tier1.png" },
+    2: { id: "2", name: "装备百宝袋II", picture: tierPic },
+  });
+  expect(lookupArtByName(tierMap, "装备百宝袋 II")?.picture).toBe(tierPic);
+  expect(lookupArtByName(tierMap, "装备百宝袋")?.picture).toBeTruthy();
+
+  const maps = new Map<ChangeCategory, Map<string, ChangeArt>>([["equip", equipMap]]);
+  expect(mechanicArt("纹章之书 II", maps).picture).not.toBe(equipPic);
+  expect(mechanicArt("纹章之书 III", maps).picture).toBe(equipPic);
+  expect(mechanicArt("未收录的机制条目", maps).picture).toBeUndefined();
+});
 
 test("版本变动：公告解析、方向判定与版本数据差异", async () => {
   const parsed = parseAnnouncement(
@@ -78,6 +120,19 @@ test("版本变动页：当前版 vs 上一版、筛选与待确认", async () =
   await app.type("label:搜索版本变动", "萨勒芬妮");
   await app.waitFor("萨勒芬妮");
   await app.waitFor("安妮", { state: "gone" });
+});
+
+test("版本变动页：机制条目卡片与详情弹窗都用官方美术", async () => {
+  const app = await open("./App.tsx", changesOpenOptions);
+  await app.waitFor("阵容排行");
+  await app.press("role:button[版本变动]");
+  await app.waitFor("机制");
+  for (const name of MECHANIC_NAMES) await app.waitFor(name);
+  await app.press("label:查看贪欲恶魔 II的变动");
+  await app.waitFor("生效时机：3-3 ⇒ 3-1");
+  await app.waitFor("机制 · 19.19.3 → 19.19.4");
+  await app.press("关闭");
+  await app.waitFor("关闭", { state: "gone" });
 });
 
 test("版本变动页：未找到更新公告时显示解析提示", async () => {
