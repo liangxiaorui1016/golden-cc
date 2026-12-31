@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | 主色与表面 | `primary` / `background` / `card` / `border` / `muted` | 墨蓝主操作、暖纸页面底、象牙白卡片与暖灰分隔线；深色为墨黑蓝表面、金色主操作 |
 | 侧边栏 | `sidebar` / `sidebar-accent` / `sidebar-accent-foreground` | 浅色为米白侧栏 + 浅金选中底；深色为墨黑侧栏 + 深金选中底 |
-| 梯度 | `tier-s` / `tier-a` / `tier-b` / `tier-c` / `tier-d` 及对应 `-soft`、`-border` | S/A/B/C/D 徽章；S 级额外使用 `tier-s-from` → `tier-s-to` 金属金渐变、`tier-s-foreground` 深金文字与 `tier-s-highlight` 高光；`null` 使用中性 `未定级` |
+| 梯度 | `tier-s` … `tier-d` 及 `-soft`、`-border`；徽章专用 `tier-{s..d}-{ring,plate,ink}` | v2 六边形徽章外环、哑光纯色内牌与单字母文字（S 金底深字，A 紫 / B 蓝 / C 绿 / D 灰底白字，字母与内牌对比度均 ≥4.5，无渐变高光与光晕）；`null` 使用中性 `border` / `muted` 与 `—` |
 | 总览 Hero | `hero-from` / `hero-to` / `hero-foreground` / `hero-muted` / `hero-accent` / `hero-border` | 总览顶部赛季横幅的墨蓝渐变、暖白标题、金色「当前版本」徽标与描边 |
 | 快捷入口 | `chart-1` … `chart-4` 的 15% 底色 + 同色图标 | 数据检索 / 推荐阵容 / 公告 / 我的收藏四个入口的图标底色，不再全部是灰色 |
 | 费用 | `cost-1` … `cost-5` | 六边形头像描边；同时在文字里显示“5费”等，不只靠颜色 |
@@ -60,6 +60,7 @@
 - 羁绊：官方 `trait.js` 真实图标，白色线稿放在深色小方块。
 - 装备 / 海克斯：dataj 统计行或官方资料源提供的真实 `picture` / `icon`。
 - 所有图片失败时由首字占位，不出现空白块。
+- 图片加载加速（`src/data/artwork.ts`）：启动即恢复本地赛季快照并预载赛季资料，用原生 `Image.prefetch`（`Priority::Prefetch` 最低原生优先级，字节进入同一 loader 内存/磁盘缓存）做受控预取：当前页图片走 `high` 队列优先预热，后台全量图标走 `low` 队列；JS 调度并发 3（上限 4）、去重、失败冷却 30 秒、全部异常静默处理。配合赛季快照 `Storage` 持久化（8h TTL）与排行/详情 4 分钟内存缓存（手动刷新 `refetching` 强刷网络），切进子页面时头像 URL 与图片字节已就绪，减少首字占位等待与骨架屏闪动。
 
 ### 2.4 窗口标题栏（自绘）
 
@@ -88,7 +89,7 @@
 ### 阵容排行
 - 顶部：eyebrow + 大标题 + 阵容套数 + 「更新于 HH:mm」；右侧 ghost「刷新」（loading 时显示进度）。
 - 工具条：搜索框、梯队 Select（选项标题“A 级阵容”“未定级阵容”避免与卡片徽章文本重名）、排序 Select、卡片/表格 ToggleGroup。
-- 卡片：梯度徽章（S 级为金属金渐变）+ 阵容名 + 样本量 + 大号均排；第二行最多 7 个英雄六边形头像（56px，主C、核心优先排序）并挂装备；第三行羁绊图标（28px）+ 名称 + 前四/登顶/出场率；卡片边框随梯度着色。
+- 卡片：v2 哑光六边形梯度徽章（尖顶六边形 `clipPath`，宽 `size`、高 `1.12×size`，默认宽 44px；外圈 ring 色 + inset 内牌 plate 纯色 + 粗体单字母，无「级」字；`role="image"` + `accessibilityLabel` 保留「S 级」等名称；非交互装饰不单独响应 hover/press，整卡仍是同一个可点击 Button）+ 阵容名 + 样本量 + 大号均排；第二行最多 7 个英雄六边形头像（56px，主C、核心优先排序）并挂装备；第三行羁绊图标（28px）+ 名称 + 前四/登顶/出场率；卡片边框随梯度着色。
 - 表格：梯度、阵容、英雄头像、羁绊图标、均排、前四、登顶、出场、进入详情。
 - 首次加载为卡片轮廓骨架；失败为 destructive Alert + 重试；无结果是 Empty + 清除筛选。
 - 卡片最小宽度 480px：1280 宽两列，1024 宽自动单列，避免横向挤压。
