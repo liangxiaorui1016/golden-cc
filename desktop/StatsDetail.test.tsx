@@ -1,6 +1,116 @@
-/** 详情页集成：页头不再有「看视频」，视频预览区位于内容底部。 */
 import { expect, open, test } from "nsh/test";
-import { traitTiers } from "./src/data/statInfo";
+import {
+  equipDescriptionParts,
+  hexDescriptionParts,
+  splitSentences,
+  traitDescriptionParts,
+  traitTiers,
+} from "./src/data/statInfo";
+
+const emptyVideos = {
+  "GET https://api.bilibili.com/x/frontend/finger/spi": {
+    body: { code: 0, data: { b_3: "TEST-B3", b_4: "TEST-B4" } },
+  },
+  "GET https://api.bilibili.com/x/web-interface/search/type*": {
+    body: { code: 0, data: { result: [] } },
+  },
+};
+
+test("描述拆句：句号、分号、换行与连续空格都切开，去重后保留句末标点", () => {
+  expect(splitSentences("甲。乙；  丙\n丁")).toEqual(["甲。", "乙；", "丙", "丁"]);
+  expect(splitSentences("   ")).toEqual([]);
+  expect(splitSentences("只有一句")).toEqual(["只有一句"]);
+
+  expect(equipDescriptionParts(undefined)).toEqual([]);
+  expect(
+    equipDescriptionParts({
+      id: "1",
+      name: "红霸符",
+      basicDesc: "+45%攻击速度",
+      desc: "+45%攻击速度。攻击造成灼烧。  灼烧：每秒造成真实伤害",
+    }),
+  ).toEqual(["+45%攻击速度。", "攻击造成灼烧。", "灼烧：每秒造成真实伤害。"]);
+
+  expect(hexDescriptionParts(undefined)).toEqual([]);
+  expect(
+    hexDescriptionParts({
+      id: "1",
+      name: "花到上头",
+      desc: "你不再获得利息，但每个回合获得3金币。  利息是每储存10金币时的额外金币。",
+    }),
+  ).toEqual(["你不再获得利息，但每个回合获得3金币。", "利息是每储存10金币时的额外金币。"]);
+});
+
+test("羁绊说明：官方重复串的「当前客串」解析成去重后的 picks", () => {
+  const parts = traitDescriptionParts([
+    {
+      id: "86060101",
+      checkId: "527",
+      name: "音乐总监",
+      level: "1",
+      num: "1",
+      prefix:
+        "在【娑娜】登场时，选择一支要客串的乐队。  【娑娜】会将额外物理加成转化为法术加成。  当前客串：当前客串：K/DA当前客串：五杀乐队当前客串：K/DA",
+    },
+  ]);
+  expect(parts.lines).toEqual([
+    "在【娑娜】登场时，选择一支要客串的乐队。",
+    "【娑娜】会将额外物理加成转化为法术加成。",
+  ]);
+  expect(parts.picks).toEqual(["K/DA", "五杀乐队"]);
+  expect(parts.lines.join(" ")).not.toContain("当前客串");
+  expect(traitDescriptionParts([])).toEqual({ lines: [], picks: [] });
+  expect(traitDescriptionParts([{ id: "1", name: "爵士乐", prefix: "每拥有 1 个激活羁绊，队伍获得加成。" }])).toEqual({
+    lines: ["每拥有 1 个激活羁绊，队伍获得加成。"],
+    picks: [],
+  });
+});
+
+test("海克斯详情：没有核心占比，没有视频时整块不出现", async () => {
+  const app = await open("./StatsDetailHarness.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: emptyVideos,
+  });
+  await app.waitFor("适用阶段");
+  await app.waitFor("视频讲解", { state: "gone" });
+  const texts = app.texts();
+  expect(texts).not.toContain("核心占比");
+  expect(texts).not.toContain("暂无相关视频");
+  expect(texts).toContain("前四率");
+  expect(texts).toContain("登顶率");
+  expect(texts).toContain("出场率");
+});
+
+test("羁绊详情：hero 带所属英雄，描述分句 + 当前客串 chips，单档不重复说明", async () => {
+  const app = await open("./StatsDetailGuestHarness.tsx", {
+    width: 1280,
+    height: 900,
+    platform: "windows",
+    network: emptyVideos,
+  });
+  await app.waitFor("音乐总监");
+  await app.waitFor("当前客串");
+  await app.waitFor("视频讲解", { state: "gone" });
+  const texts = app.texts();
+  const opening = "在【娑娜】登场时，选择一支要客串的乐队，从而获得该乐队的特质/职业。";
+  const second = "【娑娜】会将所有额外物理加成和攻击速度转化为法术加成。";
+  expect(texts.filter((text) => text === opening).length).toBe(1);
+  expect(texts.filter((text) => text === second).length).toBe(1);
+  for (const pick of ["K/DA", "五杀乐队", "真实伤害", "离子火花", "心之钢"]) {
+    expect(texts).toContain(pick);
+  }
+  expect(texts.some((text) => text.includes("当前客串："))).toBe(false);
+  expect(texts).not.toContain("核心占比");
+  expect(texts).toContain("1 档");
+  expect(app.count("label:棱彩档")).toBe(1);
+  const heroes = app.layout("text:所属英雄");
+  const tiers = app.layout("text:激活档位");
+  expect(heroes).not.toBeNull();
+  expect(tiers).not.toBeNull();
+  if (heroes && tiers) expect(tiers.y).toBeGreaterThan(heroes.y);
+});
 
 const network = {
   "GET https://api.bilibili.com/x/frontend/finger/spi": {

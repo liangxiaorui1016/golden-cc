@@ -1,4 +1,3 @@
-/** 视频讲解：搜索解析、游客 cookie、卡片打开、播放失败兜底与重试。 */
 import { expect, open, test } from "nsh/test";
 import {
   bilibiliSearchUrl,
@@ -241,7 +240,7 @@ test("VideoSection：搜索失败显示重试，重试成功后出现卡片", as
   await app.waitFor("label:播放视频：石像鬼石板甲 & 讲解");
 });
 
-test("VideoSection：没有结果时显示空态", async () => {
+test("VideoSection：没有结果时整块不渲染", async () => {
   const app = await open("./MediaHarness.tsx", {
     ...appOptions,
     network: mediaRoutes({
@@ -250,5 +249,6 @@ test("VideoSection：没有结果时显示空态", async () => {
       },
     }),
   });
-  await app.waitFor("暂无相关视频");
+  await app.waitFor("视频讲解", { state: "gone" });
+  expect(app.count("label:视频加载中")).toBe(0);
 });

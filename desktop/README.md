@@ -187,7 +187,7 @@ desktop/
       zm.ts                   # 微信扫码登录、会话刷新、个人对局接口
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
-    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
+    components/               # AppTitleBar/HeroPortrait/Board/TierBadge/DetailHero/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
     pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/HexDetailPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单

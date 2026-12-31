@@ -1,4 +1,3 @@
-/** 详情页底部的视频讲解：缩略图卡片点击后直接在对话框播放。 */
 import { Image, resource, signal, Text, Video, View, openUrl } from "nsh";
 import {
   Button,
@@ -17,7 +16,6 @@ import type { OfficialSeason } from "../data/types";
 import { formatCompact } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 
-/** nsh-ui 0.2.1 的 IconName 没有播放图标，用主题前景色画一个几何三角形。 */
 function PlayGlyph() {
   return (
     <View
@@ -196,63 +194,60 @@ export function VideoSection(props: {
     return state === "unresolved" || state === "pending";
   };
   const list = () => videos() ?? [];
+  const visible = () => loading() || !!videos.error() || list().length > 0;
   const hint = () => {
     if (loading() || videos.error()) return undefined;
     return list().length > 0 ? `${list().length} 个视频 · 点击播放` : undefined;
   };
   return (
-    <View class="gap-3">
-      <SectionHeader title="视频讲解" hint={hint()} accent={accent()} />
+    <If when={visible()}>
+      <View class="gap-3">
+        <SectionHeader title="视频讲解" hint={hint()} accent={accent()} />
 
-      <If when={loading()}>
-        <View
-          class="grid grid-cols-2 gap-4 xl:grid-cols-3"
-          accessibilityLabel="视频加载中"
-          accessibilityState={{ busy: true }}
-        >
-          <Each of={[0, 1, 2]} key={(index) => `video-skeleton-${index}`}>
-            {() => (
-              <View class="gap-2 rounded-2xl border border-border bg-card p-2">
-                <Skeleton class="aspect-video w-full rounded-xl" />
-                <Skeleton class="h-4 w-3/4 rounded" />
-                <Skeleton class="h-3 w-1/2 rounded" />
-              </View>
-            )}
-          </Each>
-        </View>
-      </If>
+        <If when={loading()}>
+          <View
+            class="grid grid-cols-2 gap-4 xl:grid-cols-3"
+            accessibilityLabel="视频加载中"
+            accessibilityState={{ busy: true }}
+          >
+            <Each of={[0, 1, 2]} key={(index) => `video-skeleton-${index}`}>
+              {() => (
+                <View class="gap-2 rounded-2xl border border-border bg-card p-2">
+                  <Skeleton class="aspect-video w-full rounded-xl" />
+                  <Skeleton class="h-4 w-3/4 rounded" />
+                  <Skeleton class="h-3 w-1/2 rounded" />
+                </View>
+              )}
+            </Each>
+          </View>
+        </If>
 
-      <If when={!loading() && !!videos.error()}>
-        <Panel class="items-center gap-2 p-6">
-          <Text class="text-sm text-foreground">视频加载失败</Text>
-          <Text class="text-xs text-muted-foreground">请检查网络连接后重试。</Text>
-          <Button variant="outline" size="sm" onPress={() => videos.refetch()}>
-            重试
-          </Button>
-        </Panel>
-      </If>
+        <If when={!loading() && !!videos.error()}>
+          <Panel class="items-center gap-2 p-6">
+            <Text class="text-sm text-foreground">视频加载失败</Text>
+            <Text class="text-xs text-muted-foreground">请检查网络连接后重试。</Text>
+            <Button variant="outline" size="sm" onPress={() => videos.refetch()}>
+              重试
+            </Button>
+          </Panel>
+        </If>
 
-      <If when={!loading() && !videos.error() && list().length === 0}>
-        <Panel class="items-center gap-2 p-6">
-          <Text class="text-sm text-muted-foreground">暂无相关视频</Text>
-        </Panel>
-      </If>
+        <If when={!loading() && !videos.error() && list().length > 0}>
+          <View class="grid grid-cols-2 gap-4 xl:grid-cols-3">
+            <Each of={list()} key={(video) => video.bvid}>
+              {(video) => (
+                <VideoCard video={video()} onPlay={() => selected.set(video())} />
+              )}
+            </Each>
+          </View>
+        </If>
 
-      <If when={!loading() && !videos.error() && list().length > 0}>
-        <View class="grid grid-cols-2 gap-4 xl:grid-cols-3">
-          <Each of={list()} key={(video) => video.bvid}>
-            {(video) => (
-              <VideoCard video={video()} onPlay={() => selected.set(video())} />
-            )}
-          </Each>
-        </View>
-      </If>
-
-      <If when={selected()}>
-        {(video) => (
-          <VideoPlayerDialog video={video()} onClose={() => selected.set(null)} />
-        )}
-      </If>
-    </View>
+        <If when={selected()}>
+          {(video) => (
+            <VideoPlayerDialog video={video()} onClose={() => selected.set(null)} />
+          )}
+        </If>
+      </View>
+    </If>
   );
 }

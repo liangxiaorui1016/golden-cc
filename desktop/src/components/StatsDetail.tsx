@@ -1,6 +1,5 @@
-/** 装备/海克斯/羁绊详情：大图、合成图、英雄头像、阶段柱图与档位，文字只做辅助。 */
 import { Scroll, Text, View } from "nsh";
-import { Button, Icon } from "nsh-ui";
+import { Icon } from "nsh-ui";
 import type {
   EquipStatsRow,
   HexStatsRow,
@@ -9,12 +8,12 @@ import type {
   TraitStatsRow,
 } from "../data/types";
 import {
-  equipDescription,
+  equipDescriptionParts,
   equipEntry,
   equipRecipe,
-  hexDescription,
+  hexDescriptionParts,
   hexEntry,
-  traitDescription,
+  traitDescriptionParts,
   traitHeroes,
   traitTierEntries,
   traitTiers,
@@ -25,52 +24,51 @@ import {
 } from "../data/statInfo";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
-import { StatStrip } from "../ui/StatStrip";
-import { GameIcon } from "./GameIcon";
+import { MeterBar, StatStrip } from "../ui/StatStrip";
+import { DetailHero } from "./DetailHero";
 import { HeroGrid, type HeroItem } from "./HeroGrid";
 import { ItemIcon } from "./ItemIcon";
-import { RateBars } from "./RateBars";
-import { TraitIcon } from "./TraitIcon";
 import { TraitTierBadge, TraitTierIcon } from "./TraitTierIcon";
 import { VideoSection } from "./VideoSection";
 
-function RoundBars(props: { stats?: RoundStat[] | null }) {
-  const points = () => props.stats ?? [];
+function RoundBars(props: { stats: RoundStat[]; tone: string }) {
   return (
-    <If when={points().length > 0} else={<Text class="text-sm text-muted-foreground">暂无阶段数据</Text>}>
-      <View class="flex-row flex-wrap gap-2">
-        <Each of={points()} key={(point) => `${point.round}-${point.roundLabel}`}>
-          {(point) => (
-            <View
-              class="min-w-[120px] flex-1 gap-1 rounded-xl bg-background p-3"
-              accessibilityLabel={`阶段 ${point().roundLabel ?? "—"} 前四率 ${formatPercent(point().top4Rate)} 样本 ${formatCompact(point().sampleCount)}`}
-            >
-              <Text class="text-xs text-muted-foreground">{point().roundLabel ?? "—"}</Text>
-              <Text class="text-xl font-semibold tabular-nums text-foreground">
-                {formatPercent(point().top4Rate)}
-              </Text>
-              <Text class="text-xs tabular-nums text-muted-foreground">
-                样本 {formatCompact(point().sampleCount)}
-              </Text>
-            </View>
-          )}
-        </Each>
-      </View>
-    </If>
+    <View class="flex-row flex-wrap gap-3">
+      <Each of={props.stats} key={(point) => `${point.round}-${point.roundLabel}`}>
+        {(point) => (
+          <View
+            class="min-w-[150px] flex-1 gap-1.5 rounded-xl border border-border bg-background p-3"
+            accessibilityLabel={`阶段 ${point().roundLabel ?? "—"} 前四率 ${formatPercent(point().top4Rate)} 样本 ${formatCompact(point().sampleCount)}`}
+          >
+            <Text class="text-xs text-muted-foreground">{point().roundLabel ?? "—"}</Text>
+            <Text class="text-xl font-semibold tabular-nums text-foreground">
+              {formatPercent(point().top4Rate)}
+            </Text>
+            <MeterBar value={point().top4Rate} tone={props.tone} />
+            <Text class="text-xs tabular-nums text-muted-foreground">
+              样本 {formatCompact(point().sampleCount)}
+            </Text>
+          </View>
+        )}
+      </Each>
+    </View>
   );
 }
 
 function TierList(props: { tiers: StatTraitTier[]; name: string }) {
+  const tiers = () => props.tiers;
   return (
     <View class="gap-0">
-      <Each of={props.tiers} key={(tier) => `${tier.level}-${tier.threshold}`}>
-        {(tier) => (
-          <View class="flex-row items-start gap-3 border-b border-border py-2.5">
+      <Each of={tiers()} key={(tier) => `${tier.level}-${tier.threshold}`}>
+        {(tier, index) => (
+          <View
+            class={`flex-row items-center gap-3 py-2.5 ${index() < tiers().length - 1 ? "border-b border-border" : ""}`}
+          >
             <TraitTierIcon name={props.name} picture={tier().picture} color={tier().color} size={40} />
             <TraitTierBadge threshold={tier().threshold} color={tier().color} />
-            <Text class="min-w-0 flex-1 pt-2.5 text-xs leading-relaxed text-muted-foreground">
-              {tier().text || "这一档暂无说明"}
-            </Text>
+            <If when={tier().text}>
+              <Text class="min-w-0 flex-1 text-sm leading-6 text-muted-foreground">{tier().text}</Text>
+            </If>
           </View>
         )}
       </Each>
@@ -84,7 +82,6 @@ export function StatsDetail(props: {
   season: OfficialSeason | null;
   onBack: () => void;
   backLabel?: string;
-  /** 海克斯详情：官方资料按这个 id 取名称/图标/说明（统计行可能是同名不同等级的 id）。 */
   hexInfoId?: string;
 }) {
   const kind = () => props.kind;
@@ -99,8 +96,23 @@ export function StatsDetail(props: {
   const equipInfo = () => equipEntry(season(), equip().equipId, equip().name);
   const hexInfo = () => hexEntry(season(), props.hexInfoId ?? hex().hexId, hex().name);
   const traitRows = () => traitTierEntries(season(), trait().traitId, trait().name);
+  const tiers = () => traitTiers(traitRows());
+  const recipe = () => equipRecipe(season(), equipInfo());
+  const heroes = (): HeroItem[] => {
+    if (kind() === "equip") return equip().recommendedHeroes ?? [];
+    if (kind() === "trait") return traitHeroes(season(), trait().traitId) as StatTraitHero[];
+    return [];
+  };
+  const rounds = () => (kind() === "hex" ? hex().rounds ?? [] : []);
+  const roundStats = () => (kind() === "hex" ? hex().roundStats ?? [] : []);
 
-  const meta = () => {
+  const picture = () => {
+    if (kind() === "equip") return equip().picture;
+    if (kind() === "hex") return hexInfo()?.icon || hex().icon;
+    return trait().picture;
+  };
+
+  const chip = () => {
     if (kind() === "equip") {
       const type = equipInfo()?.["type"];
       return typeof type === "string" && type ? type : "装备";
@@ -109,89 +121,61 @@ export function StatsDetail(props: {
       const level = hexInfo()?.["level"];
       return level !== undefined && level !== "" ? `强化等级 ${level}` : "海克斯";
     }
-    const nums = traitRows()[0]?.["numList"];
-    return typeof nums === "string" && nums ? `激活档位 ${nums.split("|").join(" / ")}` : "羁绊";
+    return tiers().length > 0 ? `${tiers().length} 档` : "羁绊";
   };
 
-  const description = () => {
-    if (kind() === "equip") return equipDescription(equipInfo());
-    if (kind() === "hex") return hexDescription(hexInfo());
-    return traitDescription(traitRows());
+  const parts = () => {
+    if (kind() === "equip") return { lines: equipDescriptionParts(equipInfo()), picks: [] as string[] };
+    if (kind() === "hex") return { lines: hexDescriptionParts(hexInfo()), picks: [] as string[] };
+    return traitDescriptionParts(traitRows());
   };
 
-  const recipe = () => equipRecipe(season(), equipInfo());
-  const heroes = (): HeroItem[] => {
-    if (kind() === "equip") return equip().recommendedHeroes ?? [];
-    if (kind() === "trait") return traitHeroes(season(), trait().traitId) as StatTraitHero[];
-    return [];
+  const comparable = (value: string) =>
+    value.split(/当前客串[：:]/)[0].replace(/[\s\u3000]+/g, "");
+  const mainText = () => comparable(parts().lines.join(""));
+  const tierText = (tier: StatTraitTier) => {
+    if (tiers().length !== 1) return tier.text;
+    const text = comparable(tier.text ?? "");
+    return text && text === mainText() ? "" : tier.text;
   };
-  const tiers = () => traitTiers(traitRows());
-  const rounds = () => (kind() === "hex" ? hex().rounds ?? [] : []);
+
+  const hasRecipe = () => kind() === "equip" && recipe().length > 0;
+  const hasHeroes = () => kind() === "equip" && heroes().length > 0;
 
   return (
     <View class="min-h-0 min-w-0 flex-1">
-      <View class="flex-row items-center gap-2 border-b border-border px-6 py-4">
-        <Button
-          variant="ghost"
-          iconOnly
-          icon="chevron-left"
-          accessibilityLabel={props.backLabel ?? `返回${label()}列表`}
-          onPress={props.onBack}
+      <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6 pt-4" fadingEdgeLength={12}>
+        <DetailHero
+          kind={kind()}
+          name={row().name}
+          chip={chip()}
+          picture={picture()}
+          heroes={kind() === "trait" ? heroes() : []}
+          onBack={props.onBack}
+          backLabel={props.backLabel ?? `返回${label()}列表`}
         />
-        <View class="min-w-0 flex-1 flex-row items-center gap-3">
-          <If when={kind() === "equip"}>
-            <GameIcon name={equip().name} src={equip().picture} size={56} />
-          </If>
-          <If when={kind() === "hex"}>
-            <GameIcon name={hex().name} src={hexInfo()?.icon || hex().icon} size={56} />
-          </If>
-          <If when={kind() === "trait"}>
-            <TraitIcon name={trait().name} picture={trait().picture} size={56} />
-          </If>
-          <View class="min-w-0 flex-1 gap-0.5">
-            <Text role="header" class="truncate text-xl font-semibold tracking-tight text-foreground">
-              {row().name}
-            </Text>
-            <Text class="truncate text-sm text-muted-foreground">{meta()}</Text>
-          </View>
-        </View>
-      </View>
 
-      <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
         <Panel class="gap-3 p-4">
           <If
-            when={description()}
+            when={parts().lines.length > 0}
             else={<Text class="text-[15px] leading-6 text-muted-foreground">暂无说明</Text>}
           >
-            <Text class="max-w-2xl text-[15px] leading-6 text-card-foreground">{description()}</Text>
+            <View class="max-w-2xl gap-2">
+              <Each of={parts().lines} key={(line, index) => `${index}-${line}`}>
+                {(line) => <Text class="text-[15px] leading-6 text-card-foreground">{line()}</Text>}
+              </Each>
+            </View>
           </If>
-          <If when={kind() === "equip" && recipe().length > 0}>
-            <View class="gap-2 border-t border-border pt-3">
-              <Text class="text-xs font-medium text-muted-foreground">合成路径</Text>
-              <View class="flex-row items-center gap-3 self-start rounded-lg bg-background p-3">
-                <View class="items-center gap-1">
-                  <ItemIcon name={recipe()[0].name} picture={recipe()[0].picture} size={52} />
-                  <Text class="w-24 truncate text-center text-xs text-muted-foreground">
-                    {recipe()[0].name}
-                  </Text>
-                </View>
-                <If when={recipe().length > 1}>
-                  <Icon name="plus" size="sm" class="text-muted-foreground" />
-                  <View class="items-center gap-1">
-                    <ItemIcon name={recipe()[1].name} picture={recipe()[1].picture} size={52} />
-                    <Text class="w-24 truncate text-center text-xs text-muted-foreground">
-                      {recipe()[1].name}
-                    </Text>
+          <If when={parts().picks.length > 0}>
+            <View class="flex-row flex-wrap items-center gap-2 border-t border-border pt-3">
+              <Text class="text-xs font-medium text-muted-foreground">当前客串</Text>
+              <Each of={parts().picks} key={(pick) => pick}>
+                {(pick) => (
+                  <View class="rounded-full bg-muted px-2.5 py-0.5">
+                    <Text class="text-xs font-medium text-card-foreground">{pick()}</Text>
                   </View>
-                </If>
-                <Icon name="arrow-right" size="sm" class="text-muted-foreground" />
-                <View class="items-center gap-1">
-                  <ItemIcon name={equip().name} picture={equip().picture} size={56} />
-                  <Text class="w-24 truncate text-center text-xs text-muted-foreground">
-                    {equip().name}
-                  </Text>
-                </View>
-              </View>
+                )}
+              </Each>
             </View>
           </If>
         </Panel>
@@ -199,84 +183,93 @@ export function StatsDetail(props: {
         <StatStrip
           items={[
             { label: "平均排名", value: formatNumber(row().avgPlacement) },
-            { label: "前四率", value: formatPercent(row().top4Rate) },
-            { label: "登顶率", value: formatPercent(row().topRate) },
-            { label: "出场率", value: formatPercent(row().playRate) },
+            {
+              label: "前四率",
+              value: formatPercent(row().top4Rate),
+              meter: { value: row().top4Rate, tone: "bg-chart-1" },
+            },
+            {
+              label: "登顶率",
+              value: formatPercent(row().topRate),
+              meter: { value: row().topRate, tone: "bg-chart-2" },
+            },
+            {
+              label: "出场率",
+              value: formatPercent(row().playRate),
+              meter: { value: row().playRate, tone: "bg-chart-3" },
+            },
             { label: "样本", value: formatCompact(row().sampleCount) },
           ]}
         />
 
-        <If when={kind() === "equip"}>
+        <If when={kind() === "equip" && (hasRecipe() || hasHeroes())}>
           <View class="flex-row flex-wrap items-start gap-4">
-            <Panel class="min-w-[220px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" accent={accent()} />
-              <RateBars
-                top4Rate={row().top4Rate}
-                topRate={row().topRate}
-                playRate={row().playRate}
-              />
-            </Panel>
-            <Panel class="min-w-[440px] flex-[2] gap-3 p-4">
-              <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} accent={accent()} />
-              <If
-                when={heroes().length > 0}
-                else={<Text class="text-sm text-muted-foreground">暂无推荐英雄</Text>}
-              >
-                <HeroGrid heroes={heroes()} />
-              </If>
-            </Panel>
-          </View>
-        </If>
-
-        <If when={kind() === "hex"}>
-          <View class="flex-row flex-wrap items-stretch gap-4">
-            <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-              <SectionHeader title="核心占比" accent={accent()} />
-              <RateBars
-                top4Rate={row().top4Rate}
-                topRate={row().topRate}
-                playRate={row().playRate}
-                fill
-              />
-            </Panel>
-            <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-              <SectionHeader title="适用阶段" hint={rounds().join(" / ") || undefined} accent={accent()} />
-              <RoundBars stats={hex().roundStats} />
-            </Panel>
-          </View>
-        </If>
-
-        <If when={kind() === "trait"}>
-          <View class="gap-4">
-            <View class="flex-row flex-wrap items-start gap-4">
-              <Panel class="min-w-[280px] flex-1 gap-3 p-4">
-                <SectionHeader title="核心占比" accent={accent()} />
-                <RateBars
-                  top4Rate={row().top4Rate}
-                  topRate={row().topRate}
-                  playRate={row().playRate}
-                />
+            <If when={hasRecipe()}>
+              <Panel class="min-w-[320px] flex-1 gap-3 p-4">
+                <SectionHeader title="合成路径" accent={accent()} />
+                <View class="items-center gap-1 self-start rounded-xl bg-background p-3">
+                  <View class="flex-row items-center gap-3">
+                    <View class="items-center gap-1">
+                      <ItemIcon name={recipe()[0].name} picture={recipe()[0].picture} size={52} />
+                      <Text class="w-24 truncate text-center text-xs text-muted-foreground">
+                        {recipe()[0].name}
+                      </Text>
+                    </View>
+                    <If when={recipe().length > 1}>
+                      <Icon name="plus" size="sm" class="text-muted-foreground" />
+                      <View class="items-center gap-1">
+                        <ItemIcon name={recipe()[1].name} picture={recipe()[1].picture} size={52} />
+                        <Text class="w-24 truncate text-center text-xs text-muted-foreground">
+                          {recipe()[1].name}
+                        </Text>
+                      </View>
+                    </If>
+                  </View>
+                  <Icon name="arrow-right" size="sm" class="text-muted-foreground" style={{ rotate: "90deg" }} />
+                  <View class="items-center gap-1">
+                    <ItemIcon name={equip().name} picture={equip().picture} size={56} />
+                    <Text class="w-24 truncate text-center text-xs text-muted-foreground">
+                      {equip().name}
+                    </Text>
+                  </View>
+                </View>
               </Panel>
+            </If>
+            <If when={hasHeroes()}>
               <Panel class="min-w-[420px] flex-[2] gap-3 p-4">
-                <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
-                <If
-                  when={tiers().length > 0}
-                  else={<Text class="text-sm text-muted-foreground">暂无档位数据</Text>}
-                >
-                  <TierList tiers={tiers()} name={trait().name} />
-                </If>
-              </Panel>
-            </View>
-            <Panel class="gap-3 p-4">
-              <SectionHeader title="所属英雄" hint={`${heroes().length} 名`} accent={accent()} />
-              <If
-                when={heroes().length > 0}
-                else={<Text class="text-sm text-muted-foreground">暂无英雄</Text>}
-              >
+                <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} accent={accent()} />
                 <HeroGrid heroes={heroes()} />
-              </If>
-            </Panel>
+              </Panel>
+            </If>
           </View>
+        </If>
+
+        <If when={kind() === "hex" && roundStats().length > 0}>
+          <Panel class="gap-3 p-4">
+            <SectionHeader
+              title="适用阶段"
+              hint={rounds().join(" / ") || undefined}
+              accent={accent()}
+            />
+            <RoundBars stats={roundStats()} tone={accent()} />
+          </Panel>
+        </If>
+
+        <If when={kind() === "hex" && roundStats().length === 0}>
+          <View class="gap-2">
+            <SectionHeader title="适用阶段" accent={accent()} />
+            <Text class="text-sm text-muted-foreground">暂无阶段数据</Text>
+          </View>
+        </If>
+
+        <If when={kind() === "trait" && tiers().length > 0}>
+          <Panel class="gap-3 p-4">
+            <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
+            <TierList
+              tiers={tiers().map((tier) => ({ ...tier, text: tierText(tier) }))}
+              name={trait().name}
+            />
+          </Panel>
         </If>
 
         <VideoSection kind={kind()} name={row().name} season={season()} />

@@ -1,4 +1,3 @@
-/** 资料库详情与悬浮说明：把统计行和官方的说明、合成表、羁绊档位、所属英雄对应起来。 */
 import type {
   EquipStatsRow,
   HexStatsRow,
@@ -59,7 +58,6 @@ export function hexEntry(
   return name ? Object.values(season.hexes).find((entry) => entry.name === name) : undefined;
 }
 
-/** 羁绊的官方档位行（按等级排序）；优先按 checkId / id 对应，找不到再按名称。 */
 export function traitTierEntries(
   season: OfficialSeason | null,
   traitId: string | number | undefined,
@@ -90,15 +88,102 @@ export function hexDescription(entry: OfficialSeasonEntry | undefined): string {
   return entry ? clean(entry["desc"]) : "";
 }
 
+function tidy(value: string): string {
+  return value.replace(/[\s\u3000]+/g, " ").trim();
+}
+
+export function splitSentences(text: string): string[] {
+  if (typeof text !== "string" || !text) return [];
+  const out: string[] = [];
+  for (const chunk of text.split(/\r?\n|[\s\u3000]{2,}/)) {
+    const trimmed = chunk.trim();
+    if (!trimmed) continue;
+    let buffer = "";
+    for (const char of trimmed) {
+      buffer += char;
+      if (char === "。" || char === "；") {
+        const sentence = tidy(buffer);
+        if (sentence) out.push(sentence);
+        buffer = "";
+      }
+    }
+    const tail = tidy(buffer);
+    if (tail) out.push(tail);
+  }
+  return out;
+}
+
+function uniqueSentences(items: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const key = item.replace(/[\s\u3000]+/g, "").replace(/[。；;.]+$/g, "");
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+function sentences(text: unknown): string[] {
+  if (typeof text !== "string") return [];
+  return splitSentences(text).map((sentence) => (/[。；;]$/.test(sentence) ? sentence : `${sentence}。`));
+}
+
+export function equipDescriptionParts(entry: OfficialSeasonEntry | undefined): string[] {
+  if (!entry) return [];
+  return uniqueSentences([...sentences(entry["basicDesc"]), ...sentences(entry["desc"])]);
+}
+
+export function hexDescriptionParts(entry: OfficialSeasonEntry | undefined): string[] {
+  return entry ? uniqueSentences(sentences(entry["desc"])) : [];
+}
+
+export interface TraitDescriptionParts {
+  lines: string[];
+  picks: string[];
+}
+
+const GUEST_MARK = /当前客串[：:]/;
+
+function cutTierMarker(text: string): string {
+  const marker = text.search(/[（(]\s*\d+\s*[）)]/);
+  return marker > 0 ? text.slice(0, marker).trim() : text;
+}
+
+function trimPick(value: string): string {
+  return tidy(value).replace(/[。；;，,、]+$/g, "").trim();
+}
+
+function splitGuestPicks(text: string): TraitDescriptionParts {
+  const marker = text.search(GUEST_MARK);
+  if (marker < 0) return { lines: sentences(cutTierMarker(text)), picks: [] };
+  const body = text.slice(0, marker);
+  const tail = text.slice(marker);
+  const picks = uniqueSentences(
+    tail
+      .split(GUEST_MARK)
+      .map(trimPick)
+      .filter(Boolean),
+  );
+  return { lines: sentences(cutTierMarker(body)), picks };
+}
+
+export function traitDescriptionParts(entries: OfficialSeasonEntry[]): TraitDescriptionParts {
+  const first = entries[0];
+  if (!first) return { lines: [], picks: [] };
+  const text = (clean(first["prefix"]) || clean(first["desc"]) || clean(first["realDesc"]))
+    .replace(/\{\d+\}/g, "")
+    .trim();
+  return splitGuestPicks(text);
+}
+
 export function traitDescription(entries: OfficialSeasonEntry[]): string {
   const first = entries[0];
   if (!first) return "";
   let text = clean(first["prefix"]) || clean(first["desc"]) || clean(first["realDesc"]);
   text = text.replace(/\{\d+\}/g, "").trim();
-  // 有的羁绊把全部档位写在同一段文案里（如 K/DA），说明只保留档位标记之前的部分。
-  const marker = text.search(/[（(]\s*\d+\s*[）)]/);
-  if (marker > 0) text = text.slice(0, marker).trim();
-  return text;
+  return cutTierMarker(text);
 }
 
 function stripTierMarker(text: string): string {
@@ -108,7 +193,6 @@ function stripTierMarker(text: string): string {
     .trim();
 }
 
-/** 把一段“（2）…（4）…（6）…”的羁绊文案按档位门槛拆开；没有档位标记时返回空表。 */
 function tierTextByThreshold(text: string): Map<string, string> {
   const map = new Map<string, string>();
   const re = /[（(]\s*(\d+)\s*[）)]/g;
@@ -168,7 +252,6 @@ export function equipRecipe(
   return parts;
 }
 
-/** 官方英雄的 class / species 存的是羁绊 id，用来给出该羁绊的英雄头像网格。 */
 export function traitHeroes(season: OfficialSeason | null, traitId: string | number | undefined): StatTraitHero[] {
   if (!season) return [];
   const id = String(traitId ?? "").trim();

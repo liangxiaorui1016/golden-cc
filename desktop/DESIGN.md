@@ -136,8 +136,11 @@
 - 搜索 + 均排/前四/登顶/出场/样本排序；首次加载为骨架，错误给重试，空结果给清除搜索。
 - 表格收在一张 Panel 内：表头与行共用列宽，整行可点进入详情；行 hover 有底色，表头不再悬空。工具栏（搜索 + 排序）放在独立的圆角表面里。
 - 装备 / 海克斯 / 羁绊行：鼠标悬浮图片时，`HoverCard` 锚定在图片右侧（`placement="right"`、`align="start"`）弹出（大图、一句说明、均排/前四/出场），不遮挡图片本身；整行点击进入详情。
-- 详情页：页头带图标 + 名称 + 类型；说明与合成路径在首张 Panel；指标用 `StatStrip`；装备为「核心占比 : 推荐英雄」1:2 并排（推荐英雄头像 60px、统一 `w-24` 列宽、样本数文字），两块面板使用 `items-start` 按内容自适应高度，不再强行等高留白；海克斯为「核心占比 / 适用阶段」两列并排（阶段卡展示阶段、前四率与样本），核心占比与右侧柱图近似等高；羁绊为左列「核心占比」与右列「激活档位」并排，下排「所属英雄」通栏，使用 `items-start` 不强行拉伸面板；「激活档位」每一档为左图右文：官方羁绊图标（40px，档位色描边）+ 同色阈值徽章 + 说明，档位色由官方 `color` 映射青铜/白银/黄金/棱彩（新增 `prismatic` token）；三种详情区块的标题竖条分别用琥珀（装备）/ 紫（海克斯）/ 蓝（羁绊）着色。
-- 视频讲解：放在详情内容最下方（页头不再放「看视频」）；`VideoSection` 按条目名检索 B 站视频，采用缩略图卡片网格（2/3 列自适应），卡片保留 16:9 封面、播放图标、时长、标题、作者与播放量，标题区显示「视频讲解 + N 个视频 · 点击播放」；点击卡片后在 Dialog 内用 NSH `Video` 直接播放，Dialog 内不再显示标题/作者等文字，只保留视频和关闭按钮（`resolveVideoPlayback` 通过 view + playurl 解析 720p 直链；首次检索先用 `finger/spi` 取游客 cookie），播放失败提供「在浏览器打开」。检索失败可重试，无结果给空态。检索结果先过硬门禁：纯云顶/端游/PBE/测试服或标题同时含金铲铲与云顶的拒；当前赛季起始日前的旧视频拒；旧赛季主题名拒；标题不含条目名（短名还需类别词）或含阵容/上分/运营等类标题的拒；付费/过短过长视频拒。`nsh.json` 的 network hosts 放开 `api.bilibili.com`、`*.hdslb.com` 与视频 CDN（`*.bilivideo.com` 等）。
+- 详情页（第六轮重做）：顶部 `DetailHero` 封面带（`hero-from` → `hero-to` 渐变、`border-hero-border`、顶部金线，返回按钮在 hero 内左上）；左侧官方图标 96px + 品类色环（装备 `chart-4` / 海克斯 `chart-3` / 羁绊 `chart-2`），标题 `text-2xl font-heading text-hero-foreground`，副信息为 `bg-hero-accent/20` 小胶囊（装备=类型、海克斯=强化等级、羁绊=激活档位数量）；右侧装备/海克斯放大号半透明同图标水印（220px，opacity 0.15），羁绊放所属英雄头像行（`HeroPortrait` 48px、最多 8 个、可访问名为英雄名），不再有「所属英雄」Panel。
+- 详情页正文：描述卡每句一段（`text-[15px] leading-6`，`max-w-2xl`），羁绊把官方重复串「当前客串：当前客串：K/DA…」解析成去重 picks，渲染成一行小胶囊 chip；`StatStrip` 五项（前四率 / 登顶率 / 出场率数值下带细进度条，`meter` 字段可选）；删除与指标条重复的「核心占比」Panel。
+- 详情页布局：装备 = 两列（左「合成路径」仅在有配方、右「推荐英雄」仅在有英雄）；海克斯 = 「适用阶段」铺满整行（每个阶段一张小卡：阶段名 + 大前四率 + 细条 + 样本，无阶段数据时只有标题与一行提示）；羁绊 = 「激活档位」铺满整行（官方羁绊图标 40px + 同色阈值徽章 + 说明，单档且文案与主描述相同时不重复显示说明）；任意 Panel 无数据就整块不渲染。
+- 视频讲解：放在详情内容最下方（页头不再放「看视频」）；`VideoSection` 按条目名检索 B 站视频，采用缩略图卡片网格（2/3 列自适应），卡片保留 16:9 封面、播放图标、时长、标题、作者与播放量，标题区显示「视频讲解 + N 个视频 · 点击播放」；点击卡片后在 Dialog 内用 NSH `Video` 直接播放，Dialog 内不再显示标题/作者等文字，只保留视频和关闭按钮（`resolveVideoPlayback` 通过 view + playurl 解析 720p 直链；首次检索先用 `finger/spi` 取游客 cookie），播放失败提供「在浏览器打开」。检索失败可重试；加载完成且无结果时整块（含标题）不渲染。检索结果先过硬门禁：纯云顶/端游/PBE/测试服或标题同时含金铲铲与云顶的拒；当前赛季起始日前的旧视频拒；旧赛季主题名拒；标题不含条目名（短名还需类别词）或含阵容/上分/运营等类标题的拒；付费/过短过长视频拒。`nsh.json` 的 network hosts 放开 `api.bilibili.com`、`*.hdslb.com` 与视频 CDN（`*.bilivideo.com` 等）。
+- 视频讲解区在加载完成、无错误、无结果时整块（含标题）不渲染，不再显示「暂无相关视频」空卡；加载骨架与失败重试保留。
 - 返回按钮的可访问名称为「返回装备列表 / 返回海克斯列表 / 返回羁绊列表」。
 
 ### 我的数据
@@ -164,7 +167,7 @@
 - `Board`：4×7 棋盘，row 1 显示在最上、row 4 在最下；真实 `row,col` 站位。
 - `TierBadge`、`TraitIcon`、`ItemIcon`、`GameIcon`。
 - `DistributionBars`、`TrendBars`、`RateBars`（装备/海克斯/羁绊指标条）。
-- `StatsPreview`（资料库 HoverCard 内容）、`StatsDetail`（装备/海克斯/羁绊详情）。
+- `DetailHero`（装备/海克斯/羁绊详情封面带：渐变色带 + 品类色环 + 副信息胶囊 + 右侧英雄头像或水印）、`StatsPreview`（资料库 HoverCard 内容）、`StatsDetail`（装备/海克斯/羁绊详情）。
 - `HexPreview`（推荐阵容详情里海克斯 HoverCard 的内容，定义在 `OfficialLineupDetail.tsx`）。
 - `CompCard`、`CompTableRow`。
 - `DetailSections` / `DetailExtra`：`/heroes`、`/hexes`、`/equips`、`/battle-builds`、`/trend` 区块。
@@ -203,6 +206,7 @@
 | 快捷入口 / 公告行 / 列表行 hover | 快捷入口用 nsh-ui Button 自带 hover wash / 按压缩放；公告与列表行用 `hover:bg-muted/30` 颜色变化 | 按库内置 / 150ms（行） | 按库内置关闭 / `motion-reduce:transition-none` |
 | 棋盘布局随窗口宽度变化 | `onLayout` 量宽后按六边形几何重算格子尺寸，条件渲染无动画 | 即时（避免拖动窗口时抖动） | 同 |
 | 资料库详情英雄网格 | 数据到达后条件渲染；无逐项入场动画 | 无（数据阅读区） | 同 |
+| 资料库详情 hero 封面带 | 数据到达后条件渲染（标题胶囊、英雄头像行、水印）；无入场动画 | 无（数据阅读区） | 同 |
 | 视频讲解 Dialog | nsh-ui Dialog 原生打开/关闭；点击卡片后加载视频直链并用原生 `Video` 播放 | 按库内置 | 按库内置关闭 |
 | Combobox 弹层打开/关闭、选择 chip | nsh-ui Combobox 原生弹层动效 | 按库内置 | 按库内置关闭 |
 | Select 弹层打开/关闭 | nsh-ui Select 原生弹层动效 | 按库内置 | 按库内置关闭 |
@@ -210,6 +214,7 @@
 | 复制 / 收藏成功/失败 | nsh-ui Toast 滑入/淡出 | 按库内置 | 按库内置关闭 |
 | 骨架加载 | nsh-ui Skeleton 脉动；Spinner 旋转 | 按库内置 | 骨架遵循减少动态；Spinner 仍转（表示进行中） |
 | 名次分布/趋势更新 | 不添加动画：数据阅读区，横条宽度随数据即时更新 | 无 | 同 |
+| 指标条细进度条 / 阶段卡细条 | 不添加动画：宽度随数据即时更新 | 无 | 同 |
 | 资料库图片悬浮预览 | nsh-ui HoverCard 原生动效（180ms 打开、120ms 关闭），从图片右侧弹出 | 按库内置 | 按库内置关闭 |
 | 推荐阵容海克斯条目 hover / 按下 | Button 的 hover wash（`transition-colors duration-150`）+ `active:opacity-90`；HoverCard 原生动效（180ms 打开、120ms 关闭），从条目左侧弹出 | 150ms，ease-out；HoverCard 按库内置 | `motion-reduce:transition-none`；HoverCard 按库内置关闭 |
 | 海克斯推荐 → 海克斯详情 → 返回 | 页面切换即时；详情加载为 Spinner 旋转；返回后恢复推荐阵容详情（重新取缓存数据） | 无跨页动画 | 同 |
