@@ -28,6 +28,7 @@ import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
 import { initArtwork } from "./src/data/artwork";
 import { initTray } from "./src/tray";
+import { registerHotkeys } from "./src/overlay";
 
 setTranslator((key) => {
   const labels: Record<string, string> = {
@@ -169,6 +170,7 @@ function CurrentPage() {
 function App() {
   effect(() => {
     initTray();
+    void registerHotkeys();
   });
   return (
     <View class="min-h-0 flex-1 flex-col bg-background">
