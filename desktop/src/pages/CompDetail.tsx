@@ -153,7 +153,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                   <SectionHeader title="站位棋盘" hint="4×7 · 前排在上、后排在下" />
                   <Board units={boardUnitsFromComp(item(), season())} />
                   <Text class="text-xs text-muted-foreground">
-                    头像描边表示费用，底部角标是推荐装备；鼠标悬停可查看英雄名与主C标记。
+                    描边表示费用 · 角标为推荐装备
                   </Text>
                 </Panel>
                 <Roster comp={item()} season={season()} />
@@ -179,7 +179,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                 <Panel class="gap-3 p-4">
                   <SectionHeader title="名次分布" hint="第 1–8 名" />
                   <Text class="text-xs text-muted-foreground">
-                    共 {formatCompact(item().sampleCount)} 场 · 长条按各名次样本相对最大值绘制
+                    共 {formatCompact(item().sampleCount)} 场
                   </Text>
                   <DistributionBars
                     entries={item().placementDistribution}
@@ -191,7 +191,6 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                   <Panel class="gap-2 p-4">
                     <SectionHeader
                       title="阵容码"
-                      hint="可选中复制"
                       action={
                         <Button
                           variant="outline"

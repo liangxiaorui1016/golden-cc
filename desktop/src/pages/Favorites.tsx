@@ -22,7 +22,7 @@ export function Favorites() {
       <PageHeader
         title="我的收藏"
         eyebrow="本地保存 · 跨次启动保留"
-        subtitle={`共收藏 ${comps().length + official().length} 套阵容`}
+        subtitle={`已收藏 ${comps().length + official().length} 套阵容`}
       />
 
       <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6 pt-4" fadingEdgeLength={12}>

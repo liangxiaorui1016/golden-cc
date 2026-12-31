@@ -41,7 +41,7 @@ export function NewsList() {
   const subtitle = () => {
     const result = data();
     if (!result) return "正在读取公告…";
-    return `共 ${result.total ?? result.items.length} 条`;
+    return `${result.total ?? result.items.length} 条`;
   };
 
   return (

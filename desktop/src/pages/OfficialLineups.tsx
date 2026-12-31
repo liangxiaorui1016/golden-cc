@@ -96,7 +96,7 @@ export function OfficialLineups() {
   const subtitle = () => {
     const result = data();
     if (!result) return "正在读取阵容…";
-    return `共 ${result.items.length} 套阵容`;
+    return `${result.items.length} 套阵容`;
   };
 
   return (

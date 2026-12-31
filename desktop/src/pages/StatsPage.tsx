@@ -313,7 +313,7 @@ export function StatsPage(props: { kind: StatsKind }) {
   const subtitle = () => {
     const result = data();
     if (!result) return "正在读取统计…";
-    return `共 ${result.length} 条`;
+    return `${result.length} 条`;
   };
 
   const emptyText = () => {

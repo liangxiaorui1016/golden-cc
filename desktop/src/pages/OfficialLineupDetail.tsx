@@ -251,7 +251,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
               <Panel class="min-w-[420px] flex-1 gap-3 p-4">
                 <SectionHeader
                   title="阶段站位"
-                  hint={availableLevels().length > 0 ? "点击等级切换 · 前排在上" : "暂无分阶段站位"}
+                  hint={availableLevels().length > 0 ? "点击切换等级" : "暂无分阶段站位"}
                   action={
                     <If when={availableLevels().length > 0}>
                       <ToggleGroup
@@ -286,7 +286,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                 </If>
                 <If when={currentUnits().length > 0}>
                   <Text class="text-xs text-muted-foreground">
-                    当前 {level()} 级 · {currentUnits().length} 名英雄；装备图标挂在英雄头像下方。
+                    当前 {level()} 级 · {currentUnits().length} 名英雄
                   </Text>
                 </If>
               </Panel>
@@ -305,7 +305,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                 <Panel class="gap-2 p-4">
                   <SectionHeader
                     title="阵容码"
-                    hint="可复制"
                     action={
                       <Button
                         variant="outline"

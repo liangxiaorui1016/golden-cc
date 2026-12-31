@@ -8,7 +8,7 @@ test("阵容排行：加载、梯队筛选（含未定级）、搜索空态与�
   await app.waitFor("琴女17");
   await app.waitFor("6护卫");
   await app.waitFor("未定级样本");
-  await app.waitFor("共 3 套阵容");
+  await app.waitFor("3 套阵容");
   expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
   await app.wait(300);
 
@@ -71,7 +71,7 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("英雄数据");
 
   await app.press("label:返回阵容排行");
-  await app.waitFor("共 3 套阵容");
+  await app.waitFor("3 套阵容");
   await app.waitFor("role:button[查看琴女17]");
 });
 
@@ -96,9 +96,9 @@ test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 
   await app.waitFor("5 级", { state: "gone" });
   await app.waitFor("7 级", { state: "gone" });
   await app.waitFor("6 级");
-  await app.waitFor("当前 9 级 · 2 名英雄；装备图标挂在英雄头像下方。");
+  await app.waitFor("当前 9 级 · 2 名英雄");
   await app.press("6 级");
-  await app.waitFor("当前 6 级 · 1 名英雄；装备图标挂在英雄头像下方。");
+  await app.waitFor("当前 6 级 · 1 名英雄");
 
   // 海克斯推荐：悬浮有介绍，点击进入详情再返回。
   await app.hover("label:查看海克斯杖之工匠");
@@ -109,7 +109,7 @@ test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 
   await app.waitFor("杖之工匠");
   await app.press("label:返回推荐阵容");
   await app.waitFor("阶段站位");
-  await app.waitFor("当前 9 级 · 2 名英雄；装备图标挂在英雄头像下方。");
+  await app.waitFor("当前 9 级 · 2 名英雄");
 
   // 没有统计数据的海克斯也能打开，回退到说明与空指标。
   await app.hover("label:查看海克斯耐心学习");
@@ -125,7 +125,7 @@ test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 
   expect(app.clipboard()).toBe("3oIYfN");
 
   await app.press("label:返回推荐阵容");
-  await app.waitFor("共 2 套阵容");
+  await app.waitFor("2 套阵容");
 });
 
 test("四个资料库：逐个打开、搜索并排序", async () => {
@@ -296,7 +296,7 @@ test("收藏：详情页收藏 → 我的收藏 → 取消收藏", async () => {
   await app.press("label:收藏阵容");
   await app.waitFor("已收藏");
   await app.press("role:button[我的收藏]");
-  await app.waitFor("共收藏 1 套阵容");
+  await app.waitFor("已收藏 1 套阵容");
   await app.waitFor("查看收藏阵容琴女17");
   await app.press("label:取消收藏琴女17");
   await app.waitFor("还没有收藏阵容。打开阵容详情，点右上角「收藏」即可保存。");

@@ -107,7 +107,7 @@ export function CompList() {
   const subtitle = () => {
     const result = data();
     if (!result) return "正在读取阵容…";
-    return `共 ${result.comps.length} 套阵容`;
+    return `${result.comps.length} 套阵容`;
   };
 
   const clearFilters = () => {
