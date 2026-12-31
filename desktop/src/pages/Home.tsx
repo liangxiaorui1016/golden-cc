@@ -1,5 +1,5 @@
 /** 总览：当前赛季、强势阵容、资料榜单与官方公告的一页式入口。 */
-import { computed, resource, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -10,6 +10,7 @@ import {
   type IconName,
 } from "nsh-ui";
 import { fetchCompRank, fetchStats } from "../data/dataj";
+import { compsArtworkUrls, prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import { fetchOfficialNews, loadOfficialSeason } from "../data/official";
 import type {
   EquipStatsRow,
@@ -189,12 +190,12 @@ function TopPanel(props: { title: string; kind: StatsKind; rows: AnyRow[] | unde
 
 export function Home() {
   const updatedAt = signal<string | null>(null);
-  const rankRes = resource(async ({ signal }) => {
-    const result = await fetchCompRank(signal);
+  const rankRes = resource(async ({ signal, refetching }) => {
+    const result = await fetchCompRank(signal, undefined, refetching);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(async ({ signal, refetching }) => loadOfficialSeason(signal, refetching));
   const statsRes = resource(async ({ signal }) => {
     const [hero, equip, hex, trait] = await Promise.all([
       fetchStats("hero", signal),
@@ -247,6 +248,22 @@ export function Home() {
   };
 
   const season = (): OfficialSeason | null => seasonRes() ?? null;
+
+  effect(() => {
+    const currentSeason = season();
+    const urls: string[] = [];
+    if (currentSeason) urls.push(...compsArtworkUrls(topComps(), currentSeason));
+    const stats = statsRes();
+    if (stats) {
+      urls.push(
+        ...statsArtworkUrls(topRows("hero", stats.hero, 8)),
+        ...statsArtworkUrls(topRows("equip", stats.equip, 8)),
+        ...statsArtworkUrls(topRows("hex", stats.hex, 8)),
+        ...statsArtworkUrls(topRows("trait", stats.trait, 8)),
+      );
+    }
+    if (urls.length > 0) prefetchArtwork(urls, { priority: "high" });
+  });
 
   const heroArt = computed(() => {
     const comp = topComps()[0];

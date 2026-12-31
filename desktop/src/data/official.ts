@@ -1,6 +1,7 @@
 /** 腾讯金铲铲官方公开源：当前赛季资料（英雄/装备/羁绊/海克斯图标）、官方阵容库与官方公告。 */
 
 import { createHash } from "crypto";
+import { Storage } from "nsh";
 import type {
   OfficialLineup,
   OfficialLineupDetail,
@@ -17,6 +18,11 @@ export const VERSION_CONFIG_URL = "https://game.gtimg.cn/images/lol/act/jkzlk/js
 export const GTIMG_JS_BASE = "https://game.gtimg.cn/images/lol/act/jkzlk/js";
 export const NEWS_LIST_URL = "https://apps.game.qq.com/cmc/cross";
 export const NEWS_DETAIL_URL = "https://apps.game.qq.com/cmc/complexDetail";
+export const OFFICIAL_SEASON_STORAGE_KEY = "golden-cc.official-season.v1";
+export const BASIC_CONFIG_STORAGE_KEY = "golden-cc.basic-config.v1";
+export const SEASON_STORAGE_TTL_MS = 8 * 60 * 60 * 1000;
+export const BASIC_STORAGE_TTL_MS = 8 * 60 * 60 * 1000;
+const CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000;
 
 interface VersionEntry {
   mode?: string | number;
@@ -77,19 +83,76 @@ function isNewer(a: string, b: string): boolean {
 let basicCache: BasicConfig | null = null;
 let basicInflight: Promise<BasicConfig> | null = null;
 
-export async function loadBasicConfig(signal?: AbortSignal): Promise<BasicConfig> {
-  if (basicCache) return basicCache;
+function parseBasicSnapshot(raw: string | null, now: number): BasicConfig | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { v?: unknown; savedAt?: unknown; config?: unknown } | null;
+    if (!parsed || parsed.v !== 1 || typeof parsed.savedAt !== "number" || !Number.isFinite(parsed.savedAt)) {
+      return null;
+    }
+    if (now - parsed.savedAt > BASIC_STORAGE_TTL_MS || parsed.savedAt - now > CLOCK_SKEW_TOLERANCE_MS) {
+      return null;
+    }
+    const config = parsed.config as BasicConfig | undefined;
+    if (
+      !config ||
+      typeof config !== "object" ||
+      typeof config.mode !== "string" ||
+      !config.mode ||
+      typeof config.season !== "string" ||
+      !config.lineupUrls ||
+      typeof config.lineupUrls !== "object"
+    ) {
+      return null;
+    }
+    return {
+      mode: config.mode,
+      season: config.season,
+      channel: typeof config.channel === "string" ? config.channel : "",
+      lineupUrls: { ...config.lineupUrls },
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function loadBasicConfig(signal?: AbortSignal, force = false): Promise<BasicConfig> {
+  if (basicCache && !force) return basicCache;
   if (!basicInflight) {
     basicInflight = (async () => {
+      if (!force) {
+        try {
+          const stored = parseBasicSnapshot(await Storage.getItem(BASIC_CONFIG_STORAGE_KEY), Date.now());
+          if (stored) {
+            basicCache = stored;
+            return stored;
+          }
+        } catch {
+          // Storage 读取失败时继续走网络。
+        }
+      }
       const text = await fetchText(BASIC_CONFIG_URL, { signal });
       const config = parseBasicConfig(text);
       if (!config.mode) throw new Error("基础配置里没有 mode");
       basicCache = config;
+      try {
+        await Storage.setItem(
+          BASIC_CONFIG_STORAGE_KEY,
+          JSON.stringify({ v: 1, savedAt: Date.now(), config }),
+        );
+      } catch {
+        // 写入失败不影响当前内存缓存。
+      }
       return config;
     })();
-    basicInflight.catch(() => {
-      basicInflight = null;
-    });
+    void basicInflight.then(
+      () => {
+        basicInflight = null;
+      },
+      () => {
+        basicInflight = null;
+      },
+    );
   }
   return basicInflight;
 }
@@ -144,13 +207,133 @@ function toEntryMap(rows: Record<string, unknown>[]): Record<string, OfficialSea
 }
 
 let seasonCache: OfficialSeason | null = null;
+let seasonCacheFull = false;
 let seasonInflight: Promise<OfficialSeason> | null = null;
+let seasonHydrateInflight: Promise<OfficialSeason | null> | null = null;
+let seasonNetworkSeq = 0;
+let appliedSeasonNetworkSeq = 0;
 
-/** 当前赛季官方图标/名称：basicConfig → versiondataconfig → 四个 js 资料文件。 */
-export async function loadOfficialSeason(signal?: AbortSignal): Promise<OfficialSeason> {
-  if (seasonCache) return seasonCache;
+const SLIM_FIELDS = {
+  heroes: ["price", "class", "species"],
+  equips: ["price", "type", "basicDesc", "desc", "synthesis1", "synthesis2"],
+  traits: ["level", "num", "numList", "checkId", "prefix", "desc", "realDesc", "desc2"],
+  hexes: ["level", "desc"],
+} as const;
+
+function toSlimMap(
+  map: Record<string, OfficialSeasonEntry>,
+  fields: readonly string[],
+): Record<string, OfficialSeasonEntry> {
+  const out: Record<string, OfficialSeasonEntry> = {};
+  for (const [key, entry] of Object.entries(map)) {
+    if (!entry || typeof entry !== "object") continue;
+    const item: OfficialSeasonEntry = { id: String(entry.id ?? key), name: entry.name || "" };
+    if (entry.picture) item.picture = entry.picture;
+    if (entry.icon && entry.icon !== entry.picture) item.icon = entry.icon;
+    for (const field of fields) {
+      const value = entry[field];
+      if (value !== undefined && value !== null && value !== "") item[field] = value;
+    }
+    out[key] = item;
+  }
+  return out;
+}
+
+/** 精简快照只保留 UI 与资料详情实际读取的字段，避免持久化 1MB+ 的原始行。 */
+export function serializeOfficialSeasonSnapshot(season: OfficialSeason, savedAt = Date.now()): string {
+  const slim: OfficialSeason = {
+    mode: season.mode,
+    season: season.season,
+    channel: season.channel,
+    officialVersion: season.officialVersion,
+    seasonName: season.seasonName,
+    ...(season.seasonStartAt ? { seasonStartAt: season.seasonStartAt } : {}),
+    ...(season.oldSeasonNames ? { oldSeasonNames: season.oldSeasonNames } : {}),
+    heroes: toSlimMap(season.heroes, SLIM_FIELDS.heroes),
+    equips: toSlimMap(season.equips, SLIM_FIELDS.equips),
+    traits: toSlimMap(season.traits, SLIM_FIELDS.traits),
+    hexes: toSlimMap(season.hexes, SLIM_FIELDS.hexes),
+  };
+  return JSON.stringify({ v: 1, savedAt, season: slim });
+}
+
+function normalizeEntryMap(value: unknown): Record<string, OfficialSeasonEntry> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: Record<string, OfficialSeasonEntry> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!raw || typeof raw !== "object") continue;
+    const row = raw as OfficialSeasonEntry;
+    const picture = typeof row.picture === "string" ? row.picture : "";
+    out[key] = {
+      ...row,
+      id: String(row.id ?? key),
+      name: typeof row.name === "string" ? row.name : "",
+      picture,
+      icon: typeof row.icon === "string" && row.icon ? row.icon : picture,
+    };
+  }
+  return out;
+}
+
+/** 解析并校验本地赛季快照；坏 JSON、缺字段或过期一律返回 null。 */
+export function parseOfficialSeasonSnapshot(
+  raw: string | null,
+  now = Date.now(),
+  ttlMs = SEASON_STORAGE_TTL_MS,
+): OfficialSeason | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { v?: unknown; savedAt?: unknown; season?: unknown } | null;
+    if (!parsed || parsed.v !== 1 || typeof parsed.savedAt !== "number" || !Number.isFinite(parsed.savedAt)) {
+      return null;
+    }
+    if (now - parsed.savedAt > ttlMs || parsed.savedAt - now > CLOCK_SKEW_TOLERANCE_MS) return null;
+    const s = parsed.season as OfficialSeason | undefined;
+    if (!s || typeof s !== "object") return null;
+    if (
+      typeof s.mode !== "string" ||
+      typeof s.season !== "string" ||
+      typeof s.channel !== "string" ||
+      typeof s.officialVersion !== "string" ||
+      typeof s.seasonName !== "string"
+    ) {
+      return null;
+    }
+    const heroes = normalizeEntryMap(s.heroes);
+    const equips = normalizeEntryMap(s.equips);
+    const traits = normalizeEntryMap(s.traits);
+    const hexes = normalizeEntryMap(s.hexes);
+    if (!heroes || !equips || !traits || !hexes || Object.keys(heroes).length === 0) return null;
+    return {
+      mode: s.mode,
+      season: s.season,
+      channel: s.channel,
+      officialVersion: s.officialVersion,
+      seasonName: s.seasonName,
+      ...(s.seasonStartAt ? { seasonStartAt: s.seasonStartAt } : {}),
+      ...(Array.isArray(s.oldSeasonNames) ? { oldSeasonNames: s.oldSeasonNames } : {}),
+      heroes,
+      equips,
+      traits,
+      hexes,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function persistSeasonSnapshot(season: OfficialSeason): Promise<void> {
+  try {
+    await Storage.setItem(OFFICIAL_SEASON_STORAGE_KEY, serializeOfficialSeasonSnapshot(season));
+  } catch {
+    // Storage 不可用或超配额时保留内存缓存即可。
+  }
+}
+
+function startSeasonNetwork(signal?: AbortSignal): Promise<OfficialSeason> {
   if (!seasonInflight) {
-    seasonInflight = (async () => {
+    const seq = ++seasonNetworkSeq;
+    const task = (async () => {
       const config = await loadBasicConfig(signal);
       const state = await latestVersionState(config, signal);
       const entry = state.entry;
@@ -204,14 +387,67 @@ export async function loadOfficialSeason(signal?: AbortSignal): Promise<Official
         traits,
         hexes,
       };
-      seasonCache = season;
-      return season;
+      if (seq >= appliedSeasonNetworkSeq) {
+        appliedSeasonNetworkSeq = seq;
+        seasonCache = season;
+        seasonCacheFull = true;
+        void persistSeasonSnapshot(season);
+      }
+      return seasonCache ?? season;
     })();
-    seasonInflight.catch(() => {
-      seasonInflight = null;
-    });
+    seasonInflight = task;
+    void task.then(
+      () => {
+        if (seasonInflight === task) seasonInflight = null;
+      },
+      () => {
+        if (seasonInflight === task) seasonInflight = null;
+      },
+    );
   }
   return seasonInflight;
+}
+
+/** 从 Storage 恢复有效赛季快照到内存；只在内存无缓存时写入，绝不覆盖已加载数据。 */
+export function hydrateOfficialSeason(): Promise<OfficialSeason | null> {
+  if (seasonCache) return Promise.resolve(seasonCache);
+  if (!seasonHydrateInflight) {
+    const task = (async () => {
+      try {
+        const raw = await Storage.getItem(OFFICIAL_SEASON_STORAGE_KEY);
+        const stored = parseOfficialSeasonSnapshot(raw, Date.now());
+        if (!seasonCache && stored) {
+          seasonCache = stored;
+          seasonCacheFull = false;
+        }
+      } catch {
+        // Storage 读取失败按无快照处理。
+      }
+      return seasonCache;
+    })();
+    seasonHydrateInflight = task;
+    void task.then(
+      () => {
+        if (seasonHydrateInflight === task) seasonHydrateInflight = null;
+      },
+      () => {
+        if (seasonHydrateInflight === task) seasonHydrateInflight = null;
+      },
+    );
+  }
+  return seasonHydrateInflight;
+}
+
+/** 当前赛季官方图标/名称：本地快照立即可用并后台刷新，冷缓存走 basicConfig → versiondataconfig → 四个 js。 */
+export async function loadOfficialSeason(signal?: AbortSignal, force = false): Promise<OfficialSeason> {
+  if (force) return startSeasonNetwork(signal);
+  if (!seasonCache) await hydrateOfficialSeason();
+  if (seasonCache) {
+    // 精简快照已支撑首屏字段；后台拉一次完整数据更新 seasonCache 与本地快照供后续页面使用。
+    if (!seasonCacheFull) void startSeasonNetwork().catch(() => {});
+    return seasonCache;
+  }
+  return startSeasonNetwork(signal);
 }
 
 export interface LineupResult {

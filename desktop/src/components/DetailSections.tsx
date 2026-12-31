@@ -1,5 +1,5 @@
 /** 阵容详情的补充数据区块：/heroes、/hexes、/equips，各自独立降级。 */
-import { resource, Text, View } from "nsh";
+import { effect, resource, Text, View } from "nsh";
 import { Spinner } from "nsh-ui";
 import {
   Button,
@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "nsh-ui";
 import { fetchCompEquips, fetchCompHeroes, fetchCompHexes } from "../data/dataj";
+import { prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import type { OfficialSeason } from "../data/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -39,7 +40,7 @@ export function SectionFailed(props: { message: string; onRetry: () => void }) {
 const HERO_TOP = 6;
 
 export function CompHeroStats(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal }) => fetchCompHeroes(props.compId, props.gameVersion, signal));
+  const res = resource(async ({ signal, refetching }) => fetchCompHeroes(props.compId, props.gameVersion, signal, refetching));
   const rows = () =>
     [...(res()?.heroes ?? [])]
       .sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0))
@@ -110,7 +111,10 @@ export function CompHeroStats(props: { compId: string; gameVersion: string; seas
 }
 
 export function CompHexStats(props: { compId: string; gameVersion: string }) {
-  const res = resource(async ({ signal }) => fetchCompHexes(props.compId, props.gameVersion, signal));
+  const res = resource(async ({ signal, refetching }) => fetchCompHexes(props.compId, props.gameVersion, signal, refetching));
+  effect(() => {
+    prefetchArtwork(statsArtworkUrls(res()?.hexes), { priority: "high" });
+  });
   const rows = () =>
     [...(res()?.hexes ?? [])]
       .sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0))
@@ -154,7 +158,10 @@ export function CompHexStats(props: { compId: string; gameVersion: string }) {
 }
 
 export function CompEquipStats(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal }) => fetchCompEquips(props.compId, props.gameVersion, signal));
+  const res = resource(async ({ signal, refetching }) => fetchCompEquips(props.compId, props.gameVersion, signal, refetching));
+  effect(() => {
+    prefetchArtwork(statsArtworkUrls(res()?.equips), { priority: "high" });
+  });
   const rows = () =>
     [...(res()?.equips ?? [])]
       .sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0))
