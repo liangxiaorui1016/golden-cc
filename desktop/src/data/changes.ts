@@ -482,8 +482,9 @@ function combinedItem(
   changes: VersionChange[],
   confidence: "confirmed" | "pending" = "confirmed",
   unnamed = false,
+  art: { picture?: string; price?: number } = {},
 ): VersionChangeItem {
-  return {
+  const item: VersionChangeItem = {
     id: "",
     category,
     change,
@@ -499,6 +500,44 @@ function combinedItem(
     unnamed,
     sources: [],
   };
+  if (art.picture) item.picture = art.picture;
+  if (art.price) item.price = art.price;
+  return item;
+}
+
+/** 官方版本数据行中的美术资源（头像/装备/羁绊/海克斯图标）与英雄费用。 */
+function rowArt(row: Record<string, unknown> | undefined): { picture?: string; price?: number } {
+  if (!row) return {};
+  const raw = textOf(row["picture"]) || textOf(row["icon"]);
+  const picture = /^https?:\/\//.test(raw) ? raw : undefined;
+  const priceNumber = Number(textOf(row["price"]));
+  const price = Number.isFinite(priceNumber) && priceNumber > 0 && priceNumber <= 5 ? priceNumber : undefined;
+  return { picture, price };
+}
+
+type ChangeArt = { picture?: string; price?: number };
+
+function collectArtByName(map: Map<string, ChangeArt>, rows: Record<string, unknown>): void {
+  for (const value of Object.values(rows)) {
+    if (!value || typeof value !== "object") continue;
+    const row = value as Record<string, unknown>;
+    const name = textOf(row["name"]).trim();
+    if (!name || map.has(name)) continue;
+    const art = rowArt(row);
+    if (art.picture || art.price) map.set(name, art);
+  }
+}
+
+function lookupArtByName(map: Map<string, ChangeArt> | undefined, name: string): ChangeArt | undefined {
+  if (!map) return undefined;
+  const key = name.trim();
+  const direct = map.get(key);
+  if (direct) return direct;
+  if (key.length < 2) return undefined;
+  for (const [candidate, art] of map) {
+    if (candidate.length >= 2 && (key.includes(candidate) || candidate.includes(key))) return art;
+  }
+  return undefined;
 }
 
 export function diffVersionData(
@@ -514,14 +553,21 @@ export function diffVersionData(
   for (const id of newIds) {
     if (oldIds.has(id)) continue;
     const row = newRows[id] as Record<string, unknown> | undefined;
-    items.push(combinedItem(category, "added", textOf(row?.["name"]) || id, []));
+    items.push(
+      combinedItem(category, "added", textOf(row?.["name"]) || id, [], "confirmed", false, rowArt(row)),
+    );
   }
   for (const id of oldIds) {
     if (newIds.has(id)) continue;
     const row = oldRows[id] as Record<string, unknown> | undefined;
-    items.push(combinedItem(category, "removed", textOf(row?.["name"]) || id, []));
+    items.push(
+      combinedItem(category, "removed", textOf(row?.["name"]) || id, [], "confirmed", false, rowArt(row)),
+    );
   }
-  const grouped = new Map<string, { changes: VersionChange[]; keys: Set<string> }>();
+  const grouped = new Map<
+    string,
+    { changes: VersionChange[]; keys: Set<string>; art: { picture?: string; price?: number } }
+  >();
   const order: string[] = [];
   for (const id of Array.from(oldIds).sort()) {
     if (!newIds.has(id)) continue;
@@ -556,11 +602,15 @@ export function diffVersionData(
     if (changes.length === 0) continue;
     const name = textOf(newRow["name"]) || textOf(oldRow["name"]) || id;
     if (!grouped.has(name)) {
-      grouped.set(name, { changes: [], keys: new Set<string>() });
+      grouped.set(name, { changes: [], keys: new Set<string>(), art: {} });
       order.push(name);
     }
     const target = grouped.get(name);
     if (!target) continue;
+    const newArt = rowArt(newRow);
+    const oldArt = rowArt(oldRow);
+    if (!target.art.picture) target.art.picture = newArt.picture ?? oldArt.picture;
+    if (!target.art.price) target.art.price = newArt.price ?? oldArt.price;
     for (const change of changes) {
       const key = `${change.label}\u0000${normalizeText(change.old)}\u0000${normalizeText(change.new)}\u0000${change.text}`;
       if (target.keys.has(key)) continue;
@@ -570,7 +620,7 @@ export function diffVersionData(
   }
   for (const name of order) {
     const target = grouped.get(name);
-    if (target) items.push(combinedItem(category, "adjusted", name, target.changes));
+    if (target) items.push(combinedItem(category, "adjusted", name, target.changes, "confirmed", false, target.art));
   }
   return items;
 }
@@ -611,6 +661,11 @@ function mergeChangeList(target: VersionChange[], additions: VersionChange[]): v
   }
 }
 
+function fillArt(target: VersionChangeItem, source: VersionChangeItem): void {
+  if (!target.picture && source.picture) target.picture = source.picture;
+  if (!target.price && source.price) target.price = source.price;
+}
+
 export function mergeChangeItems(items: VersionChangeItem[]): VersionChangeItem[] {
   const merged = new Map<string, VersionChangeItem>();
   const order: string[] = [];
@@ -639,6 +694,7 @@ export function mergeChangeItems(items: VersionChangeItem[]): VersionChangeItem[
         const target = merged.get(fuzzyKey);
         if (target) {
           mergeSourceList(target.sources, item.sources);
+          fillArt(target, item);
           target.confidence =
             target.confidence === "confirmed" || item.confidence === "confirmed" ? "confirmed" : "pending";
         }
@@ -652,6 +708,7 @@ export function mergeChangeItems(items: VersionChangeItem[]): VersionChangeItem[
     if (!target) continue;
     mergeChangeList(target.changes, item.changes);
     mergeSourceList(target.sources, item.sources);
+    fillArt(target, item);
     if (target.confidence === "pending" && item.confidence === "confirmed") target.confidence = "confirmed";
     target.numeric = target.numeric || item.numeric;
     target.direction = combineDirections([target.direction, item.direction]);
@@ -879,6 +936,7 @@ export async function loadVersionChanges(signal?: AbortSignal): Promise<VersionC
   }
 
   const dataItems: VersionChangeItem[] = [];
+  const artByCategory = new Map<ChangeCategory, Map<string, { picture?: string; price?: number }>>();
   let failedFiles = 0;
   for (const kind of DATA_KINDS) {
     try {
@@ -887,6 +945,10 @@ export async function loadVersionChanges(signal?: AbortSignal): Promise<VersionC
         loadRows(toEntry, DATA_FIELD_URL[kind], signal),
       ]);
       const items = diffVersionData(kind, oldRows, newRows);
+      const artMap = new Map<string, { picture?: string; price?: number }>();
+      collectArtByName(artMap, newRows);
+      collectArtByName(artMap, oldRows);
+      artByCategory.set(DATA_CATEGORY[kind], artMap);
       const relative = textOf(toEntry[DATA_FIELD_URL[kind]]);
       const source: VersionChangeSource = {
         kind: "versionData",
@@ -909,6 +971,14 @@ export async function loadVersionChanges(signal?: AbortSignal): Promise<VersionC
     throw new Error("版本变动解析失败：官方版本数据与更新公告均不可用");
   }
   const merged = mergeChangeItems([...announcementItems, ...dataItems]);
+  // 公告解析出的条目本身没有图片：按名称回填官方版本数据里的美术资源。
+  for (const item of merged) {
+    if (item.picture && item.price) continue;
+    const art = lookupArtByName(artByCategory.get(item.category), item.name);
+    if (!art) continue;
+    if (!item.picture && art.picture) item.picture = art.picture;
+    if (!item.price && art.price) item.price = art.price;
+  }
   return {
     from: versionInfo(fromEntry, fromAnnouncement),
     to: versionInfo(toEntry, toAnnouncement),

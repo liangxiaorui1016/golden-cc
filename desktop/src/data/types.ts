@@ -442,6 +442,10 @@ export interface VersionChangeItem {
   confidence: "confirmed" | "pending";
   numeric: boolean;
   unnamed?: boolean;
+  /** 官方版本数据行自带的图片地址（头像/装备/羁绊/海克斯图标）。 */
+  picture?: string;
+  /** 英雄费用（六边形描边用）。 */
+  price?: number;
   sources: VersionChangeSource[];
 }
 

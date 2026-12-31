@@ -238,6 +238,10 @@ test("version changes screenshots (stub data): light and dark", async () => {
     await app.waitFor("待确认");
     await app.wait(800);
     await app.screenshot(`shots/version-changes-${colorScheme}.png`);
+    await app.press("label:查看安妮的变动");
+    await app.waitFor("关闭");
+    await app.wait(500);
+    await app.screenshot(`shots/version-changes-detail-${colorScheme}.png`);
   }
 }, 60000);
 
@@ -248,8 +252,22 @@ test("live screenshots: version changes (light/dark)", async () => {
     await app.press("role:button[版本变动]");
     await app.waitFor("两个版本的差异", { timeout: 30000 });
     await app.waitFor("全部类别", { timeout: 30000 });
-    await app.waitUntil(() => app.texts().some((text) => text.startsWith("来源：")), { timeout: 30000 });
+    await app.waitUntil(
+      () => app.texts().some((text) => text === "增强" || text === "削弱" || text === "方向待确认"),
+      { timeout: 30000 },
+    );
     await app.wait(2000);
     await app.screenshot(`shots/version-changes-live-${colorScheme}.png`);
+    await app.press("label:查看安妮的变动");
+    await app.waitFor("关闭", { timeout: 10000 });
+    await app.wait(600);
+    await app.screenshot(`shots/version-changes-live-detail-${colorScheme}.png`);
+    await app.press("关闭");
+    await app.waitFor("关闭", { state: "gone" });
+    await app.press("label:筛选类别");
+    await app.waitFor("装备类别");
+    await app.press("装备类别");
+    await app.wait(1000);
+    await app.screenshot(`shots/version-changes-live-equip-${colorScheme}.png`);
   }
 }, 120000);

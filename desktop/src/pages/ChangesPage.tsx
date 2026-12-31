@@ -1,4 +1,4 @@
-/** 版本变动：当前官方版本 vs 上一版本的结构化差异（新增/移除/调整，不做解读）。 */
+/** 版本变动：当前官方版本 vs 上一版本，以美术资源卡片 + 详情卡片呈现差异。 */
 import { computed, resource, Scroll, signal, Text, View } from "nsh";
 import {
   Alert,
@@ -6,6 +6,11 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
   Empty,
   EmptyContent,
   EmptyDescription,
@@ -18,20 +23,23 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import {
+  CATEGORY_LABELS,
   CHANGE_CATEGORIES,
-  CHANGE_LABELS,
   DIRECTION_LABELS,
   filterChangeItems,
   groupChangeItems,
   loadVersionChanges,
   type ChangeGroup,
 } from "../data/changes";
-import type { ChangeCategory, ChangeDirection, VersionChangeItem } from "../data/types";
+import type { ChangeCategory, VersionChangeItem } from "../data/types";
+import { GameIcon } from "../components/GameIcon";
+import { HeroPortrait } from "../components/HeroPortrait";
+import { TraitIcon } from "../components/TraitIcon";
 import { clockShort } from "../format";
 import { LoadingRows } from "../ui/LoadingCards";
 import { PageEnter } from "../ui/PageEnter";
 import { PageHeader } from "../ui/PageHeader";
-import { Panel, SectionHeader } from "../ui/Panel";
+import { SectionHeader } from "../ui/Panel";
 import { StatStrip } from "../ui/StatStrip";
 import { errorText } from "../ui/errorText";
 
@@ -46,20 +54,12 @@ const ONLY_ITEMS: SelectItem[] = [
   { value: "nerf", title: "仅削弱" },
 ];
 
-function DirectionTone(direction: ChangeDirection): string {
-  if (direction === "buff") return "text-up";
-  if (direction === "nerf") return "text-down";
-  if (direction === "mixed") return "text-gold";
-  return "text-muted-foreground";
-}
-
 function sourceText(item: VersionChangeItem): string {
   const parts = item.sources.map((source) => {
     if (source.kind === "announcement") {
       const label = source.versionLabel ? ` ${source.versionLabel}` : "";
-      const id = source.announcementId ? ` #${source.announcementId}` : "";
       const date = source.date ? ` · ${source.date}` : "";
-      return `公告${label}${id}${date}`;
+      return `公告${label}${date}`;
     }
     const file = source.file ? ` ${source.file}` : "";
     const version = source.version ? ` · ${source.version}` : "";
@@ -69,48 +69,204 @@ function sourceText(item: VersionChangeItem): string {
   return parts.length > 0 ? parts.join("；") : "—";
 }
 
-function ChangeRow(props: { item: VersionChangeItem }) {
+/** 卡片/详情左上角的标签：新增、移除或增强/削弱/混合变化/方向待确认。 */
+function changeLabel(item: VersionChangeItem): string {
+  if (item.change === "added") return "新增";
+  if (item.change === "removed") return "移除";
+  return DIRECTION_LABELS[item.direction];
+}
+
+function pillTone(item: VersionChangeItem): string {
+  if (item.change === "added") return "border-primary/30 bg-primary/10 text-primary";
+  if (item.change === "removed") return "border-border bg-muted text-muted-foreground";
+  if (item.direction === "buff") return "border-up/30 bg-up/10 text-up";
+  if (item.direction === "nerf") return "border-down/30 bg-down/10 text-down";
+  if (item.direction === "mixed") return "border-gold/40 bg-gold/10 text-gold";
+  return "border-border bg-muted text-muted-foreground";
+}
+
+function cardBorder(item: VersionChangeItem): string {
+  if (item.change === "added") return "border-primary/30";
+  if (item.change === "removed") return "border-border";
+  if (item.direction === "buff") return "border-up/30";
+  if (item.direction === "nerf") return "border-down/30";
+  if (item.direction === "mixed") return "border-gold/40";
+  return "border-border";
+}
+
+function summaryText(item: VersionChangeItem): string {
+  if (item.changes.length > 0) {
+    const first = item.changes[0].text;
+    return item.changes.length > 1 ? `${first} · 另有 ${item.changes.length - 1} 项` : first;
+  }
+  if (item.detail) return item.detail;
+  if (item.change === "added") return "本版本新增";
+  if (item.change === "removed") return "本版本移除";
+  return "公告未给出具体数值";
+}
+
+function detailText(item: VersionChangeItem): string {
+  if (item.detail) return item.detail;
+  if (item.change === "added") return "本版本新增条目。";
+  if (item.change === "removed") return "本版本移除条目。";
+  return "公告未给出具体调整数值。";
+}
+
+/** 英雄头像 / 装备与海克斯图标 / 羁绊图标 / 机制图标。 */
+function ChangeArt(props: { item: VersionChangeItem; size: number }) {
+  const item = () => props.item;
   return (
-    <View class="gap-1.5 border-t border-border px-4 py-3">
-      <View class="flex-row flex-wrap items-center gap-2">
-        <Text class="text-sm font-medium text-foreground">{props.item.name}</Text>
-        <If when={props.item.change === "adjusted"}>
-          <Text
-            class={`rounded-full border border-border px-2 py-0.5 text-[11px] leading-none ${DirectionTone(
-              props.item.direction,
-            )}`}
-          >
-            {DIRECTION_LABELS[props.item.direction]}
-          </Text>
-        </If>
-        <If when={props.item.confidence === "pending"}>
-          <Text class="rounded-full border border-gold/50 px-2 py-0.5 text-[11px] leading-none text-gold">
-            待确认
-          </Text>
-        </If>
-      </View>
-      <If when={props.item.changes.length > 0}>
-        <View class="gap-1">
-          <Each of={props.item.changes} key={(change, index) => `${change.text}-${index}`}>
-            {(change) => (
-              <Text class="text-sm leading-relaxed text-muted-foreground">{change().text}</Text>
-            )}
-          </Each>
+    <View class="flex-none items-center justify-center" style={{ width: props.size }}>
+      <If when={item().category === "hero"}>
+        <HeroPortrait name={item().name} picture={item().picture} price={item().price} size={props.size} />
+      </If>
+      <If when={item().category === "trait"}>
+        <TraitIcon name={item().name} picture={item().picture} size={props.size} />
+      </If>
+      <If when={item().category === "equip" || item().category === "augment"}>
+        <GameIcon name={item().name} src={item().picture} size={props.size} />
+      </If>
+      <If when={item().category === "mechanic"}>
+        <View
+          class="items-center justify-center rounded-lg border border-border bg-muted"
+          style={{ width: props.size, height: props.size }}
+        >
+          <Icon name="settings" class="text-muted-foreground" />
         </View>
       </If>
-      <Text class="text-xs text-muted-foreground">来源：{sourceText(props.item)}</Text>
     </View>
   );
 }
 
-function groupSections(group: ChangeGroup): { key: string; label: string; items: VersionChangeItem[] }[] {
-  const sections: { key: string; label: string; items: VersionChangeItem[] }[] = [];
-  for (const key of ["added", "removed", "adjusted"] as const) {
-    if (group[key].length > 0) {
-      sections.push({ key, label: CHANGE_LABELS[key], items: group[key] });
-    }
-  }
-  return sections;
+function ChangePill(props: { item: VersionChangeItem }) {
+  return (
+    <Text
+      class={`flex-none rounded-full border px-2 py-0.5 text-[11px] font-medium leading-none ${pillTone(
+        props.item,
+      )}`}
+    >
+      {changeLabel(props.item)}
+    </Text>
+  );
+}
+
+function PendingPill() {
+  return (
+    <Text class="flex-none rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 text-[11px] font-medium leading-none text-gold">
+      待确认
+    </Text>
+  );
+}
+
+function ChangeCard(props: { item: VersionChangeItem; onOpen: () => void }) {
+  const item = () => props.item;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      accessibilityLabel={`查看${item().name}的变动`}
+      onPress={props.onOpen}
+      class={`h-auto min-w-[360px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border ${cardBorder(
+        item(),
+      )} bg-card px-3.5 py-3 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none`}
+    >
+      <ChangeArt item={item()} size={48} />
+      <View class="min-w-0 flex-1 gap-1">
+        <View class="flex-row flex-wrap items-center gap-1.5">
+          <Text class="truncate text-sm font-semibold text-foreground">{item().name}</Text>
+          <ChangePill item={item()} />
+          <If when={item().confidence === "pending"}>
+            <PendingPill />
+          </If>
+        </View>
+        <Text class="truncate text-xs text-muted-foreground">{summaryText(item())}</Text>
+      </View>
+      <Icon name="chevron-right" size="sm" class="text-muted-foreground" />
+    </Button>
+  );
+}
+
+function groupItems(group: ChangeGroup): VersionChangeItem[] {
+  return [...group.added, ...group.removed, ...group.adjusted];
+}
+
+function GroupsView(props: { groups: ChangeGroup[]; onSelect: (item: VersionChangeItem) => void }) {
+  return (
+    <Each of={props.groups} key={(group) => group.category}>
+      {(group) => (
+        <View class="gap-2">
+          <SectionHeader title={group().label} hint={`${group().total} 项`} />
+          <View class="flex-row flex-wrap gap-3">
+            <Each of={groupItems(group())} key={(item) => item.id}>
+              {(item) => <ChangeCard item={item()} onOpen={() => props.onSelect(item())} />}
+            </Each>
+          </View>
+        </View>
+      )}
+    </Each>
+  );
+}
+
+function ChangeDetailDialog(props: {
+  item: VersionChangeItem | null;
+  versions: string;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog
+      open={props.item !== null}
+      onOpenChange={({ open }) => {
+        if (!open) props.onClose();
+      }}
+    >
+      <DialogContent class="max-w-lg">
+        <If when={props.item}>
+          {(current) => (
+            <View class="gap-4">
+              <View class="flex-row items-center gap-4">
+                <ChangeArt item={current()} size={64} />
+                <View class="min-w-0 flex-1 gap-1.5">
+                  <DialogTitle>{current().name}</DialogTitle>
+                  <View class="flex-row flex-wrap items-center gap-1.5">
+                    <ChangePill item={current()} />
+                    <If when={current().confidence === "pending"}>
+                      <PendingPill />
+                    </If>
+                  </View>
+                  <Text class="text-xs text-muted-foreground">
+                    {CATEGORY_LABELS[current().category]} · {props.versions}
+                  </Text>
+                </View>
+              </View>
+
+              <If
+                when={current().changes.length > 0}
+                else={
+                  <Text class="text-sm leading-relaxed text-muted-foreground">{detailText(current())}</Text>
+                }
+              >
+                <View class="gap-2">
+                  <Each of={current().changes} key={(change, index) => `${index}-${change.text}`}>
+                    {(change) => (
+                      <View class="rounded-xl border border-border bg-background px-3 py-2">
+                        <Text class="text-sm leading-relaxed text-foreground">{change().text}</Text>
+                      </View>
+                    )}
+                  </Each>
+                </View>
+              </If>
+
+              <Text class="text-xs text-muted-foreground">来源：{sourceText(current())}</Text>
+
+              <DialogFooter>
+                <DialogClose>关闭</DialogClose>
+              </DialogFooter>
+            </View>
+          )}
+        </If>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function ChangesPage() {
@@ -118,6 +274,7 @@ export function ChangesPage() {
   const category = signal<ChangeCategory | "all">("all");
   const only = signal<"all" | "buff" | "nerf">("all");
   const keyword = signal("");
+  const selected = signal<VersionChangeItem | null>(null);
 
   const data = resource(async ({ signal }) => {
     const result = await loadVersionChanges(signal);
@@ -139,18 +296,21 @@ export function ChangesPage() {
       { label: "全部", value: String(list.length) },
       { label: "新增", value: String(list.filter((item) => item.change === "added").length) },
       { label: "移除", value: String(list.filter((item) => item.change === "removed").length) },
-      { label: "数值调整", value: String(list.filter((item) => item.change === "adjusted").length) },
       {
-        label: "待确认",
-        value: String(
-          list.filter(
-            (item) =>
-              item.confidence === "pending" ||
-              (item.change === "adjusted" && item.direction === "unknown"),
-          ).length,
-        ),
+        label: "增强",
+        value: String(list.filter((item) => item.change === "adjusted" && item.direction === "buff").length),
+        tone: "up" as const,
+      },
+      {
+        label: "削弱",
+        value: String(list.filter((item) => item.change === "adjusted" && item.direction === "nerf").length),
+        tone: "down" as const,
       },
     ];
+  });
+  const versions = computed(() => {
+    const result = data();
+    return result ? `${result.from.version} → ${result.to.version}` : "";
   });
   const loading = () => {
     const state = data.state();
@@ -235,21 +395,28 @@ export function ChangesPage() {
       </If>
 
       <If when={!loading() && !data.error() && !!data()}>
-        <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
+        <Scroll class="flex-1" contentClass="gap-5 px-6 pb-6" fadingEdgeLength={12}>
           <If when={(data()?.warnings.length ?? 0) > 0}>
-            <Panel class="gap-1 border-gold/40 bg-gold/5 p-4">
+            <View class="gap-1 rounded-2xl border border-gold/40 bg-gold/5 p-4">
               <Text class="text-sm font-medium text-gold">解析提示</Text>
               <Each of={data()?.warnings ?? []} key={(warning, index) => `${index}-${warning}`}>
                 {(warning) => (
                   <Text class="text-xs leading-relaxed text-muted-foreground">{warning()}</Text>
                 )}
               </Each>
-            </Panel>
+            </View>
           </If>
 
           <StatStrip items={summary()} />
 
-          <If when={groups().length === 0} else={<View class="gap-4"><GroupsView groups={groups()} /></View>}>
+          <If
+            when={groups().length === 0}
+            else={
+              <View class="gap-6">
+                <GroupsView groups={groups()} onSelect={(item) => selected.set(item)} />
+              </View>
+            }
+          >
             <Empty class="border border-dashed border-border">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -265,42 +432,14 @@ export function ChangesPage() {
               </EmptyContent>
             </Empty>
           </If>
-
-          <View class="gap-1.5">
-            <Each of={data()?.notes ?? []} key={(note, index) => `${index}-${note}`}>
-              {(note) => (
-                <Text class="text-xs leading-relaxed text-muted-foreground">* {note()}</Text>
-              )}
-            </Each>
-          </View>
         </Scroll>
       </If>
-    </PageEnter>
-  );
-}
 
-function GroupsView(props: { groups: ChangeGroup[] }) {
-  return (
-    <Each of={props.groups} key={(group) => group.category}>
-      {(group) => (
-        <Panel class="overflow-hidden">
-          <View class="border-b border-border px-4 py-3">
-            <SectionHeader title={group().label} hint={`${group().total} 条`} />
-          </View>
-          <Each of={groupSections(group())} key={(section) => section.key}>
-            {(section) => (
-              <View>
-                <Text class="px-4 pt-3 text-xs font-semibold tracking-wide text-muted-foreground">
-                  {section().label}（{section().items.length}）
-                </Text>
-                <Each of={section().items} key={(item) => item.id}>
-                  {(item) => <ChangeRow item={item()} />}
-                </Each>
-              </View>
-            )}
-          </Each>
-        </Panel>
-      )}
-    </Each>
+      <ChangeDetailDialog
+        item={selected()}
+        versions={versions()}
+        onClose={() => selected.set(null)}
+      />
+    </PageEnter>
   );
 }
