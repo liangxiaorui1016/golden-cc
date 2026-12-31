@@ -15,8 +15,11 @@ import {
   stopOverlay,
 } from "../../overlay";
 import { EmptyHint } from "../../ui/EmptyHint";
-import { Board } from "../Board";
-import { boardUnitsFromComp } from "../compView";
+import { Board, type BoardUnit } from "../Board";
+import { boardUnitsFromComp, compTraitPicture } from "../compView";
+import { HeroPortrait } from "../HeroPortrait";
+import { ItemIcon } from "../ItemIcon";
+import { TraitIcon } from "../TraitIcon";
 import logo from "../../../assets/jcc-logo.png";
 
 function detailKey(compId: string, gameVersion: string): string {
@@ -27,6 +30,26 @@ function splitDetailKey(key: string): { compId: string; gameVersion: string } {
   const at = key.indexOf("\u0000");
   if (at < 0) return { compId: key, gameVersion: "" };
   return { gameVersion: key.slice(0, at), compId: key.slice(at + 1) };
+}
+
+function HeroCell(props: { unit: BoardUnit }) {
+  const gear = () => props.unit.items ?? [];
+  return (
+    <View class="items-center gap-1" accessibilityLabel={props.unit.name}>
+      <HeroPortrait
+        name={props.unit.name}
+        picture={props.unit.picture}
+        price={props.unit.price}
+        star={props.unit.star}
+        size={44}
+      />
+      <View class="h-4 flex-row items-center gap-0.5">
+        <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
+          {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={16} />}
+        </Each>
+      </View>
+    </View>
+  );
 }
 
 export function OverlayContent() {
@@ -72,6 +95,8 @@ export function OverlayContent() {
     return detail ? boardUnitsFromComp(detail, season()) : [];
   };
 
+  const traits = () => comp()?.traits ?? [];
+
   const loading = () => (overlaySource() === "rank" ? rankRes.loading() : false);
 
   const emptyText = () => (overlaySource() === "favorites" ? "还没有收藏阵容" : "暂无阵容");
@@ -86,7 +111,7 @@ export function OverlayContent() {
   });
 
   return (
-    <View class="min-h-0 min-w-0 h-full w-full flex-1 flex-col gap-3 rounded-2xl border border-border bg-card p-3">
+    <View class="min-h-0 min-w-0 h-full w-full flex-1 flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <View class="flex-row items-center gap-2">
         <Image src={logo} accessible={false} class="size-6 flex-none rounded-md object-contain" />
         <Text class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
@@ -129,13 +154,35 @@ export function OverlayContent() {
           </View>
         }
       >
-        <View class="min-h-0 w-full flex-1 items-center justify-center">
-          <If when={comp()} else={<Spinner size="lg" />}>
-            <View class="w-full">
-              <Board units={units()} season={season()} interactive={false} />
-            </View>
-          </If>
-        </View>
+        <If when={comp()} else={<View class="min-h-0 flex-1 items-center justify-center"><Spinner size="lg" /></View>}>
+          <View class="w-full">
+            <Board units={units()} season={season()} interactive={false} />
+          </View>
+          <View
+            testID="overlay-heroes"
+            class="min-h-0 w-full flex-1 flex-row flex-wrap content-start items-start gap-1.5 border-t border-border pt-2"
+          >
+            <Each of={units()} key={(unit) => unit.key}>
+              {(unit) => <HeroCell unit={unit()} />}
+            </Each>
+          </View>
+          <View
+            testID="overlay-traits"
+            class="w-full flex-row flex-wrap items-center gap-1.5 border-t border-border pt-2"
+          >
+            <Each of={traits()} key={(trait) => trait.id}>
+              {(trait) => (
+                <View accessibilityLabel={trait().name}>
+                  <TraitIcon
+                    name={trait().name}
+                    picture={compTraitPicture(trait().id, season())}
+                    size={26}
+                  />
+                </View>
+              )}
+            </Each>
+          </View>
+        </If>
       </If>
     </View>
   );
