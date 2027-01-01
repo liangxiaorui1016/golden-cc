@@ -8,10 +8,29 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/shell"
 )
 
+func assetBytes(name string) []byte {
+	raw, err := Assets.ReadFile(name)
+	if err != nil {
+		return nil
+	}
+	return raw
+}
+
+func traitTierAssets() components.TraitTierAssets {
+	return components.TraitTierAssets{
+		Bronze:    assetBytes("assets/trait-tier-bronze.png"),
+		Silver:    assetBytes("assets/trait-tier-silver.png"),
+		Gold:      assetBytes("assets/trait-tier-gold.png"),
+		Prismatic: assetBytes("assets/trait-tier-prismatic.png"),
+	}
+}
+
 func main() {
+	components.SetTraitTierAssets(traitTierAssets())
 	a := app.New()
 	a.SetAppearanceHook(func(dark bool) {
 		if dark {

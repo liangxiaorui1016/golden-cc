@@ -5,6 +5,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/pages"
 )
 
@@ -21,6 +23,9 @@ func Root(a *app.App) func() {
 						pages.Route(a, r)
 					})
 				})
+			})
+			components.EntityDialog(func() *data.OfficialSeason {
+				return data.HydrateOfficialSeason()
 			})
 		})
 	}
