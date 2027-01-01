@@ -387,6 +387,17 @@ type homeQuickTileProps struct {
 	OnTap func()
 }
 
+func homeFavoriteBadge(list *app.FavoriteList) string {
+	if list == nil {
+		return ""
+	}
+	count := list.Count()
+	if count <= 0 {
+		return ""
+	}
+	return strconv.Itoa(count) + " 套"
+}
+
 func homeQuickTile(props homeQuickTileProps) ui.Element {
 	return ui.Row().Style(s.Of(
 		s.MinWidth(210),
@@ -709,7 +720,9 @@ func Home(a *app.App) ui.Element {
 						homeQuickTile(homeQuickTileProps{Icon: "search", Title: "数据检索", Tone: app.Tokens.Chart[0], OnTap: a.Explorer})
 						homeQuickTile(homeQuickTileProps{Icon: "archive", Title: "推荐阵容", Tone: app.Tokens.Chart[1], OnTap: a.Official})
 						homeQuickTile(homeQuickTileProps{Icon: "info", Title: "公告", Tone: app.Tokens.Gold, OnTap: a.News})
-						homeQuickTile(homeQuickTileProps{Icon: "check", Title: "我的收藏", Tone: app.Tokens.Chart[2], OnTap: a.Favorites})
+						ui.DynamicOn(func() string { return homeFavoriteBadge(app.Favorites().Signal().Get()) }, func(badge string) {
+							homeQuickTile(homeQuickTileProps{Icon: "check", Title: "我的收藏", Tone: app.Tokens.Chart[2], Badge: badge, OnTap: a.Favorites})
+						})
 					})
 					homeCompsSection(current, a, rank.reload)
 					homeStatsSection(current, a, stats.reload)

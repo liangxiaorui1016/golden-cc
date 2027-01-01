@@ -29,6 +29,9 @@ const (
 	compDetailCopyLabel = "复制阵容码"
 	compDetailCopyOK    = "已复制阵容码"
 	compDetailCopyEmpty = "复制失败，请手动选择阵容码"
+
+	compDetailFavoriteLabel   = "收藏"
+	compDetailUnfavoriteLabel = "取消收藏"
 )
 
 type asyncKey[T any] struct {
@@ -109,7 +112,12 @@ func compTraitChip(trait data.TraitRef, season *data.OfficialSeason) ui.Element 
 	})
 }
 
-func compDetailHeader(state compDetailKey, title string, onBack func(), onCopy func()) ui.Element {
+type compFavorite struct {
+	Favorited func() bool
+	Toggle    func()
+}
+
+func compDetailHeader(state compDetailKey, title string, onBack func(), onCopy func(), favorite compFavorite) ui.Element {
 	name := title
 	meta := compDetailWaiting
 	code := ""
@@ -152,6 +160,17 @@ func compDetailHeader(state compDetailKey, title string, onBack func(), onCopy f
 		if code != "" {
 			ui.Row().Style(s.Of(s.NoShrink(true))).Children(func() {
 				button.Outline(compDetailCopyLabel, onCopy)
+			})
+		}
+		if favorite.Favorited != nil {
+			ui.Row().Style(s.Of(s.NoShrink(true))).Children(func() {
+				ui.DynamicOn(favorite.Favorited, func(favorited bool) {
+					label := compDetailFavoriteLabel
+					if favorited {
+						label = compDetailUnfavoriteLabel
+					}
+					button.Ghost(label, favorite.Toggle)
+				})
 			})
 		}
 	})
@@ -775,9 +794,49 @@ func CompDetail(a *app.App) ui.Element {
 			Season:    deref(season.loaded()),
 		}
 	}
+	store := app.Favorites()
+	compKey := func() string {
+		if compID != "" {
+			return compID
+		}
+		if comp := detail.loaded(); comp != nil {
+			return string(comp.CompID)
+		}
+		return ""
+	}
+	favorite := compFavorite{
+		Favorited: func() bool {
+			list := store.Signal().Get()
+			if list == nil {
+				return false
+			}
+			id := compKey()
+			for _, item := range list.Comps {
+				if item.CompID == id {
+					return true
+				}
+			}
+			return false
+		},
+		Toggle: func() {
+			comp := detail.loaded()
+			if comp == nil {
+				return
+			}
+			store.ToggleComp(app.FavoriteComp{
+				CompID:       compKey(),
+				GameVersion:  gameVersion,
+				Name:         comp.Name,
+				Tier:         comp.Tier,
+				AvgPlacement: comp.AvgPlacement.Ptr(),
+				Top4Rate:     comp.Top4Rate.Ptr(),
+				SampleCount:  comp.SampleCount.Ptr(),
+			})
+		},
+	}
 	return components.PageEnter(func() {
 		ui.DynamicOn(state, func(current compDetailKey) {
-			compDetailHeader(current, title, a.Comps, copyCode)
+			compDetailHeader(current, title, a.Comps, copyCode, favorite)
 		})
 		ui.DynamicOn(func() compDetailKey { return state() }, func(current compDetailKey) {
 			compDetailState(current, copyCode, detail.reload, season, heroes, hexes, equips, builds, trend)
