@@ -101,15 +101,15 @@ const richTraits = {
 };
 
 const richUnits = [
-  { id: "9001", heroId: "7553", heroName: "娑娜", price: 5, heroStarNum: 2, isCarry: true, position: "4,3", compHeroId: "9001", heroKey: "7553" },
-  { id: "9002", heroId: "5563", heroName: "盖伦", price: 4, heroStarNum: 2, isCarry: false, position: "1,4", compHeroId: "9002", heroKey: "5563" },
-  { id: "9003", heroId: "2563", heroName: "蕾欧娜", price: 2, heroStarNum: 3, isCarry: false, position: "1,2", compHeroId: "9003", heroKey: "2563" },
-  { id: "9004", heroId: "1550", heroName: "伊莉丝", price: 1, heroStarNum: 2, isCarry: false, position: "1,6", compHeroId: "9004", heroKey: "1550" },
-  { id: "9005", heroId: "3557", heroName: "金克丝", price: 3, heroStarNum: 2, isCarry: false, position: "3,5", compHeroId: "9005", heroKey: "3557" },
-  { id: "9006", heroId: "2550", heroName: "纳尔", price: 2, heroStarNum: 2, isCarry: false, position: "2,3", compHeroId: "9006", heroKey: "2550" },
-  { id: "9007", heroId: "3558", heroName: "亚索", price: 3, heroStarNum: 2, isCarry: false, position: "2,7", compHeroId: "9007", heroKey: "3558" },
-  { id: "9008", heroId: "3559", heroName: "卡莎", price: 4, heroStarNum: 2, isCarry: true, position: "4,6", compHeroId: "9008", heroKey: "3559" },
-  { id: "9009", heroId: "3560", heroName: "阿狸", price: 2, heroStarNum: 2, isCarry: false, position: "3,1", compHeroId: "9009", heroKey: "3560" },
+  { id: "9001", heroId: "7553", heroName: "娑娜", price: 5, heroStarNum: 2, isCarry: true, isSubCarry: false, position: "4,3", compHeroId: "9001", heroKey: "7553" },
+  { id: "9002", heroId: "5563", heroName: "盖伦", price: 4, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "1,4", compHeroId: "9002", heroKey: "5563" },
+  { id: "9003", heroId: "2563", heroName: "蕾欧娜", price: 2, heroStarNum: 3, isCarry: false, isSubCarry: false, position: "1,2", compHeroId: "9003", heroKey: "2563" },
+  { id: "9004", heroId: "1550", heroName: "伊莉丝", price: 1, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "1,6", compHeroId: "9004", heroKey: "1550" },
+  { id: "9005", heroId: "3557", heroName: "金克丝", price: 3, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "3,5", compHeroId: "9005", heroKey: "3557" },
+  { id: "9006", heroId: "2550", heroName: "纳尔", price: 2, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "2,3", compHeroId: "9006", heroKey: "2550" },
+  { id: "9007", heroId: "3558", heroName: "亚索", price: 3, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "2,7", compHeroId: "9007", heroKey: "3558" },
+  { id: "9008", heroId: "3559", heroName: "卡莎", price: 4, heroStarNum: 2, isCarry: false, isSubCarry: true, position: "4,6", compHeroId: "9008", heroKey: "3559" },
+  { id: "9009", heroId: "3560", heroName: "阿狸", price: 2, heroStarNum: 2, isCarry: false, isSubCarry: false, position: "3,1", compHeroId: "9009", heroKey: "3560" },
 ];
 
 const richDetail = {
@@ -121,7 +121,7 @@ const richDetail = {
     heroName: unit.heroName,
     heroType: 0,
     isCarry: unit.isCarry,
-    isSubCarry: false,
+    isSubCarry: unit.isSubCarry,
     isCore: true,
     price: unit.price,
     heroStarNum: unit.heroStarNum,
@@ -137,15 +137,15 @@ const richDetail = {
     { id: "85630701", name: "大魔王" },
   ],
   equips: [
-    { heroId: "7553", equipId: "2022", compHeroId: "9001" },
-    { heroId: "7553", equipId: "2010", compHeroId: "9001" },
-    { heroId: "7553", equipId: "1004", compHeroId: "9001" },
+    { heroId: "7553", equipId: "2025", compHeroId: "9001" },
+    { heroId: "7553", equipId: "2034", compHeroId: "9001" },
+    { heroId: "7553", equipId: "2028", compHeroId: "9001" },
     { heroId: "3559", equipId: "2022", compHeroId: "9008" },
-    { heroId: "3559", equipId: "2010", compHeroId: "9008" },
-    { heroId: "3559", equipId: "1002", compHeroId: "9008" },
+    { heroId: "3559", equipId: "2024", compHeroId: "9008" },
+    { heroId: "3559", equipId: "2038", compHeroId: "9008" },
     { heroId: "5563", equipId: "2010", compHeroId: "9002" },
-    { heroId: "2563", equipId: "1002", compHeroId: "9003" },
-    { heroId: "3557", equipId: "2022", compHeroId: "9005" },
+    { heroId: "5563", equipId: "2012", compHeroId: "9002" },
+    { heroId: "5563", equipId: "2006", compHeroId: "9002" },
   ],
   conditions: [{ type: "hex", value: "3008" }],
   top4Rate: 60.7,
@@ -161,6 +161,26 @@ const richDetail = {
     { ranking: 1, count: 1890 },
     { ranking: 2, count: 363 },
   ],
+};
+
+const seasonEquips = {
+  1001: { id: "1001", name: "暴风之剑", picture: equipPic("1001"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1002: { id: "1002", name: "反曲之弓", picture: equipPic("1002"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1003: { id: "1003", name: "无用大棒", picture: equipPic("1003"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1004: { id: "1004", name: "女神之泪", picture: equipPic("1004"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1005: { id: "1005", name: "锁子甲", picture: equipPic("1005"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1006: { id: "1006", name: "负极斗篷", picture: equipPic("1006"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1007: { id: "1007", name: "巨人腰带", picture: equipPic("1007"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  1009: { id: "1009", name: "拳套", picture: equipPic("1009"), type: "基础装备", synthesis1: "0", synthesis2: "0" },
+  2006: { id: "2006", name: "汲取剑", picture: equipPic("2006"), type: "成型装备", synthesis1: "1001", synthesis2: "1006" },
+  2010: { id: "2010", name: "鬼索的狂暴之刃", picture: equipPic("2010"), type: "成型装备", synthesis1: "1002", synthesis2: "1003" },
+  2012: { id: "2012", name: "泰坦的坚决", picture: equipPic("2052"), type: "成型装备", synthesis1: "1002", synthesis2: "1005" },
+  2022: { id: "2022", name: "蓝霸符", picture: equipPic("2222"), type: "成型装备", synthesis1: "1004", synthesis2: "1004" },
+  2024: { id: "2024", name: "适应性头盔", picture: equipPic("adaptivehelm"), type: "成型装备", synthesis1: "1004", synthesis2: "1006" },
+  2025: { id: "2025", name: "振奋盔甲", picture: equipPic("spiritvisage"), type: "成型装备", synthesis1: "1004", synthesis2: "1007" },
+  2028: { id: "2028", name: "石像鬼石板甲", picture: equipPic("2248"), type: "成型装备", synthesis1: "1005", synthesis2: "1006" },
+  2034: { id: "2034", name: "狂徒铠甲", picture: equipPic("2034"), type: "成型装备", synthesis1: "1007", synthesis2: "1007" },
+  2038: { id: "2038", name: "珠光护手", picture: equipPic("2038"), type: "成型装备", synthesis1: "1003", synthesis2: "1009" },
 };
 
 const richNetwork = {
@@ -184,16 +204,7 @@ const richNetwork = {
   [`GET ${GTIMG_JS}/19/19.19.4-S20/chess.js`]: { body: { version: "19.19.4", season: "S20", data: richHeroes } },
   [`GET ${GTIMG_JS}/19/19.19.4-S20/trait.js`]: { body: { version: "19.19.4", season: "S20", data: richTraits } },
   [`GET ${GTIMG_JS}/19/19.19.4-S20/equip.js`]: {
-    body: {
-      version: "19.19.4",
-      season: "S20",
-      data: {
-        2022: { id: "2022", name: "蓝霸符", picture: equipPic("2222") },
-        2010: { id: "2010", name: "鬼索的狂暴之刃", picture: equipPic("2010") },
-        1004: { id: "1004", name: "女神之泪", picture: equipPic("1004") },
-        1002: { id: "1002", name: "反曲之弓", picture: equipPic("1002") },
-      },
-    },
+    body: { version: "19.19.4", season: "S20", data: seasonEquips },
   },
 };
 
@@ -547,10 +558,10 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(app.texts("id:overlay-quick-win-rate")).toEqual(["胜率 79.6%"]);
   expect(app.texts("id:overlay-quick-build").join(" ")).toContain("样本 103");
   expect(imagesUnder(tree, "overlay-quick-builds")).toBe(2);
-  expect(priorityRow.children.length).toBe(4);
-  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("60%");
-  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("×");
-  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("蓝霸符");
+  expect(priorityRow.children.length).toBe(8);
+  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×4");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("%");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("女神之泪");
   expect(carries.children.length).toBe(2);
   expect(imagesUnder(tree, "overlay-quick-carries")).toBe(8);
   expect(priority.frame.y + priority.frame.height).toBeLessThanOrEqual(
@@ -743,6 +754,59 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   const priorityRow = findNode(tree, "overlay-quick-priority-row")!;
   const priorityTitle = findNode(tree, "overlay-quick-priority-title")!;
   const carriesTitle = findNode(tree, "overlay-quick-carries-title")!;
+  const leveling = findNode(tree, "overlay-quick-leveling")!;
+  expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(leveling.frame.y);
+  expect(leveling.frame.y + leveling.frame.height).toBeLessThanOrEqual(priorityBlock.frame.y);
+  expect(leveling.frame.y + leveling.frame.height).toBeLessThanOrEqual(carriesBlock.frame.y);
+  expect(leveling.frame.x).toBeGreaterThanOrEqual(right.frame.x - 0.5);
+  expect(Math.abs(leveling.frame.width - right.frame.width)).toBeLessThanOrEqual(1);
+  expect(app.texts("id:overlay-quick-leveling-title")).toEqual(["Leveling: Fast 10"]);
+  expect(app.texts("id:overlay-quick-leveling").join(" ")).toContain(
+    "Try to reach Lvl 10 as soon as possible.",
+  );
+  const levelCells = collect(tree, "overlay-leveling-cell");
+  expect(levelCells).toHaveLength(8);
+  expect(new Set(levelCells.map((cell) => Math.round(cell.frame.y))).size).toBe(1);
+  expect(new Set(levelCells.map((cell) => Math.round(cell.frame.width))).size).toBe(1);
+  expect(levelCells[0]!.frame.x).toBeGreaterThanOrEqual(right.frame.x - 0.5);
+  expect(levelCells[7]!.frame.x + levelCells[7]!.frame.width).toBeLessThanOrEqual(
+    right.frame.x + right.frame.width + 1,
+  );
+  expect(app.texts("id:overlay-leveling-level")).toEqual([
+    "Lvl 2",
+    "Lvl 3",
+    "Lvl 4",
+    "Lvl 5",
+    "Lvl 6",
+    "Lvl 7",
+    "Lvl 8",
+    "Lvl 9",
+  ]);
+  expect(app.texts("id:overlay-leveling-round")).toEqual([
+    "1-3",
+    "1-4",
+    "2-1",
+    "2-5",
+    "3-2",
+    "3-5",
+    "4-2",
+    "5-1",
+  ]);
+  expect(app.texts("id:overlay-leveling-gold")).toEqual([
+    "2",
+    "8",
+    "18",
+    "32",
+    "52",
+    "88",
+    "136",
+  ]);
+  for (const cell of levelCells) {
+    expect(cell.frame.x).toBeGreaterThanOrEqual(leveling.frame.x - 0.5);
+    expect(cell.frame.x + cell.frame.width).toBeLessThanOrEqual(
+      leveling.frame.x + leveling.frame.width + 1,
+    );
+  }
   expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(priorityBlock.frame.y);
   expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(carriesBlock.frame.y);
   expect(priorityBlock.frame.x + priorityBlock.frame.width).toBeLessThanOrEqual(carriesBlock.frame.x);
@@ -758,7 +822,7 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   ).toBeLessThanOrEqual(1);
   expect(Math.abs(carriesBlock.frame.x + carriesBlock.frame.width - (right.frame.x + right.frame.width))).toBeLessThanOrEqual(1);
   const priorityCells = priorityRow.children ?? [];
-  expect(priorityCells).toHaveLength(10);
+  expect(priorityCells).toHaveLength(8);
   const priorityRows = new Map<number, number>();
   for (const cell of priorityCells) {
     const row = Math.round(cell.frame.y);
@@ -768,7 +832,7 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
       priorityRow.frame.x + priorityRow.frame.width + 1,
     );
   }
-  expect([...priorityRows.values()]).toEqual([5, 5]);
+  expect([...priorityRows.values()]).toEqual([5, 3]);
   for (const cell of priorityCells) {
     const label = findNode(cell.children ?? [], "overlay-quick-priority-count");
     const icon = findNode(cell.children ?? [], "overlay-quick-priority-icon");
@@ -787,26 +851,37 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
       cell.frame.y + cell.frame.height + 0.5,
     );
   }
-  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("蓝霸符");
-  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("×");
+  const priorityText = app.texts("id:overlay-quick-priority").join(" ");
+  expect(priorityText).not.toContain("%");
+  expect(priorityText).toMatch(/×\d/);
+  expect(priorityText).not.toMatch(/×\s*\d{3,}/);
+  expect(priorityText).not.toContain("女神之泪");
   expect(app.texts("id:overlay-quick-priority-count")).toEqual([
-    "62%",
-    "52%",
-    "49%",
-    "46%",
-    "42%",
-    "38%",
-    "29%",
-    "28%",
-    "24%",
-    "19%",
+    "×4",
+    "×3",
+    "×3",
+    "×2",
+    "×2",
+    "×2",
+    "×1",
+    "×1",
   ]);
-  const quickText = app.texts("id:overlay-quick").join(" ");
-  expect(quickText).not.toMatch(/×\s*\d/);
-  expect(quickText).toContain("62%");
+  for (const name of [
+    "女神之泪",
+    "负极斗篷",
+    "巨人腰带",
+    "反曲之弓",
+    "无用大棒",
+    "锁子甲",
+    "暴风之剑",
+    "拳套",
+  ]) {
+    expect(app.accessibility(`label:${name}`)).not.toBeNull();
+  }
 
   const carries = collect(tree, "overlay-quick-carry");
   expect(carries).toHaveLength(2);
+  expect(app.texts("id:overlay-quick-carry-role")).toEqual(["主C", "副C"]);
   expect(Math.round(carries[0]!.frame.y)).toBe(Math.round(carries[1]!.frame.y));
   expect(carries[1]!.frame.x).toBeGreaterThan(carries[0]!.frame.x + carries[0]!.frame.width - 1);
   expect(carries[1]!.frame.x + carries[1]!.frame.width).toBeLessThanOrEqual(
@@ -821,10 +896,71 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
   }
 
-  await app.screenshot("tmp/round7/quick4-light.png");
+  await app.screenshot("tmp/round7/quick5-light.png");
   await app.setColorScheme("dark");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
-  await app.screenshot("tmp/round7/quick4-dark.png");
+  await app.screenshot("tmp/round7/quick5-dark.png");
+});
+
+test("悬浮窗内容：只有主C时出一张主C卡，主C副C都没有时整块不渲染", async () => {
+  const soloDetail = {
+    ...realDetail,
+    heroes: realDetail.heroes.map((hero) => ({
+      ...hero,
+      isCarry: hero.heroId === "7553",
+      isSubCarry: false,
+    })),
+  };
+  const soloNetwork = {
+    ...realNetwork,
+    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: { body: { code: 200, data: soloDetail } },
+  };
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: soloNetwork,
+    height: 1400,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-carries") !== null);
+  await app.waitFor("label:爵士乐 激活 4");
+  const tree = app.layoutTree();
+  const carries = collect(tree, "overlay-quick-carry");
+  expect(carries).toHaveLength(1);
+  expect(app.texts("id:overlay-quick-carry-role")).toEqual(["主C"]);
+  expect(app.accessibility("label:娑娜 主C")).not.toBeNull();
+  const right = findNode(tree, "overlay-quick-right")!;
+  expect(carries[0]!.frame.x).toBeGreaterThanOrEqual(right.frame.x);
+  expect(carries[0]!.frame.x + carries[0]!.frame.width).toBeLessThanOrEqual(
+    right.frame.x + right.frame.width + 1,
+  );
+});
+
+test("悬浮窗内容：主C与副C旗标都没有时主C块不渲染、装备优先级占满右栏", async () => {
+  const noCarryDetail = {
+    ...realDetail,
+    heroes: realDetail.heroes.map((hero) => ({ ...hero, isCarry: false, isSubCarry: false })),
+  };
+  const noCarryNetwork = {
+    ...realNetwork,
+    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: {
+      body: { code: 200, data: noCarryDetail },
+    },
+  };
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: noCarryNetwork,
+    height: 1400,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-priority") !== null);
+  await app.waitFor("label:爵士乐 激活 4");
+  const tree = app.layoutTree();
+  const right = findNode(tree, "overlay-quick-right")!;
+  expect(findNode(tree, "overlay-quick-carries-block")).toBeNull();
+  expect(collect(tree, "overlay-quick-carry")).toHaveLength(0);
+  expect(app.texts().join(" ")).not.toContain("主C单位");
+  const priorityBlock = findNode(tree, "overlay-quick-priority")!;
+  expect(Math.abs(priorityBlock.frame.width - right.frame.width)).toBeLessThanOrEqual(1);
 });
 
 test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片内", async () => {
@@ -968,7 +1104,7 @@ test("悬浮窗内容：速览缺变阵与制胜条件数据时两块都不渲�
   expect(findNode(tree, "overlay-traits")).toBeNull();
   expect(app.texts().join(" ")).not.toContain("制胜条件");
   expect(app.texts().join(" ")).not.toContain("变阵");
-  expect(findNode(tree, "overlay-quick-priority-row")!.children.length).toBe(4);
+  expect(findNode(tree, "overlay-quick-priority-row")!.children.length).toBe(8);
   expect(findNode(tree, "overlay-quick-carries")!.children.length).toBe(2);
   expect(findNode(tree, "overlay-board")!.clipped).toBe(false);
   await app.screenshot("tmp/round7/quick2-bare.png");

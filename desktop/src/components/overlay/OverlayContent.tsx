@@ -8,7 +8,7 @@ import {
   fetchCompHeroes,
   fetchCompRank,
 } from "../../data/dataj";
-import { hexPicture, loadOfficialSeason, officialHeroId } from "../../data/official";
+import { equipPicture, hexPicture, loadOfficialSeason, officialHeroId } from "../../data/official";
 import { traitTierEntries, traitTiers } from "../../data/statInfo";
 import type {
   BattleBuildGroup,
@@ -16,6 +16,7 @@ import type {
   CompDetail,
   CompEquipStat,
   CompHeroStat,
+  EquipRef,
   HeroRef,
   OfficialSeason,
   OfficialSeasonEntry,
@@ -84,9 +85,27 @@ const QUICK_GEAR = 16;
 const QUICK_CARRY = 44;
 const QUICK_CARRY_COLUMNS = 2;
 const QUICK_LOWER_COLUMNS = 2;
+const QUICK_LEVELING_COLUMNS = 8;
+const QUICK_LEVELING_GAP = 4;
+const QUICK_LEVELING_GOLD_LINE = 12;
 const RATE_MAX = 100;
 const STAR_PLAY_RATE = 1;
 const PRIORITY_SKIP = ["基础装备", "转职纹章"];
+const SYNTHESIS_FIELDS = ["synthesis1", "synthesis2"];
+const CARRY_ROLE_MAIN = "主C";
+const CARRY_ROLE_SUB = "副C";
+const LEVELING_TITLE = "Leveling: Fast 10";
+const LEVELING_SUBTITLE = "Try to reach Lvl 10 as soon as possible.";
+const LEVELING_ROWS: { level: number; round: string; gold: number }[] = [
+  { level: 2, round: "1-3", gold: 0 },
+  { level: 3, round: "1-4", gold: 2 },
+  { level: 4, round: "2-1", gold: 8 },
+  { level: 5, round: "2-5", gold: 18 },
+  { level: 6, round: "3-2", gold: 32 },
+  { level: 7, round: "3-5", gold: 52 },
+  { level: 8, round: "4-2", gold: 88 },
+  { level: 9, round: "5-1", gold: 136 },
+];
 
 const TAB_LABELS: Record<OverlayTab, string> = {
   quick: "速览",
@@ -133,6 +152,18 @@ interface OverlayHex {
   id: string;
   name: string;
   icon?: string;
+}
+
+interface PriorityBasic {
+  id: string;
+  name: string;
+  picture?: string;
+  count: number;
+}
+
+interface QuickCarry {
+  unit: BoardUnit;
+  role: string;
 }
 
 function detailKey(compId: string, gameVersion: string): string {
@@ -265,6 +296,33 @@ function itemPriority(equips: CompEquipStat[], limit = PRIORITY_LIMIT): CompEqui
   const typed = equips.filter((equip) => !PRIORITY_SKIP.includes(String(equip.type ?? "")));
   const list = typed.length > 0 ? typed : equips;
   return [...list].sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0)).slice(0, limit);
+}
+
+function equipIdOrder(left: string, right: string): number {
+  const diff = Number(left) - Number(right);
+  return Number.isFinite(diff) && diff !== 0 ? diff : left.localeCompare(right);
+}
+
+function priorityBasics(season: OfficialSeason | null, equips: EquipRef[]): PriorityBasic[] {
+  if (!season) return [];
+  const counts = new Map<string, number>();
+  for (const equip of equips) {
+    const entry = season.equips[String(equip.equipId)];
+    if (!entry) continue;
+    for (const field of SYNTHESIS_FIELDS) {
+      const id = String(entry[field] ?? "").trim();
+      if (!id || id === "0") continue;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([id, count]) => ({
+      id,
+      count,
+      name: season.equips[id]?.name ?? `装备 ${id}`,
+      picture: equipPicture(season, id),
+    }))
+    .sort((left, right) => right.count - left.count || equipIdOrder(left.id, right.id));
 }
 
 function starMarks(stat: CompHeroStat | undefined): string[] {
@@ -672,55 +730,121 @@ function WinTraitCard(props: { trait: OverlayTrait }) {
   );
 }
 
-function QuickPriorityCell(props: { equip: CompEquipStat }) {
-  const rate = () => equipRate(props.equip.playRate);
+function QuickPriorityCell(props: { basic: PriorityBasic }) {
   return (
     <View
       testID="overlay-quick-priority-item"
       class="min-w-0 flex-col items-start"
       style={{ height: QUICK_PRIORITY_TILE }}
-      accessibilityLabel={props.equip.name}
+      accessibilityLabel={props.basic.name}
     >
-      <If
-        when={rate() !== ""}
-        else={<View class="w-full flex-none" style={{ height: QUICK_PRIORITY_LABEL_LINE }} />}
+      <Text
+        testID="overlay-quick-priority-count"
+        class="w-full flex-none truncate text-[10px] font-semibold leading-3 tabular-nums text-foreground"
+        style={{ height: QUICK_PRIORITY_LABEL_LINE }}
       >
-        <Text
-          testID="overlay-quick-priority-count"
-          class="w-full flex-none truncate text-[10px] font-semibold leading-3 tabular-nums text-foreground"
-          style={{ height: QUICK_PRIORITY_LABEL_LINE }}
-        >
-          {rate()}
-        </Text>
-      </If>
+        {`×${props.basic.count}`}
+      </Text>
       <View testID="overlay-quick-priority-icon" class="flex-none">
-        <ItemIcon name={props.equip.name} picture={props.equip.picture} size={QUICK_PRIORITY_ICON} />
+        <ItemIcon name={props.basic.name} picture={props.basic.picture} size={QUICK_PRIORITY_ICON} />
       </View>
     </View>
   );
 }
 
-function QuickCarryCell(props: { unit: BoardUnit }) {
-  const gear = () => props.unit.items ?? [];
+function QuickCarryCell(props: { carry: QuickCarry }) {
+  const gear = () => props.carry.unit.items ?? [];
+  const main = () => props.carry.role === CARRY_ROLE_MAIN;
   return (
     <View
       testID="overlay-quick-carry"
       class="min-w-0 w-full flex-col items-center gap-0.5 rounded-lg bg-background p-1"
-      accessibilityLabel={`${props.unit.name} 主C`}
+      accessibilityLabel={`${props.carry.unit.name} ${props.carry.role}`}
     >
       <HeroPortrait
-        name={props.unit.name}
-        picture={props.unit.picture}
-        price={props.unit.price}
-        star={props.unit.star}
+        name={props.carry.unit.name}
+        picture={props.carry.unit.picture}
+        price={props.carry.unit.price}
+        star={props.carry.unit.star}
         size={QUICK_CARRY}
       />
       <Text class="w-full truncate text-center text-[11px] leading-4 text-foreground">
-        {props.unit.name}
+        {props.carry.unit.name}
       </Text>
+      <View class="h-4 w-full flex-row items-center justify-center">
+        <Text
+          testID="overlay-quick-carry-role"
+          class={`flex-none text-[10px] font-semibold leading-4 ${main() ? "text-gold" : "text-muted-foreground"}`}
+        >
+          {props.carry.role}
+        </Text>
+      </View>
       <View class="h-5 w-full flex-row items-center justify-center gap-0.5">
         <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
           {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={QUICK_GEAR} />}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function QuickLeveling() {
+  return (
+    <View testID="overlay-quick-leveling" class="w-full flex-none flex-col items-center gap-1">
+      <View class="w-full flex-col items-center gap-0.5">
+        <Text
+          testID="overlay-quick-leveling-title"
+          class="text-xs font-semibold leading-4 text-foreground"
+        >
+          {LEVELING_TITLE}
+        </Text>
+        <Text class="text-[11px] leading-4 text-muted-foreground">{LEVELING_SUBTITLE}</Text>
+      </View>
+      <View
+        testID="overlay-leveling-row"
+        class="w-full flex-none"
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${QUICK_LEVELING_COLUMNS}, minmax(0, 1fr))`,
+          gap: QUICK_LEVELING_GAP,
+        }}
+      >
+        <Each of={LEVELING_ROWS} key={(row) => row.level}>
+          {(row) => (
+            <View testID="overlay-leveling-cell" class="min-w-0 flex-col items-center gap-0.5">
+              <Text
+                testID="overlay-leveling-level"
+                class="flex-none text-[11px] leading-4 text-muted-foreground"
+              >
+                {`Lvl ${row().level}`}
+              </Text>
+              <Text
+                testID="overlay-leveling-round"
+                class="flex-none text-[11px] font-semibold leading-4 tabular-nums text-foreground"
+              >
+                {row().round}
+              </Text>
+              <If
+                when={row().gold > 0}
+                else={
+                  <View class="w-full flex-none" style={{ height: QUICK_LEVELING_GOLD_LINE }} />
+                }
+              >
+                <View
+                  class="flex-row items-center justify-center gap-0.5"
+                  style={{ height: QUICK_LEVELING_GOLD_LINE }}
+                >
+                  <View class="size-2 flex-none rounded-full bg-gold" />
+                  <Text
+                    testID="overlay-leveling-gold"
+                    class="flex-none text-[10px] font-semibold leading-3 tabular-nums text-gold"
+                  >
+                    {String(row().gold)}
+                  </Text>
+                </View>
+              </If>
+            </View>
+          )}
         </Each>
       </View>
     </View>
@@ -786,7 +910,7 @@ function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[]
   );
 }
 
-function QuickPriority(props: { priority: CompEquipStat[] }) {
+function QuickPriority(props: { basics: PriorityBasic[] }) {
   return (
     <View testID="overlay-quick-priority" class="min-w-0 flex-col gap-1">
       <View class="w-full flex-col gap-0.5">
@@ -796,7 +920,7 @@ function QuickPriority(props: { priority: CompEquipStat[] }) {
         >
           装备优先级
         </Text>
-        <Text class="text-[11px] leading-4 text-muted-foreground">优先给主C的装备</Text>
+        <Text class="text-[11px] leading-4 text-muted-foreground">优先给主C的散件</Text>
       </View>
       <View
         testID="overlay-quick-priority-row"
@@ -807,15 +931,15 @@ function QuickPriority(props: { priority: CompEquipStat[] }) {
           gap: QUICK_PRIORITY_GAP,
         }}
       >
-        <Each of={props.priority} key={(equip) => String(equip.equipId)}>
-          {(equip) => <QuickPriorityCell equip={equip()} />}
+        <Each of={props.basics} key={(basic) => basic.id}>
+          {(basic) => <QuickPriorityCell basic={basic()} />}
         </Each>
       </View>
     </View>
   );
 }
 
-function QuickCarries(props: { carries: BoardUnit[] }) {
+function QuickCarries(props: { carries: QuickCarry[] }) {
   const columns = () => (props.carries.length < QUICK_CARRY_COLUMNS ? props.carries.length : QUICK_CARRY_COLUMNS);
   return (
     <View testID="overlay-quick-carries-block" class="min-w-0 flex-col gap-1">
@@ -837,17 +961,17 @@ function QuickCarries(props: { carries: BoardUnit[] }) {
           gap: QUICK_BLOCK_GAP,
         }}
       >
-        <Each of={props.carries} key={(unit) => unit.key}>
-          {(unit) => <QuickCarryCell unit={unit()} />}
+        <Each of={props.carries} key={(carry) => carry.unit.key}>
+          {(carry) => <QuickCarryCell carry={carry()} />}
         </Each>
       </View>
     </View>
   );
 }
 
-function QuickLower(props: { priority: CompEquipStat[]; carries: BoardUnit[] }) {
+function QuickLower(props: { basics: PriorityBasic[]; carries: QuickCarry[] }) {
   const columns = () =>
-    props.priority.length > 0 && props.carries.length > 0 ? QUICK_LOWER_COLUMNS : 1;
+    props.basics.length > 0 && props.carries.length > 0 ? QUICK_LOWER_COLUMNS : 1;
   return (
     <View
       testID="overlay-quick-lower"
@@ -858,8 +982,8 @@ function QuickLower(props: { priority: CompEquipStat[]; carries: BoardUnit[] }) 
         gap: QUICK_BLOCK_GAP,
       }}
     >
-      <If when={props.priority.length > 0}>
-        <QuickPriority priority={props.priority} />
+      <If when={props.basics.length > 0}>
+        <QuickPriority basics={props.basics} />
       </If>
       <If when={props.carries.length > 0}>
         <QuickCarries carries={props.carries} />
@@ -874,8 +998,8 @@ function QuickSection(props: {
   season: OfficialSeason | null;
   groups: BattleBuildGroup[];
   hexes: OverlayHex[];
-  priority: CompEquipStat[];
-  carries: BoardUnit[];
+  basics: PriorityBasic[];
+  carries: QuickCarry[];
 }) {
   const win = () => props.hexes.length > 0 || props.traits.length > 0;
   return (
@@ -904,7 +1028,8 @@ function QuickSection(props: {
         <View testID="overlay-board" class="w-full flex-none">
           <Board units={props.units} season={props.season} interactive={false} />
         </View>
-        <QuickLower priority={props.priority} carries={props.carries} />
+        <QuickLeveling />
+        <QuickLower basics={props.basics} carries={props.carries} />
       </View>
     </View>
   );
@@ -1111,8 +1236,9 @@ function OverlayPanel(props: {
   tabs: OverlayTab[];
   tab: OverlayTab;
   priority: CompEquipStat[];
-  quickPriority: CompEquipStat[];
+  quickBasics: PriorityBasic[];
   carries: BoardUnit[];
+  carryCards: QuickCarry[];
   roster: OverlayRosterRow[];
   groups: BattleBuildGroup[];
   hexes: OverlayHex[];
@@ -1130,8 +1256,8 @@ function OverlayPanel(props: {
           season={props.season}
           groups={props.groups}
           hexes={props.hexes}
-          priority={props.quickPriority}
-          carries={props.carries}
+          basics={props.quickBasics}
+          carries={props.carryCards}
         />
       </If>
       <If when={props.tab === "items"}>
@@ -1220,7 +1346,8 @@ export function OverlayContent() {
 
   const priority = () => itemPriority(equipsRes()?.equips ?? []);
 
-  const quickPriority = () => itemPriority(equipsRes()?.equips ?? [], QUICK_PRIORITY_LIMIT);
+  const quickBasics = () =>
+    priorityBasics(season(), comp()?.equips ?? []).slice(0, QUICK_PRIORITY_LIMIT);
 
   const carries = () => {
     const detail = comp();
@@ -1229,6 +1356,18 @@ export function OverlayContent() {
       .filter((hero) => hero.isCarry || hero.isSubCarry)
       .map((hero) => hero.id);
     return units().filter((unit) => wanted.includes(unit.key));
+  };
+
+  const carryCards = () => {
+    const roles = new Map<string, string>();
+    for (const hero of comp()?.heroes ?? []) {
+      if (hero.isCarry) roles.set(hero.id, CARRY_ROLE_MAIN);
+      else if (hero.isSubCarry) roles.set(hero.id, CARRY_ROLE_SUB);
+    }
+    const list = carries();
+    const main = list.filter((unit) => roles.get(unit.key) === CARRY_ROLE_MAIN);
+    const sub = list.filter((unit) => roles.get(unit.key) === CARRY_ROLE_SUB);
+    return [...main, ...sub].map((unit) => ({ unit, role: roles.get(unit.key) ?? CARRY_ROLE_MAIN }));
   };
 
   const roster = () => {
@@ -1340,8 +1479,9 @@ export function OverlayContent() {
               tabs={tabs()}
               tab={tab()}
               priority={priority()}
-              quickPriority={quickPriority()}
+              quickBasics={quickBasics()}
               carries={carries()}
+              carryCards={carryCards()}
               roster={roster()}
               groups={groups()}
               hexes={hexes()}
