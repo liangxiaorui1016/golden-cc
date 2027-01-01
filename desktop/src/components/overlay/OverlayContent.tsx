@@ -61,6 +61,14 @@ const CARRY_SIZE = 30;
 const CARRY_GEAR = 16;
 const GROUP_LIMIT = 4;
 const GROUP_BOARD = 20;
+const QUICK_LEFT_WIDTH = 300;
+const QUICK_COLUMN_GAP = 16;
+const QUICK_BLOCK_GAP = 8;
+const QUICK_AVATAR = 32;
+const QUICK_WIN_ICON = 26;
+const QUICK_GEAR = 16;
+const QUICK_CARRY = 36;
+const CARRY_LANE = 56;
 const STAR_PLAY_RATE = 1;
 const PRIORITY_SKIP = ["基础装备", "转职纹章"];
 
@@ -499,16 +507,215 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
   );
 }
 
-function QuickSection(props: { units: BoardUnit[]; traits: OverlayTrait[]; season: OfficialSeason | null }) {
+function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
+  const build = () => groupBuild(props.group);
+  const units = () => groupUnits(props.group, props.season);
   return (
-    <View testID="overlay-quick" class="w-full flex-none flex-col gap-2">
-      <HeroRow units={props.units} named />
-      <View testID="overlay-board" class="w-full flex-none border-t border-border pt-2">
-        <Board units={props.units} season={props.season} interactive={false} />
+    <View
+      testID="overlay-quick-build"
+      class="w-full flex-none flex-col gap-1"
+      accessibilityLabel={`${props.group.peopleNum} 人成型变阵`}
+    >
+      <View class="w-full flex-row flex-wrap items-center gap-1">
+        <Text class="flex-none text-xs font-semibold leading-4 tabular-nums text-gold">
+          {`${props.group.peopleNum} 人成型`}
+        </Text>
+        <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
+        <Text testID="overlay-quick-win-rate" class="flex-none text-xs leading-4 tabular-nums text-foreground">
+          {`胜率 ${formatPercent(build()?.winRate)}`}
+        </Text>
+        <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
+        <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
+          {`样本 ${formatCompact(build()?.sampleCount)}`}
+        </Text>
       </View>
-      <If when={props.traits.length > 0}>
-        <TraitRow traits={props.traits} />
+      <View class="w-full flex-row flex-wrap items-center gap-1">
+        <Each of={units()} key={(unit) => unit.key}>
+          {(unit) => (
+            <HeroPortrait
+              name={unit().name}
+              picture={unit().picture}
+              price={unit().price}
+              star={unit().star}
+              size={QUICK_AVATAR}
+            />
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function WinHexCell(props: { hex: OverlayHex }) {
+  return (
+    <View
+      testID="overlay-quick-hex"
+      class="flex-none flex-row items-center gap-1"
+      accessibilityLabel={props.hex.name}
+    >
+      <GameIcon name={props.hex.name} src={props.hex.icon} size={QUICK_WIN_ICON} />
+      <Text class="max-w-32 truncate text-xs leading-4 text-foreground">{props.hex.name}</Text>
+    </View>
+  );
+}
+
+function QuickPriorityCell(props: { equip: CompEquipStat }) {
+  return (
+    <View
+      testID="overlay-quick-priority-item"
+      class="flex-none flex-row items-center gap-1"
+      accessibilityLabel={props.equip.name}
+    >
+      <ItemIcon name={props.equip.name} picture={props.equip.picture} size={PRIORITY_SIZE} />
+      <Text class="text-[11px] font-semibold leading-4 tabular-nums text-gold">
+        {`×${formatCompact(props.equip.sampleCount)}`}
+      </Text>
+    </View>
+  );
+}
+
+function QuickCarryCell(props: { unit: BoardUnit }) {
+  const gear = () => props.unit.items ?? [];
+  return (
+    <View
+      testID="overlay-quick-carry"
+      class="flex-none items-center gap-0.5 rounded-lg bg-background p-1"
+      accessibilityLabel={`${props.unit.name} 主C`}
+    >
+      <HeroPortrait
+        name={props.unit.name}
+        picture={props.unit.picture}
+        price={props.unit.price}
+        star={props.unit.star}
+        size={QUICK_CARRY}
+      />
+      <View class="items-center" style={{ width: CARRY_LANE }}>
+        <Text class="w-full truncate text-center text-[11px] leading-4 text-foreground">
+          {props.unit.name}
+        </Text>
+      </View>
+      <View class="h-5 flex-row items-center justify-center gap-0.5">
+        <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
+          {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={QUICK_GEAR} />}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function QuickBuilds(props: { groups: BattleBuildGroup[]; season: OfficialSeason | null }) {
+  return (
+    <View testID="overlay-quick-builds" class="w-full flex-none flex-col gap-2">
+      <Text class="text-xs font-semibold leading-4 text-foreground">变阵</Text>
+      <Each of={props.groups} key={(group) => group.peopleNum}>
+        {(group) => <BuildSummary group={group()} season={props.season} />}
+      </Each>
+    </View>
+  );
+}
+
+function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[] }) {
+  return (
+    <View
+      testID="overlay-quick-win"
+      class="w-full flex-none flex-col gap-1.5 border-t border-border pt-2"
+    >
+      <View class="w-full flex-col gap-0.5">
+        <Text class="text-xs font-semibold leading-4 text-foreground">制胜条件</Text>
+        <Text class="text-[11px] leading-4 text-muted-foreground">条件强化与关键羁绊</Text>
+      </View>
+      <If when={props.hexes.length > 0}>
+        <View testID="overlay-quick-hexes" class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <Each of={props.hexes} key={(hex) => hex.id}>
+            {(hex) => <WinHexCell hex={hex()} />}
+          </Each>
+        </View>
       </If>
+      <If when={props.traits.length > 0}>
+        <View testID="overlay-traits" class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <Each of={props.traits} key={(trait) => trait.id}>
+            {(trait) => <TraitCell trait={trait()} />}
+          </Each>
+        </View>
+      </If>
+    </View>
+  );
+}
+
+function QuickPriority(props: { priority: CompEquipStat[] }) {
+  return (
+    <View testID="overlay-quick-priority" class="min-w-0 flex-1 flex-col gap-1">
+      <Text class="text-xs font-semibold leading-4 text-foreground">装备优先级</Text>
+      <View
+        testID="overlay-quick-priority-row"
+        class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1"
+      >
+        <Each of={props.priority} key={(equip) => String(equip.equipId)}>
+          {(equip) => <QuickPriorityCell equip={equip()} />}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function QuickCarries(props: { carries: BoardUnit[] }) {
+  return (
+    <View testID="overlay-quick-carries-block" class="min-w-0 flex-1 flex-col gap-1">
+      <Text class="text-xs font-semibold leading-4 text-foreground">主C单位</Text>
+      <View testID="overlay-quick-carries" class="w-full flex-row flex-wrap items-start gap-1.5">
+        <Each of={props.carries} key={(unit) => unit.key}>
+          {(unit) => <QuickCarryCell unit={unit()} />}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
+function QuickSection(props: {
+  units: BoardUnit[];
+  traits: OverlayTrait[];
+  season: OfficialSeason | null;
+  groups: BattleBuildGroup[];
+  hexes: OverlayHex[];
+  priority: CompEquipStat[];
+  carries: BoardUnit[];
+}) {
+  const win = () => props.hexes.length > 0 || props.traits.length > 0;
+  return (
+    <View
+      testID="overlay-quick"
+      class="w-full flex-none flex-row items-start"
+      style={{ gap: QUICK_COLUMN_GAP }}
+    >
+      <View
+        testID="overlay-quick-left"
+        class="flex-none flex-col"
+        style={{ width: QUICK_LEFT_WIDTH, gap: QUICK_BLOCK_GAP }}
+      >
+        <If when={props.groups.length > 0}>
+          <QuickBuilds groups={props.groups} season={props.season} />
+        </If>
+        <If when={win()}>
+          <QuickWinConditions hexes={props.hexes} traits={props.traits} />
+        </If>
+      </View>
+      <View
+        testID="overlay-quick-right"
+        class="min-w-0 flex-1 flex-col"
+        style={{ gap: QUICK_BLOCK_GAP }}
+      >
+        <View testID="overlay-board" class="w-full flex-none">
+          <Board units={props.units} season={props.season} interactive={false} />
+        </View>
+        <View class="w-full flex-none flex-row items-start" style={{ gap: QUICK_BLOCK_GAP }}>
+          <If when={props.priority.length > 0}>
+            <QuickPriority priority={props.priority} />
+          </If>
+          <If when={props.carries.length > 0}>
+            <QuickCarries carries={props.carries} />
+          </If>
+        </View>
+      </View>
     </View>
   );
 }
@@ -719,9 +926,20 @@ function OverlayPanel(props: {
 }) {
   return (
     <View testID="overlay-panel" class="w-full flex-none flex-col gap-2">
+      <View class="w-full flex-none border-b border-border pb-2">
+        <HeroRow units={props.units} named />
+      </View>
       <PanelTabs tabs={props.tabs} active={props.tab} />
       <If when={props.tab === "quick"}>
-        <QuickSection units={props.units} traits={props.traits} season={props.season} />
+        <QuickSection
+          units={props.units}
+          traits={props.traits}
+          season={props.season}
+          groups={props.groups}
+          hexes={props.hexes}
+          priority={props.priority}
+          carries={props.carries}
+        />
       </If>
       <If when={props.tab === "items"}>
         <ItemsSection priority={props.priority} carries={props.carries} />

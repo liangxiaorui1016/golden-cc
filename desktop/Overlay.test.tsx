@@ -414,27 +414,76 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(Math.abs(drag.frame.y - (card.frame.y + 12))).toBeLessThanOrEqual(1);
   expect(Math.round(host.frame.width)).toBe(780);
 
-  const board = findNode(tree, "overlay-board")!;
+  const tabs = findNode(tree, "overlay-tabs")!;
   const heroes = findNode(tree, "overlay-heroes")!;
+  const quick = findNode(tree, "overlay-quick")!;
+  const left = findNode(tree, "overlay-quick-left")!;
+  const right = findNode(tree, "overlay-quick-right")!;
+  const board = findNode(tree, "overlay-board")!;
   const traits = findNode(tree, "overlay-traits")!;
-  expect(heroes.frame.y + heroes.frame.height).toBeLessThanOrEqual(board.frame.y + 1);
-  expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(traits.frame.y + 1);
-  expect(board.frame.x).toBeGreaterThanOrEqual(card.frame.x + 11);
-  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  expect(heroes.frame.y + heroes.frame.height).toBeLessThanOrEqual(tabs.frame.y + 1);
+  expect(tabs.frame.y + tabs.frame.height).toBeLessThanOrEqual(quick.frame.y + 1);
+  expect(Math.round(left.frame.width)).toBe(300);
+  expect(Math.round(right.frame.x - (left.frame.x + left.frame.width))).toBe(16);
+  expect(right.frame.x + right.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  expect(board.frame.x).toBeGreaterThanOrEqual(right.frame.x);
+  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(right.frame.x + right.frame.width + 1);
+  expect(board.frame.width).toBeLessThan(card.frame.width - 240);
   expect(board.clipped).toBe(false);
+  expect(traits.frame.x).toBeGreaterThanOrEqual(left.frame.x);
+  expect(traits.frame.x + traits.frame.width).toBeLessThanOrEqual(left.frame.x + left.frame.width + 1);
   expect(traits.frame.y + traits.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
-  await app.screenshot("tmp/overlay-r6-content-panel-quick.png");
+
+  const builds = findNode(tree, "overlay-quick-builds")!;
+  const win = findNode(tree, "overlay-quick-win")!;
+  const priority = findNode(tree, "overlay-quick-priority")!;
+  const carries = findNode(tree, "overlay-quick-carries")!;
+  const priorityRow = findNode(tree, "overlay-quick-priority-row")!;
+  expect(builds).not.toBeNull();
+  expect(win).not.toBeNull();
+  expect(priority).not.toBeNull();
+  expect(carries).not.toBeNull();
+  expect(builds.frame.x + builds.frame.width).toBeLessThanOrEqual(left.frame.x + left.frame.width + 1);
+  expect(win.frame.y).toBeGreaterThanOrEqual(builds.frame.y + builds.frame.height - 1);
+  expect(app.texts("id:overlay-quick-build").join(" ")).toContain("4 人成型");
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["胜率 79.6%"]);
+  expect(app.texts("id:overlay-quick-build").join(" ")).toContain("样本 103");
+  expect(imagesUnder(tree, "overlay-quick-builds")).toBe(2);
+  expect(priorityRow.children.length).toBe(4);
+  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×2,675");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("蓝霸符");
+  expect(carries.children.length).toBe(2);
+  expect(imagesUnder(tree, "overlay-quick-carries")).toBe(8);
+  expect(priority.frame.y + priority.frame.height).toBeLessThanOrEqual(
+    card.frame.y + card.frame.height - 11,
+  );
+  expect(carries.frame.y).toBe(Math.round(priority.frame.y) + 20);
+  expect(
+    Math.abs(
+      findNode(tree, "overlay-quick-carries-block")!.frame.x -
+        (priority.frame.x + priority.frame.width + 8),
+    ),
+  ).toBeLessThanOrEqual(1);
+  expect(carries.frame.x + carries.frame.width).toBeLessThanOrEqual(right.frame.x + right.frame.width + 1);
+  await app.screenshot("tmp/round7/quick-light.png");
+
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
+  await app.screenshot("tmp/round7/quick-dark.png");
+  await app.setColorScheme("light");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
 
   await app.press("label:装备");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-items") !== null);
   const itemsTree = app.layoutTree();
   expect(findNode(itemsTree, "overlay-quick")).toBeNull();
+  expect(findNode(itemsTree, "overlay-heroes")).not.toBeNull();
   expect(findNode(itemsTree, "overlay-priority-row")!.children.length).toBe(4);
   expect(app.texts("id:overlay-priority").join(" ")).toContain("×2,675");
   expect(app.texts("id:overlay-priority").join(" ")).not.toContain("反曲之弓");
   expect(findNode(itemsTree, "overlay-carries")!.children.length).toBe(2);
   expect(imagesUnder(itemsTree, "overlay-items")).toBeGreaterThanOrEqual(10);
-  await app.screenshot("tmp/overlay-r6-content-panel-items.png");
+  await app.screenshot("tmp/round7/quick-items.png");
 
   await app.press("label:变阵");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-groups") !== null);
@@ -443,7 +492,7 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(compsTree, "overlay-groups")!.children.length).toBe(1);
   expect(app.texts("id:overlay-win-rate")).toEqual(["79.6%"]);
   expect(imagesUnder(compsTree, "overlay-groups")).toBeGreaterThanOrEqual(2);
-  await app.screenshot("tmp/overlay-r6-content-panel-comps.png");
+  await app.screenshot("tmp/round7/quick-comps.png");
 
   await app.press("label:条件");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-dist") !== null);
@@ -457,7 +506,7 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(unitsTree, "overlay-dist")).toBeNull();
   expect(collect(unitsTree, "overlay-unit")).toHaveLength(9);
   expect(app.texts("id:overlay-star")).toEqual(["1★ 5.44"]);
-  await app.screenshot("tmp/overlay-r6-content-panel-units.png");
+  await app.screenshot("tmp/round7/quick-units.png");
 });
 
 test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片内", async () => {
@@ -474,16 +523,64 @@ test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片
   const host = findNode(tree, "overlay-host")!;
   const card = findNode(tree, "overlay-card")!;
   const board = findNode(tree, "overlay-board")!;
+  const left = findNode(tree, "overlay-quick-left")!;
+  const right = findNode(tree, "overlay-quick-right")!;
+  const heroes = findNode(tree, "overlay-heroes")!;
   expect(Math.round(host.frame.width)).toBe(780);
   expect(card.clipped).toBe(false);
   expect(board.clipped).toBe(false);
-  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  expect(left.frame.x + left.frame.width).toBeLessThan(right.frame.x);
+  expect(right.frame.x + right.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  expect(board.frame.x).toBeGreaterThanOrEqual(right.frame.x);
+  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(right.frame.x + right.frame.width + 1);
+  const cells = heroes.children ?? [];
+  expect(cells).toHaveLength(10);
+  const rows = new Set(cells.map((cell) => Math.round(cell.frame.y)));
+  expect(rows.size).toBe(1);
+  expect(cells[9]!.frame.x + cells[9]!.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  for (const name of ["overlay-quick-builds", "overlay-quick-win"]) {
+    const block = findNode(tree, name)!;
+    expect(block).not.toBeNull();
+    expect(block.frame.x).toBeGreaterThanOrEqual(left.frame.x);
+    expect(block.frame.x + block.frame.width).toBeLessThanOrEqual(left.frame.x + left.frame.width + 1);
+    expect(block.frame.y + block.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
+  }
+  expect(findNode(tree, "overlay-quick-priority")).not.toBeNull();
+  expect(findNode(tree, "overlay-quick-carries")).not.toBeNull();
+  expect(findNode(tree, "overlay-traits")).not.toBeNull();
   for (const image of typeNodes(card, "image")) {
     expect(image.frame.x).toBeGreaterThanOrEqual(card.frame.x + 11);
     expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
     expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
   }
-  expect(findNode(tree, "overlay-traits")).not.toBeNull();
+});
+
+test("悬浮窗内容：速览缺变阵与制胜条件数据时两块都不渲染", async () => {
+  const bareDetail = { ...richDetail, traits: [], conditions: [], placementDistribution: [] };
+  const bareNetwork = {
+    ...richNetwork,
+    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: { body: { code: 200, data: bareDetail } },
+    [`GET ${DATAJ}/comp/150/battle-builds?setId=19&gameVersion=19.2d`]: { body: { code: 200, data: [] } },
+  };
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: bareNetwork,
+    height: 1200,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-priority") !== null);
+  const tree = app.layoutTree();
+  expect(findNode(tree, "overlay-quick-left")).not.toBeNull();
+  expect(findNode(tree, "overlay-quick-builds")).toBeNull();
+  expect(findNode(tree, "overlay-quick-win")).toBeNull();
+  expect(findNode(tree, "overlay-traits")).toBeNull();
+  expect(app.texts().join(" ")).not.toContain("制胜条件");
+  expect(app.texts().join(" ")).not.toContain("变阵");
+  expect(findNode(tree, "overlay-quick-priority-row")!.children.length).toBe(4);
+  expect(findNode(tree, "overlay-quick-carries")!.children.length).toBe(2);
+  expect(findNode(tree, "overlay-board")!.clipped).toBe(false);
+  await app.screenshot("tmp/round7/quick-bare.png");
 });
 
 test("悬浮窗内容：分区空数据时不出现对应选项", async () => {
