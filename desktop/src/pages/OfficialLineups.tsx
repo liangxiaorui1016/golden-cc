@@ -63,7 +63,6 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
             <EntityHover
               season={props.season}
               entity={{ kind: "hero", id: unit().id, name: unit().name, picture: unit().picture, price: unit().price }}
-              hint={unit().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
             >
               <HeroPortrait
                 name={unit().name}

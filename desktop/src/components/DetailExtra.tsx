@@ -78,7 +78,7 @@ export function CompBattleBuilds(props: { compId: string; gameVersion: string; s
   };
   return (
     <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-      <SectionHeader title="阶段构筑" hint="按成型人数" />
+      <SectionHeader title="阶段构筑" />
       <If when={res.state() === "unresolved" || res.state() === "pending"}>
         <SectionLoading />
       </If>
@@ -112,7 +112,7 @@ export function CompTrend(props: { compId: string }) {
   const res = resource(async ({ signal, refetching }) => fetchCompTrend(props.compId, signal, refetching));
   return (
     <Panel class="gap-3 p-4">
-      <SectionHeader title="近况趋势" hint="每日前四率与平均排名" />
+      <SectionHeader title="近况趋势" />
       <If when={res.state() === "unresolved" || res.state() === "pending"}>
         <SectionLoading />
       </If>
@@ -139,7 +139,7 @@ export function Roster(props: { comp: CompDetail; season: OfficialSeason | null 
   };
   return (
     <Panel class="gap-3 p-4">
-      <SectionHeader title="英雄与装备" hint={`${props.comp.heroes.length} 名英雄`} />
+      <SectionHeader title="英雄与装备" />
       <View class="flex-row flex-wrap gap-2">
         <Each of={props.comp.heroes} key={(hero) => hero.id}>
           {(hero) => {

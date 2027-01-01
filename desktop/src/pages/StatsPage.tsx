@@ -57,7 +57,7 @@ const SORT_OPTIONS: SelectItem[] = [
   { value: "top4Rate", title: "前四率（高→低）" },
   { value: "topRate", title: "登顶率（高→低）" },
   { value: "playRate", title: "出场率（高→低）" },
-  { value: "sampleCount", title: "样本（高→低）" },
+  { value: "sampleCount", title: "场次（高→低）" },
 ];
 
 function rowId(row: AnyRow, kind: StatsKind): string {
@@ -202,7 +202,7 @@ function StatsHeader(props: { kind: StatsKind }) {
       <Text class="w-14 flex-none text-right text-xs text-muted-foreground">前四</Text>
       <Text class="w-14 flex-none text-right text-xs text-muted-foreground">登顶</Text>
       <Text class="w-14 flex-none text-right text-xs text-muted-foreground">出场</Text>
-      <Text class="w-16 flex-none text-right text-xs text-muted-foreground">样本</Text>
+      <Text class="w-16 flex-none text-right text-xs text-muted-foreground">场次</Text>
     </View>
   );
 }

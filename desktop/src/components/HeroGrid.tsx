@@ -1,4 +1,4 @@
-/** 资料库详情里的英雄网格：统一列宽、放大头像，名称/样本条/数字对齐在同一列宽内，窄宽度自动换行。 */
+/** 资料库详情里的英雄网格：统一列宽、放大头像，名称/场次条/数字对齐在同一列宽内，窄宽度自动换行。 */
 import { Text, View } from "nsh";
 import { formatCompact } from "../format";
 import { HeroPortrait } from "./HeroPortrait";
@@ -28,7 +28,7 @@ export function HeroGrid(props: { heroes: HeroItem[] }) {
             <Text class="w-full truncate text-center text-xs text-foreground">{hero().name}</Text>
             <If when={hero().sampleCount !== undefined && hero().sampleCount !== null}>
               <Text class="w-full text-center text-xs font-medium tabular-nums text-muted-foreground">
-                样本 {formatCompact(hero().sampleCount)}
+                {formatCompact(hero().sampleCount)} 场
               </Text>
             </If>
           </View>

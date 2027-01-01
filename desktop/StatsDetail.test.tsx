@@ -304,7 +304,7 @@ const hexCompRows = [
   },
 ];
 
-test("海克斯推荐英雄：按阵容样本加权聚合、降序截断，头像按官方 id 与名称兜底", () => {
+test("海克斯推荐英雄：按阵容场次加权聚合、降序截断，头像按官方 id 与名称兜底", () => {
   const season = {
     mode: "19",
     season: "S20",
@@ -342,7 +342,7 @@ test("海克斯推荐英雄：按阵容样本加权聚合、降序截断，头�
       [
         {
           compId: "9",
-          name: "空样本",
+          name: "空场次",
           sampleCount: 0,
           heroes: [{ heroId: "3566", name: "奎桑提", price: 3 }],
         },
@@ -373,9 +373,9 @@ test("海克斯详情：推荐英雄区块在指标条下方、适用阶段上�
   }
   expect(texts.some((text) => text.includes("套阵容"))).toBe(false);
   expect(texts.filter((text) => /^\d+\s*名/.test(text))).toEqual([]);
-  expect(texts).not.toContain("样本 140");
-  expect(texts).not.toContain("样本 100");
-  expect(texts).not.toContain("样本 40");
+  expect(texts).not.toContain("140 场");
+  expect(texts).not.toContain("100 场");
+  expect(texts).not.toContain("40 场");
   const strip = app.layout("text:前四率");
   const heroes = app.layout("text:推荐英雄");
   const stage = app.layout("text:适用阶段");

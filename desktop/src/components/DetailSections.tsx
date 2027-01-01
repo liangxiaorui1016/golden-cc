@@ -48,7 +48,7 @@ export function CompHeroStats(props: { compId: string; gameVersion: string; seas
       .slice(0, HERO_TOP);
   return (
     <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-      <SectionHeader title="英雄数据" hint={`按样本取前 ${HERO_TOP} 名`} />
+      <SectionHeader title="英雄数据" />
       <If when={res.state() === "unresolved" || res.state() === "pending"}>
         <SectionLoading />
       </If>
@@ -61,7 +61,7 @@ export function CompHeroStats(props: { compId: string; gameVersion: string; seas
             <TableHeader>
               <TableRow>
                 <TableHead class="min-w-0 flex-1">英雄</TableHead>
-                <TableHead class="w-16 flex-none items-end">样本</TableHead>
+                <TableHead class="w-16 flex-none items-end">场次</TableHead>
                 <TableHead class="w-16 flex-none items-end">出场</TableHead>
                 <TableHead class="w-14 flex-none items-end">均排</TableHead>
                 <TableHead class="w-14 flex-none items-end">前四</TableHead>
@@ -127,7 +127,7 @@ export function CompHexStats(props: { compId: string; gameVersion: string; seaso
       .slice(0, 8);
   return (
     <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-      <SectionHeader title="海克斯推荐" hint="按样本排序" />
+      <SectionHeader title="海克斯推荐" />
       <If when={res.state() === "unresolved" || res.state() === "pending"}>
         <SectionLoading />
       </If>
@@ -180,7 +180,7 @@ export function CompEquipStats(props: { compId: string; gameVersion: string; sea
       .slice(0, 8);
   return (
     <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-      <SectionHeader title="装备排行" hint="按样本排序" />
+      <SectionHeader title="装备排行" />
       <If when={res.state() === "unresolved" || res.state() === "pending"}>
         <SectionLoading />
       </If>

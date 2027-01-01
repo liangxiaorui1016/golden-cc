@@ -42,7 +42,7 @@ function RoundBars(props: { stats: RoundStat[]; tone: string }) {
         {(point) => (
           <View
             class="min-w-[150px] flex-1 gap-1.5 rounded-xl border border-border bg-background p-3"
-            accessibilityLabel={`阶段 ${point().roundLabel ?? "—"} 前四率 ${formatPercent(point().top4Rate)} 样本 ${formatCompact(point().sampleCount)}`}
+            accessibilityLabel={`阶段 ${point().roundLabel ?? "—"} 前四率 ${formatPercent(point().top4Rate)} ${formatCompact(point().sampleCount)} 场`}
           >
             <Text class="text-xs text-muted-foreground">{point().roundLabel ?? "—"}</Text>
             <Text class="text-xl font-semibold tabular-nums text-foreground">
@@ -50,7 +50,7 @@ function RoundBars(props: { stats: RoundStat[]; tone: string }) {
             </Text>
             <MeterBar value={point().top4Rate} tone={props.tone} />
             <Text class="text-xs tabular-nums text-muted-foreground">
-              样本 {formatCompact(point().sampleCount)}
+              {formatCompact(point().sampleCount)} 场
             </Text>
           </View>
         )}
@@ -87,7 +87,7 @@ function TierList(props: { tiers: TierRow[] }) {
                     {formatNumber(tier().stats?.avgPlacement)}
                   </Text>
                   <Text class="text-xs tabular-nums text-muted-foreground">
-                    {`样本 ${formatCompact(tier().stats?.sampleCount)}`}
+                    {`${formatCompact(tier().stats?.sampleCount)} 场`}
                   </Text>
                 </If>
               </View>
@@ -164,7 +164,6 @@ export function StatsDetail(props: {
     if (kind() === "trait") return traitHeroes(season(), trait().traitId) as StatTraitHero[];
     return [];
   };
-  const rounds = () => (kind() === "hex" ? hex().rounds ?? [] : []);
   const roundStats = () => (kind() === "hex" ? hex().roundStats ?? [] : []);
 
   const picture = () => {
@@ -270,7 +269,7 @@ export function StatsDetail(props: {
               value: formatPercent(row().playRate),
               meter: { value: row().playRate, tone: "bg-chart-3" },
             },
-            { label: "样本", value: formatCompact(row().sampleCount) },
+            { label: "场次", value: formatCompact(row().sampleCount) },
           ]}
         />
 
@@ -309,7 +308,7 @@ export function StatsDetail(props: {
             </If>
             <If when={hasHeroes()}>
               <Panel class="min-w-[420px] flex-[2] gap-3 p-4">
-                <SectionHeader title="推荐英雄" hint={`${heroes().length} 名`} accent={accent()} />
+                <SectionHeader title="推荐英雄" accent={accent()} />
                 <HeroGrid heroes={heroes()} />
               </Panel>
             </If>
@@ -322,11 +321,7 @@ export function StatsDetail(props: {
 
         <If when={kind() === "hex" && roundStats().length > 0}>
           <Panel class="gap-3 p-4">
-            <SectionHeader
-              title="适用阶段"
-              hint={rounds().join(" / ") || undefined}
-              accent={accent()}
-            />
+            <SectionHeader title="适用阶段" accent={accent()} />
             <RoundBars stats={roundStats()} tone={accent()} />
           </Panel>
         </If>
@@ -340,7 +335,7 @@ export function StatsDetail(props: {
 
         <If when={kind() === "trait" && tiers().length > 0}>
           <Panel class="gap-3 p-4">
-            <SectionHeader title="激活档位" hint={`${tiers().length} 档`} accent={accent()} />
+            <SectionHeader title="激活档位" accent={accent()} />
             <TierList tiers={tierRows()} />
           </Panel>
         </If>

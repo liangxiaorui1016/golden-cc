@@ -257,26 +257,26 @@ function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaNa
         <If when={battles().length > 0} else={<EmptyHint text="最近没有可见的对局。" />}>
           <View class="flex-row flex-wrap gap-4">
             <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-              <SectionHeader title="名次分布" hint={`近 ${battles().length} 局`} />
+              <SectionHeader title="名次分布" />
               <DistributionBars entries={distribution()} sampleCount={battles().length} />
             </Panel>
             <Panel class="min-w-[340px] flex-1 gap-3 p-4">
-              <SectionHeader title="最近对局" hint="由早到晚" />
+              <SectionHeader title="最近对局" />
               <PlacementBars battles={battles()} />
             </Panel>
           </View>
           <View class="flex-row flex-wrap items-start gap-4">
             <Panel class="min-w-[380px] flex-1 gap-3 p-4">
-              <SectionHeader title="常用英雄" hint="按出场次数" />
+              <SectionHeader title="常用英雄" />
               <HeroUsage battles={battles()} season={season()} />
             </Panel>
             <Panel class="min-w-[300px] flex-1 gap-3 p-4">
-              <SectionHeader title="胜率" hint="按当前赛季场次" />
+              <SectionHeader title="前四率与吃鸡率" />
               <PersonalRateBars top4Rate={top4Rate()} firstRate={firstRate()} />
             </Panel>
           </View>
           <Panel class="gap-2 p-4">
-            <SectionHeader title="近期对局" hint={`显示最近 ${Math.min(10, battles().length)} 局`} />
+            <SectionHeader title="近期对局" />
             <Each of={battles().slice(0, 10)} key={(battle) => battle.key}>
               {(battle) => (
                 <View class="flex-row items-center gap-3 border-b border-border py-2">

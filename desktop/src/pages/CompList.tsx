@@ -46,7 +46,7 @@ const SORT_OPTIONS: SelectItem[] = [
   { value: "top4Rate", title: "前四率（高→低）" },
   { value: "topRate", title: "登顶率（高→低）" },
   { value: "pickRate", title: "出场率（高→低）" },
-  { value: "sampleCount", title: "样本（高→低）" },
+  { value: "sampleCount", title: "场次（高→低）" },
 ];
 
 function sortValue(comp: CompSummary, key: string): number {

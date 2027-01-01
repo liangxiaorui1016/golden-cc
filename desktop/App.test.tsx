@@ -145,8 +145,8 @@ test("四个资料库：逐个打开、搜索并排序", async () => {
   await app.waitFor("蕾欧娜", { state: "gone" });
   await app.wait(200);
   await app.press("label:排序方式");
-  await app.waitFor("样本（高→低）");
-  await app.press("样本（高→低）");
+  await app.waitFor("场次（高→低）");
+  await app.press("场次（高→低）");
   await app.waitFor("搜索英雄");
 
   await app.press("role:button[装备]");
@@ -206,8 +206,8 @@ test("数据检索：选择英雄后按 AND 条件检索并查看结果", async 
   const app = await open("./App.tsx", openOptions);
   await app.waitFor("琴女17");
   await app.press("role:button[数据检索]");
-  await app.waitFor("按手牌反查阵容");
   await app.waitFor("检索条件");
+  await app.waitFor("从手牌开始反查");
   await app.waitFor("label:选择英雄", { timeout: 15000 });
   await app.wait(400);
   await app.press("label:选择英雄");

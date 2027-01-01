@@ -282,7 +282,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
               <Panel class="min-w-[420px] flex-1 gap-3 p-4">
                 <SectionHeader
                   title="阶段站位"
-                  hint={availableLevels().length > 0 ? "点击切换等级" : "暂无分阶段站位"}
                   action={
                     <If when={availableLevels().length > 0}>
                       <ToggleGroup

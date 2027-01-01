@@ -173,7 +173,6 @@ export function Board(props: {
                                       picture: item().picture,
                                       price: item().price,
                                     }}
-                                    hint={item().isCarry ? "主C · 点击查看完整资料" : "点击查看完整资料"}
                                   >
                                     <UnitPortrait unit={item()} size={size() - 4} />
                                   </EntityHover>

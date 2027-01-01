@@ -195,14 +195,10 @@ export function VideoSection(props: {
   };
   const list = () => videos() ?? [];
   const visible = () => loading() || !!videos.error() || list().length > 0;
-  const hint = () => {
-    if (loading() || videos.error()) return undefined;
-    return list().length > 0 ? `${list().length} 个视频 · 点击播放` : undefined;
-  };
   return (
     <If when={visible()}>
       <View class="gap-3">
-        <SectionHeader title="视频讲解" hint={hint()} accent={accent()} />
+        <SectionHeader title="视频讲解" accent={accent()} />
 
         <If when={loading()}>
           <View

@@ -79,7 +79,6 @@ function topRows(kind: StatsKind, rows: AnyRow[] | undefined, limit = 5): AnyRow
 function QuickTile(props: {
   icon: IconName;
   title: string;
-  hint: string;
   tone: string;
   ink: string;
   badge?: string;
@@ -90,7 +89,6 @@ function QuickTile(props: {
       variant="outline"
       size="md"
       accessibilityLabel={`打开${props.title}`}
-      accessibilityHint={props.hint}
       onPress={props.onPress}
       class="h-auto min-w-[210px] flex-1 flex-row items-center justify-start gap-3 rounded-2xl border-border bg-card px-3 py-3 text-left"
     >
@@ -106,7 +104,6 @@ function QuickTile(props: {
             </Badge>
           </If>
         </View>
-        <Text class="truncate text-xs text-muted-foreground">{props.hint}</Text>
       </View>
       <Icon name="chevron-right" size="sm" class="flex-none text-muted-foreground" />
     </Button>
@@ -158,7 +155,6 @@ function TopPanel(props: {
     <Panel class="min-w-[250px] flex-1 gap-2 p-4">
       <SectionHeader
         title={props.title}
-        hint="按出场率"
         accent={accent()}
         action={
           <Button variant="ghost" size="sm" accessibilityLabel={`查看全部${props.title}`} onPress={props.onMore}>
@@ -379,7 +375,6 @@ export function Home() {
           <QuickTile
             icon="search"
             title="数据检索"
-            hint="按手牌反查阵容"
             tone="bg-chart-1/10"
             ink="text-chart-1"
             onPress={goExplorer}
@@ -387,7 +382,6 @@ export function Home() {
           <QuickTile
             icon="archive"
             title="推荐阵容"
-            hint="阵容与运营思路"
             tone="bg-chart-2/10"
             ink="text-chart-2"
             onPress={goOfficial}
@@ -395,7 +389,6 @@ export function Home() {
           <QuickTile
             icon="info"
             title="公告"
-            hint="版本更新与活动"
             tone="bg-gold/10"
             ink="text-gold"
             onPress={goNews}
@@ -403,7 +396,6 @@ export function Home() {
           <QuickTile
             icon="check"
             title="我的收藏"
-            hint={`已收藏 ${favorites().comps.length + favorites().official.length} 项`}
             tone="bg-chart-3/10"
             ink="text-chart-3"
             badge={`${favorites().comps.length + favorites().official.length}`}
@@ -414,7 +406,6 @@ export function Home() {
         <View class="gap-3">
           <SectionHeader
             title="当前版本强势阵容"
-            hint="按梯队与平均排名"
             action={
               <Button variant="ghost" size="sm" onPress={goComps}>查看全部</Button>
             }
@@ -449,7 +440,7 @@ export function Home() {
         </View>
 
         <View class="gap-3">
-          <SectionHeader title="资料榜单" hint="按出场率排序的 Top 5" />
+          <SectionHeader title="资料榜单" />
           <If when={statsRes.error()}>
             {(error) => (
               <Alert variant="destructive" icon="octagon-x">
@@ -477,7 +468,6 @@ export function Home() {
         <View class="gap-3">
           <SectionHeader
             title="最新公告"
-            hint="最新版本与活动"
             action={
               <Button variant="ghost" size="sm" onPress={goNews}>全部公告</Button>
             }

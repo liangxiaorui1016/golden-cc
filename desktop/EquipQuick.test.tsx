@@ -234,7 +234,7 @@ test("装备速查：默认窗口与最小窗口两栏放得下且整页不滚�
   }
 });
 
-test("装备速查：点选散件出等式，同件合成也能出结果，成品可进详情", async () => {
+test("装备速查：点选基础装备出等式，同件合成也能出结果，成品可进详情", async () => {
   const app = await openQuick();
   expect(barTexts(app)).not.toContain("巨人捕手");
 

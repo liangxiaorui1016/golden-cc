@@ -111,12 +111,12 @@ async function capture(colorScheme: "light" | "dark") {
   await app.waitFor("资料榜单", { timeout: 30000 });
   await app.waitFor("最新公告", { timeout: 30000 });
   // 资料榜单的四个 Panel 只有在四项统计都返回后才渲染；等它们出现再截图，避免截到“—”占位。
-  await app.waitUntil(() => app.texts().filter((text) => text === "按出场率").length >= 4, { timeout: 30000 });
+  await app.waitUntil(() => app.texts().filter((text) => text === "前四率").length >= 4, { timeout: 30000 });
   await app.wait(4000);
   await app.screenshot(`shots/home-${colorScheme}.png`);
 
   await app.press("role:button[数据检索]");
-  await app.waitFor("按手牌反查阵容", { timeout: 30000 });
+  await app.waitFor("从手牌开始反查", { timeout: 30000 });
   await app.waitFor("检索条件", { timeout: 30000 });
   await app.waitFor("选择英雄（可多选）…", { timeout: 30000 });
   await app.wait(2500);
@@ -196,7 +196,7 @@ test("narrow window screenshots (1024): comp detail, equip detail and home", asy
     await app.screenshot(`shots/stats-equip-detail-1024-${colorScheme}.png`);
     await app.press("role:button[总览]");
     await app.waitFor("当前版本强势阵容");
-    await app.waitUntil(() => app.texts().filter((text) => text === "按出场率").length >= 4, { timeout: 20000 });
+    await app.waitUntil(() => app.texts().filter((text) => text === "前四率").length >= 4, { timeout: 20000 });
     await app.wait(2500);
     await app.screenshot(`shots/home-1024-${colorScheme}.png`);
   }

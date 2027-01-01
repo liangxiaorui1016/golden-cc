@@ -67,7 +67,7 @@ export function CompCard(props: {
         <View class="min-w-0 flex-1 gap-0.5">
           <Text class="truncate text-base font-semibold text-foreground">{props.comp.name}</Text>
           <Text class="text-xs text-muted-foreground">
-            {heroes().length} 名英雄 · 样本 {formatCompact(props.comp.sampleCount)}
+            {heroes().length} 名英雄 · {formatCompact(props.comp.sampleCount)} 场
           </Text>
         </View>
         <View class="flex-none items-end gap-0.5">

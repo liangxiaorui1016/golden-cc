@@ -555,8 +555,8 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(builds.frame.x + builds.frame.width).toBeLessThanOrEqual(left.frame.x + left.frame.width + 1);
   expect(win.frame.y).toBeGreaterThanOrEqual(builds.frame.y + builds.frame.height - 1);
   expect(app.texts("id:overlay-quick-build").join(" ")).toContain("4 人成型");
-  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["胜率 79.6%"]);
-  expect(app.texts("id:overlay-quick-build").join(" ")).toContain("样本 103");
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["79.6%"]);
+  expect(app.texts("id:overlay-quick-build").join(" ")).toContain("103 场");
   expect(imagesUnder(tree, "overlay-quick-builds")).toBe(2);
   expect(priorityRow.children.length).toBe(8);
   expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×4");
@@ -674,13 +674,13 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   const buildTexts = app.texts("id:overlay-quick-build");
   expect(buildTexts).toHaveLength(4);
   expect(buildTexts[0]).toContain("10 人成型");
-  expect(buildTexts[0]).toContain("样本 156");
-  expect(buildTexts[0]).not.toContain("胜率");
+  expect(buildTexts[0]).toContain("156 场");
+  expect(buildTexts[0]).not.toContain("%");
   expect(buildTexts[1]).toContain("6 人成型");
-  expect(buildTexts[1]).toContain("样本 64");
-  expect(buildTexts[1]).toContain("胜率 82.8%");
+  expect(buildTexts[1]).toContain("64 场");
+  expect(buildTexts[1]).toContain("82.8%");
   for (const text of buildTexts) expect(text).not.toContain("均排");
-  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["胜率 82.8%", "胜率 90.2%", "胜率 76.2%"]);
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["82.8%", "90.2%", "76.2%"]);
   expect(app.texts().join(" ")).not.toContain("—");
 
   const buildPeople = collect(tree, "overlay-quick-build-people");
@@ -699,10 +699,10 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     );
   }
   expect(app.texts("id:overlay-quick-build-sample")).toEqual([
-    "样本 156",
-    "样本 64",
-    "样本 133",
-    "样本 143",
+    "156 场",
+    "64 场",
+    "133 场",
+    "143 场",
   ]);
   const buildRows = collect(tree, "overlay-quick-build-heroes");
   expect(buildRows.map((row) => (row.children ?? []).length)).toEqual([10, 6, 5, 4]);
@@ -760,10 +760,15 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   expect(leveling.frame.y + leveling.frame.height).toBeLessThanOrEqual(carriesBlock.frame.y);
   expect(leveling.frame.x).toBeGreaterThanOrEqual(right.frame.x - 0.5);
   expect(Math.abs(leveling.frame.width - right.frame.width)).toBeLessThanOrEqual(1);
-  expect(app.texts("id:overlay-quick-leveling-title")).toEqual(["Leveling: Fast 10"]);
-  expect(app.texts("id:overlay-quick-leveling").join(" ")).toContain(
-    "Try to reach Lvl 10 as soon as possible.",
-  );
+  expect(app.texts("id:overlay-quick-leveling-title")).toEqual(["升级"]);
+  expect(app.texts("id:overlay-quick-leveling").join(" ")).not.toContain("Lvl");
+  const quickTexts = app.texts("id:overlay-quick").join(" ");
+  for (const banned of ["样本", "胜率", "散件", "Lvl", "Leveling"]) {
+    expect(quickTexts).not.toContain(banned);
+  }
+  for (const heading of ["升级", "海克斯与羁绊", "装备", "主C"]) {
+    expect(quickTexts).toContain(heading);
+  }
   const levelCells = collect(tree, "overlay-leveling-cell");
   expect(levelCells).toHaveLength(8);
   expect(new Set(levelCells.map((cell) => Math.round(cell.frame.y))).size).toBe(1);
@@ -773,14 +778,14 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     right.frame.x + right.frame.width + 1,
   );
   expect(app.texts("id:overlay-leveling-level")).toEqual([
-    "Lvl 2",
-    "Lvl 3",
-    "Lvl 4",
-    "Lvl 5",
-    "Lvl 6",
-    "Lvl 7",
-    "Lvl 8",
-    "Lvl 9",
+    "2 级",
+    "3 级",
+    "4 级",
+    "5 级",
+    "6 级",
+    "7 级",
+    "8 级",
+    "9 级",
   ]);
   expect(app.texts("id:overlay-leveling-round")).toEqual([
     "1-3",
@@ -935,7 +940,7 @@ test("悬浮窗内容：只有主C时出一张主C卡，主C副C都没有时整�
   );
 });
 
-test("悬浮窗内容：主C与副C旗标都没有时主C块不渲染、装备优先级占满右栏", async () => {
+test("悬浮窗内容：主C与副C旗标都没有时主C块不渲染、装备块占满右栏", async () => {
   const noCarryDetail = {
     ...realDetail,
     heroes: realDetail.heroes.map((hero) => ({ ...hero, isCarry: false, isSubCarry: false })),
@@ -958,7 +963,7 @@ test("悬浮窗内容：主C与副C旗标都没有时主C块不渲染、装备�
   const right = findNode(tree, "overlay-quick-right")!;
   expect(findNode(tree, "overlay-quick-carries-block")).toBeNull();
   expect(collect(tree, "overlay-quick-carry")).toHaveLength(0);
-  expect(app.texts().join(" ")).not.toContain("主C单位");
+  expect(app.texts().join(" ")).not.toContain("主C");
   const priorityBlock = findNode(tree, "overlay-quick-priority")!;
   expect(Math.abs(priorityBlock.frame.width - right.frame.width)).toBeLessThanOrEqual(1);
 });
@@ -1082,7 +1087,7 @@ test("悬浮窗内容：超过 10 个英雄时变阵头像截到 10 个带 +N、
   expect(Math.round(extra.frame.y)).toBeGreaterThanOrEqual(Math.round(row.frame.y));
 });
 
-test("悬浮窗内容：速览缺变阵与制胜条件数据时两块都不渲染", async () => {
+test("悬浮窗内容：速览缺变阵与海克斯羁绊数据时两块都不渲染", async () => {
   const bareDetail = { ...richDetail, traits: [], conditions: [], placementDistribution: [] };
   const bareNetwork = {
     ...richNetwork,
@@ -1102,7 +1107,7 @@ test("悬浮窗内容：速览缺变阵与制胜条件数据时两块都不渲�
   expect(findNode(tree, "overlay-quick-builds")).toBeNull();
   expect(findNode(tree, "overlay-quick-win")).toBeNull();
   expect(findNode(tree, "overlay-traits")).toBeNull();
-  expect(app.texts().join(" ")).not.toContain("制胜条件");
+  expect(app.texts().join(" ")).not.toContain("海克斯与羁绊");
   expect(app.texts().join(" ")).not.toContain("变阵");
   expect(findNode(tree, "overlay-quick-priority-row")!.children.length).toBe(8);
   expect(findNode(tree, "overlay-quick-carries")!.children.length).toBe(2);

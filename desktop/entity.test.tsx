@@ -114,7 +114,7 @@ test("阵容详情：棋盘、海克斯、装备、羁绊四类实体的悬停�
   await app.waitFor("站位棋盘");
 
   await app.hover("label:预览娑娜 >> nth=0");
-  await app.waitFor("主C · 点击查看完整资料", { timeout: 15000 });
+  await app.waitFor("点击查看完整资料", { timeout: 15000 });
   await app.wait(200);
   await app.press("label:预览娑娜 >> nth=0");
   await app.waitFor("关闭", { timeout: 15000 });
@@ -187,7 +187,7 @@ test("推荐阵容：卡片英雄悬停简介与点击弹窗", async () => {
   await app.press("role:button[推荐阵容]");
   await app.waitFor("爵士拼多多-金克丝");
   await app.hover("label:预览伊莉丝");
-  await app.waitFor("主C · 点击查看完整资料", { timeout: 15000 });
+  await app.waitFor("点击查看完整资料", { timeout: 15000 });
   await app.waitFor("1 费 · 爵士乐");
   await app.wait(200);
   await app.press("label:预览伊莉丝");
@@ -209,7 +209,7 @@ test("版本变动：卡片图标悬停显示简介卡，点击仍开变动详�
   await app.waitFor("关闭", { state: "gone" });
   await app.wait(300);
   await app.hover("label:预览安妮 >> nth=0");
-  await app.waitFor("点击查看变动详情", { timeout: 15000 });
+  await app.waitFor("点击查看完整资料", { timeout: 15000 });
   await app.waitFor("获得持续4秒的300(【法术加成】)护盾。", { timeout: 15000 });
   await app.waitFor("2 费");
 });

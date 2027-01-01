@@ -176,7 +176,7 @@ function ChangeCard(props: {
     >
       <If when={entity()} else={<ChangeArt item={item()} size={48} />}>
         {(ref) => (
-          <EntityHover season={props.season} entity={ref()} hint="点击查看变动详情">
+          <EntityHover season={props.season} entity={ref()}>
             <ChangeArt item={item()} size={48} />
           </EntityHover>
         )}
@@ -209,7 +209,7 @@ function GroupsView(props: {
     <Each of={props.groups} key={(group) => group.category}>
       {(group) => (
         <View class="gap-2">
-          <SectionHeader title={group().label} hint={`${group().total} 项`} />
+          <SectionHeader title={group().label} />
           <View class="flex-row flex-wrap gap-3">
             <Each of={groupItems(group())} key={(item) => item.id}>
               {(item) => (

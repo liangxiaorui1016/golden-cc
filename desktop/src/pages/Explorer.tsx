@@ -62,7 +62,7 @@ function rowId(kind: PickKind, row: AnyRow): string {
   return String(trait.traitTierId ?? trait.traitId ?? "");
 }
 
-/** 同名条目只保留样本量最大的一行（与 CLI 名称解析口径一致），选项按样本量倒序。 */
+/** 同名条目只保留场次最多的一行（与 CLI 名称解析口径一致），选项按场次倒序。 */
 function toSelectItems(kind: PickKind, rows: AnyRow[]): SelectItem[] {
   const byName = new Map<string, { value: string; samples: number }>();
   for (const row of rows) {
@@ -168,7 +168,7 @@ export function Explorer() {
       <If when={!statsRes.error()}>
         <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
           <Panel class="gap-3 p-4">
-            <SectionHeader title="检索条件" hint="英雄 / 装备 / 羁绊 / 海克斯" />
+            <SectionHeader title="检索条件" />
             <If when={!statsRes()}>
               <View class="flex-row flex-wrap gap-3">
                 <View class="min-w-[220px] flex-1 gap-1.5">
@@ -255,10 +255,7 @@ export function Explorer() {
           <If when={requested() && !searching() && !result.error() ? resultsReady() : null}>
             {(ready) => (
               <View class="gap-3">
-                <SectionHeader
-                  title="检索结果"
-                  hint={`${ready().comps.length} 套阵容 · 相关对局 ${formatCompact(ready().overview?.battleCount)}`}
-                />
+                <SectionHeader title="检索结果" />
                 <StatStrip
                   items={[
                     { label: "命中阵容", value: `${ready().comps.length} 套` },

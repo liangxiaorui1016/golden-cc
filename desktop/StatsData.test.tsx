@@ -63,7 +63,7 @@ const kdaTiers: TraitStatsRow[] = [
   },
 ];
 
-test("羁绊归一化：数据源每档一行，合并成一羁绊一行，样本求和、比率按样本加权、出场率相加", () => {
+test("羁绊归一化：数据源每档一行，合并成一羁绊一行，场次求和、比率按场次加权、出场率相加", () => {
   const rows = normalizeStatsRows("trait", kdaTiers);
   expect(rows.length).toBe(1);
   const row = rows[0];
@@ -154,8 +154,8 @@ test("资料库羁绊列表：同一羁绊的多档行只出现一行，并显�
   await app.waitFor("3 档");
   await app.waitFor("4.70");
   await app.waitFor("2.74");
-  await app.waitFor("样本 1,814");
-  await app.waitFor("样本 2.7万");
+  await app.waitFor("1,814 场");
+  await app.waitFor("2.7万 场");
   const detail = app.texts();
   expect(detail).toContain("4.70");
   expect(detail.filter((text) => text === "暂无数据").length).toBe(0);

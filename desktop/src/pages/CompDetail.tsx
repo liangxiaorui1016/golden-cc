@@ -56,7 +56,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
   const meta = () => {
     if (!comp()) return "正在读取阵容详情…";
-    return `样本 ${formatCompact(comp()?.sampleCount)} 场`;
+    return `${formatCompact(comp()?.sampleCount)} 场`;
   };
 
   const copyCode = async () => {
@@ -157,14 +157,14 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                 { label: "前四率", value: formatPercent(item().top4Rate) },
                 { label: "登顶率", value: formatPercent(item().topRate) },
                 { label: "出场率", value: formatPercent(item().pickRate) },
-                { label: "样本场次", value: formatCompact(item().sampleCount) },
+                { label: "场次", value: formatCompact(item().sampleCount) },
               ]}
             />
 
             <View class="flex-row flex-wrap gap-4">
               <View class="min-w-[420px] flex-1 gap-4">
                 <Panel class="gap-3 p-4">
-                  <SectionHeader title="站位棋盘" hint="4×7 · 前排在上、后排在下" />
+                  <SectionHeader title="站位棋盘" />
                   <Board units={boardUnitsFromComp(item(), season())} season={season()} />
                   <Text class="text-xs text-muted-foreground">
                     描边表示费用 · 角标为推荐装备
@@ -175,7 +175,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
               <View class="w-72 flex-none gap-4">
                 <Panel class="gap-2.5 p-4">
-                  <SectionHeader title="羁绊" hint={`${item().traits.length} 个`} />
+                  <SectionHeader title="羁绊" />
                   <If when={item().traits.length > 0} else={<EmptyHint text="暂无羁绊数据" />}>
                     <View class="flex-row flex-wrap gap-2">
                       <Each of={item().traits} key={(trait) => trait.id}>
@@ -193,10 +193,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                 </Panel>
 
                 <Panel class="gap-2 p-4">
-                  <SectionHeader
-                    title="名次分布"
-                    hint={`第 1–8 名 · 共 ${formatCompact(item().sampleCount)} 场`}
-                  />
+                  <SectionHeader title="名次分布" />
                   <DistributionBars
                     entries={item().placementDistribution}
                     sampleCount={item().sampleCount}

@@ -94,8 +94,6 @@ const PRIORITY_SKIP = ["基础装备", "转职纹章"];
 const SYNTHESIS_FIELDS = ["synthesis1", "synthesis2"];
 const CARRY_ROLE_MAIN = "主C";
 const CARRY_ROLE_SUB = "副C";
-const LEVELING_TITLE = "Leveling: Fast 10";
-const LEVELING_SUBTITLE = "Try to reach Lvl 10 as soon as possible.";
 const LEVELING_ROWS: { level: number; round: string; gold: number }[] = [
   { level: 2, round: "1-3", gold: 0 },
   { level: 3, round: "1-4", gold: 2 },
@@ -641,23 +639,23 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
           testID="overlay-quick-build-meta"
           class="min-w-0 flex-1 flex-row items-center justify-end gap-1"
         >
-          <If when={sample() !== null}>
-            <Text
-              testID="overlay-quick-build-sample"
-              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
-            >
-              {`样本 ${formatCompact(sample())}`}
-            </Text>
-          </If>
-          <If when={sample() !== null && win() !== null}>
-            <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
-          </If>
           <If when={win() !== null}>
             <Text
               testID="overlay-quick-win-rate"
               class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
             >
-              {`胜率 ${formatPercent(win())}`}
+              {formatPercent(win())}
+            </Text>
+          </If>
+          <If when={sample() !== null && win() !== null}>
+            <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
+          </If>
+          <If when={sample() !== null}>
+            <Text
+              testID="overlay-quick-build-sample"
+              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
+            >
+              {`${formatCompact(sample())} 场`}
             </Text>
           </If>
         </View>
@@ -796,9 +794,8 @@ function QuickLeveling() {
           testID="overlay-quick-leveling-title"
           class="text-xs font-semibold leading-4 text-foreground"
         >
-          {LEVELING_TITLE}
+          升级
         </Text>
-        <Text class="text-[11px] leading-4 text-muted-foreground">{LEVELING_SUBTITLE}</Text>
       </View>
       <View
         testID="overlay-leveling-row"
@@ -816,7 +813,7 @@ function QuickLeveling() {
                 testID="overlay-leveling-level"
                 class="flex-none text-[11px] leading-4 text-muted-foreground"
               >
-                {`Lvl ${row().level}`}
+                {`${row().level} 级`}
               </Text>
               <Text
                 testID="overlay-leveling-round"
@@ -873,8 +870,7 @@ function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[]
       class="w-full flex-none flex-col gap-1.5 border-t border-border pt-2"
     >
       <View class="w-full flex-col gap-0.5">
-        <Text class="text-xs font-semibold leading-4 text-foreground">制胜条件</Text>
-        <Text class="text-[11px] leading-4 text-muted-foreground">条件强化与关键羁绊</Text>
+        <Text class="text-xs font-semibold leading-4 text-foreground">海克斯与羁绊</Text>
       </View>
       <If when={props.hexes.length > 0}>
         <View
@@ -918,9 +914,8 @@ function QuickPriority(props: { basics: PriorityBasic[] }) {
           testID="overlay-quick-priority-title"
           class="text-xs font-semibold leading-4 text-foreground"
         >
-          装备优先级
+          装备
         </Text>
-        <Text class="text-[11px] leading-4 text-muted-foreground">优先给主C的散件</Text>
       </View>
       <View
         testID="overlay-quick-priority-row"
@@ -948,9 +943,8 @@ function QuickCarries(props: { carries: QuickCarry[] }) {
           testID="overlay-quick-carries-title"
           class="text-xs font-semibold leading-4 text-foreground"
         >
-          主C单位
+          主C
         </Text>
-        <Text class="text-[11px] leading-4 text-muted-foreground">终局装备持有者</Text>
       </View>
       <View
         testID="overlay-quick-carries"

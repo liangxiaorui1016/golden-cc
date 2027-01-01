@@ -30,7 +30,6 @@ export function Favorites() {
         <Panel class="gap-3 p-4">
           <SectionHeader
             title="收藏的阵容"
-            hint="开黑/上分常用"
             action={
               <Button variant="ghost" size="sm" onPress={goComps}>去阵容排行</Button>
             }
@@ -47,7 +46,7 @@ export function Favorites() {
                     <View class="min-w-0 flex-1 gap-0.5">
                       <Text class="truncate text-sm font-medium text-foreground">{item().name}</Text>
                       <Text class="text-xs text-muted-foreground">
-                        均排 {formatNumber(item().avgPlacement)} · 前四 {formatPercent(item().top4Rate)} · 样本 {formatCompact(item().sampleCount)}
+                        均排 {formatNumber(item().avgPlacement)} · 前四 {formatPercent(item().top4Rate)} · {formatCompact(item().sampleCount)} 场
                       </Text>
                     </View>
                     <Button
@@ -78,7 +77,6 @@ export function Favorites() {
         <Panel class="gap-3 p-4">
           <SectionHeader
             title="收藏的推荐阵容"
-            hint="带阵容码与运营思路"
             action={
               <Button variant="ghost" size="sm" onPress={goOfficial}>去推荐阵容</Button>
             }
