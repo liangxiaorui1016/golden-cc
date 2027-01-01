@@ -4,11 +4,11 @@ import { openEntity } from "../../data/entity";
 import type { OfficialSeasonEntry } from "../../data/types";
 import { GameIcon } from "../GameIcon";
 
-const GAP = 12;
-const MIN_CARD = 176;
-const MIN_COLS = 3;
-const MAX_COLS = 6;
-const ICON = 64;
+const GAP = 10;
+const MIN_CARD = 132;
+const MIN_COLS = 2;
+const MAX_COLS = 4;
+const ICON = 48;
 
 function cardColumns(width: number): number {
   if (width <= 0) return MIN_COLS;
@@ -29,7 +29,7 @@ function EquipCard(props: { entry: OfficialSeasonEntry; width: number }) {
       role="button"
       testID="equip-card"
       accessibilityLabel={props.entry.name}
-      class="flex-none items-center gap-1.5 rounded-xl border border-border bg-card px-2 py-3 transition-colors duration-150 hover:border-gold/50 hover:bg-muted/40 motion-reduce:transition-none"
+      class="flex-none items-center gap-1 rounded-xl border border-border bg-card px-2 py-2 transition-colors duration-150 hover:border-gold/50 hover:bg-muted/40 motion-reduce:transition-none"
       style={{ width: props.width }}
       onPress={() =>
         openEntity({
@@ -54,7 +54,11 @@ export function EquipCardGrid(props: { entries: OfficialSeasonEntry[] }) {
   const cols = () => cardColumns(width());
   const itemWidth = () => cardWidth(width(), cols());
   return (
-    <View testID="equip-cards" class="flex-none" onLayout={(event) => width.set(event.bounds.size.width)}>
+    <View
+      testID="equip-cards"
+      class="w-full flex-none"
+      onLayout={(event) => width.set(event.bounds.size.width)}
+    >
       <If
         when={entries().length > 0}
         else={

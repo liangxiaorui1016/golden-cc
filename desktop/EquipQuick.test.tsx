@@ -145,7 +145,9 @@ const equipNetwork = {
   [`GET ${GTIMG_JS}/19/19.19.4-S20/equip.js`]: { body: equipPayload },
 };
 
-const options = { ...openOptions, network: equipNetwork, height: 1800 };
+const options = { ...openOptions, network: equipNetwork, height: 800 };
+const defaultWindow = { ...realOptions, width: 1280, height: 820 };
+const minWindow = { ...realOptions, width: 1024, height: 680 };
 
 function collectLabels(node: AccessibilityNode | null): string[] {
   if (!node) return [];
@@ -173,7 +175,7 @@ async function openQuick(extra?: Parameters<typeof open>[1]) {
 
 const barTexts = (app: Awaited<ReturnType<typeof open>>) => app.texts("id:equip-result").join("|");
 
-test("装备速查：10×10 合成矩阵铺满宽度，分类卡片栅格紧随其后", async () => {
+test("装备速查：10×10 合成矩阵缩小，右栏卡片与矩阵并排同屏", async () => {
   const app = await openQuick();
   expectBasics(app);
   const labels = collectLabels(app.accessibility());
@@ -191,8 +193,44 @@ test("装备速查：10×10 合成矩阵铺满宽度，分类卡片栅格紧随�
   expect(app.texts()).toContain("中娅悖论");
   expect(app.texts()).toContain("英雄复制器");
   const matrix = app.layout("id:equip-matrix");
+  const cards = app.layout("id:equip-cards");
+  const bar = app.layout("id:equip-result");
+  const columns = app.layout("id:equip-columns");
   expect(matrix).not.toBeNull();
-  expect(matrix?.width ?? 0).toBeGreaterThan(900);
+  expect(cards).not.toBeNull();
+  expect(bar).not.toBeNull();
+  expect(columns).not.toBeNull();
+  expect((matrix?.width ?? 0) as number).toBeLessThan(640);
+  expect((matrix?.width ?? 0) as number).toBeGreaterThan(480);
+  expect((cards?.x ?? 0) - ((matrix?.x ?? 0) + (matrix?.width ?? 0))).toBeGreaterThanOrEqual(8);
+  expect((bar?.y ?? 0) - ((matrix?.y ?? 0) + (matrix?.height ?? 0))).toBeLessThanOrEqual(24);
+  expect((columns?.y ?? 0) + (columns?.height ?? 0) - ((bar?.y ?? 0) + (bar?.height ?? 0))).toBeLessThanOrEqual(12);
+});
+
+test("装备速查：默认窗口与最小窗口两栏放得下且整页不滚动", async () => {
+  for (const view of [defaultWindow, minWindow]) {
+    const app = await open("./EquipQuickHarness.tsx", view);
+    await app.waitFor("label:暴风之剑");
+    const matrix = app.layout("id:equip-matrix");
+    const bar = app.layout("id:equip-result");
+    const cards = app.layout("id:equip-cards");
+    const list = app.layout("id:equip-list");
+    const columns = app.layout("id:equip-columns");
+    expect(matrix && bar && cards && list && columns).toBeTruthy();
+    if (!matrix || !bar || !cards || !list || !columns) return;
+    expect(matrix.width).toBeLessThan(640);
+    expect(matrix.width).toBeGreaterThan(320);
+    expect(cards.x - (matrix.x + matrix.width)).toBeGreaterThanOrEqual(8);
+    expect(Math.round(list.x + list.width)).toBeLessThanOrEqual(view.width - 24);
+    expect(list.width).toBeGreaterThan(300);
+    expect(Math.round(columns.y + columns.height)).toBeLessThanOrEqual(view.height - 24);
+    expect(Math.round(list.y + list.height)).toBeLessThanOrEqual(view.height - 24);
+    expect(Math.round(bar.y + bar.height)).toBeLessThanOrEqual(view.height - 24);
+    expect(Math.round(columns.y + columns.height - (bar.y + bar.height))).toBeLessThanOrEqual(12);
+    expect(list.clipped).toBe(false);
+    expect(bar.clipped).toBe(false);
+    app.dispose();
+  }
 });
 
 test("装备速查：点选散件出等式，同件合成也能出结果，成品可进详情", async () => {
@@ -261,7 +299,7 @@ test("装备速查：分类 Tabs 切换与搜索过滤卡片", async () => {
 });
 
 test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵，卡片随分类变化", async () => {
-  const app = await open("./EquipQuickHarness.tsx", { ...realOptions, height: 1800 });
+  const app = await open("./EquipQuickHarness.tsx", { ...realOptions, height: 800 });
   await app.waitFor("label:暴风之剑");
   expectBasics(app);
   const forgedLabels = collectLabels(app.accessibility()).filter((label) => label.includes("合成"));
@@ -286,18 +324,18 @@ test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵，卡片随�
 });
 
 test("装备速查：浅色与深色截图", async () => {
-  for (const colorScheme of ["light", "dark"] as const) {
-    const app = await open("./EquipQuickHarness.tsx", {
-      ...realOptions,
-      width: 1072,
-      height: 1500,
-      colorScheme,
-    });
+  for (const shot of [
+    { ...defaultWindow, colorScheme: "light" as const, file: "tmp/equip-quick-r3-light.png" },
+    { ...defaultWindow, colorScheme: "dark" as const, file: "tmp/equip-quick-r3-dark.png" },
+    { ...minWindow, colorScheme: "light" as const, file: "tmp/equip-quick-r3-min.png" },
+  ]) {
+    const app = await open("./EquipQuickHarness.tsx", shot);
     await app.waitFor("label:暴风之剑");
     await app.press("label:暴风之剑加反曲之弓合成巨人捕手");
     await app.waitFor("label:查看巨人捕手");
+    await app.hover("装备速查");
     await app.wait(400);
-    await app.screenshot(`tmp/equip-quick-r2-${colorScheme}.png`);
+    await app.screenshot(shot.file);
     app.dispose();
   }
 });

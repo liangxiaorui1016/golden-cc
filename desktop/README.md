@@ -109,7 +109,7 @@ nsh run
 
 ### 10.5 工具 · 装备速查 / 对局悬浮窗
 - 侧栏在「资料库」与「AI」之间新增「工具」分组：装备速查（icon `tag`）与悬浮窗（icon `eye`），两页各自独立、互不嵌套。
-- 装备速查（`EquipQuickPage`）：页头「装备速查」+ 眉题「工具」，主体是 10×10 合成矩阵——顶部一行与左侧一列是基础装备官方图标（官方 `equip.js` 里 `type: "基础装备"` 的条目，按 id 排序），交叉格是能合成的成品官方图标（按 `synthesis1` / `synthesis2` 建对索引，对角线是同件合成，无成品的格留空）；格宽按面板宽度自适应（32–86px，分母是基础装备数 + 1，正好铺满）。鼠标悬浮格出 HoverCard（成品图标 + 名称，锚在右侧）；点击格在等宽结果条显示「散件 + 散件 = 成品」等式，成品可点开装备详情弹窗；结果条下方是分类 Tabs（按 `type` 计数，窄窗横向滚动）+ 搜索框，再往下是随宽度自适应的装备卡片栅格（官方图标 + 名称，点击弹详情，无结果显示「没有匹配的装备」）。
+- 装备速查（`EquipQuickPage`）：页头「装备速查」+ 眉题「工具」，主体是左右两栏（`flex-row`，整页不做纵向滚动；左栏固定宽、右栏 `flex-1 min-w-0`）。左栏是圆角面板里的 10×10 合成矩阵——顶部一行与左侧一列是基础装备官方图标（官方 `equip.js` 里 `type: "基础装备"` 的条目，按 id 排序），交叉格是能合成的成品官方图标（按 `synthesis1` / `synthesis2` 建对索引，对角线是同件合成，无成品的格留空）、格间距 4px，格宽按内容区可用宽高同时算并夹在 32–48px（`onLayout` 量一次，默认窗口约 44–48px，一屏看完 11 行不滚动）；等宽结果条（高 88px）紧贴矩阵下方。右栏从上到下是分类 Tabs（按 `type` 计数，放不下的收进末尾「更多」菜单）+ 搜索框 + 装备卡片栅格（按可用宽度自适应 2–4 列等宽，卡片官方图标 48px + 名称，区域内部自己纵向滚动，点击弹详情，无结果显示「没有匹配的装备」）。鼠标悬浮格出 HoverCard（成品图标 + 名称，锚在右侧）；点击格在结果条显示「散件 + 散件 = 成品」等式，成品可点开装备详情弹窗。
 - 对局悬浮窗（`OverlayPage` + `src/overlay.ts`）：开启后弹出独立置顶无边框小窗 `520` 宽、高度贴合内容（`OVERLAY_SIZE` 初始 244，`OverlayContent` 量出内容高后 `setBounds` 跟随）（`id: "overlay"`、`kind: "overlay"`、`title: "悬浮窗"`、`level: "floating"`、`frame: "none"`、`titleBar: { style: "hidden", controls: "app" }`、`resizable: false`、`restoreBounds: false`、`taskbar: false`、`transparent: true`、`focusable: false`、`activate: false`；初始位置在主屏 `visibleBounds` 右侧留 24px、顶部留 80px）。窗口是**纯展示**：根节点自绘 `rounded-2xl border border-border bg-card` 卡片，内容从上到下为「顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点）→ 英雄行（每个上阵英雄官方头像 42px + 下方独立一行装备官方图标 14px，最多 3 件，10 人也保持单行）→ 羁绊行（只列达到至少一档的羁绊：官方图标 26px + 激活数 + 各档阈值刻度，达到的那一档金色）」；窗内没有任何可点控件（非激活浮窗收不到鼠标点击）。
 - 悬浮窗数据：现用阵容取 `fetchCompRank` 当前版本梯队前 6 套，或「我的收藏」的 `favorites().comps`；选中后以 `${gameVersion}\0${compId}` 为键 `fetchCompDetail` 取英雄与装备，`loadOfficialSeason` 提供官方图、`traitTiers` 给出各档阈值；羁绊按 `checkId` 统计件数（`season.traits` 取不到 id 时按 `checkId` 回退），只显示达到至少一档的羁绊，详情请求失败显示「加载失败」。预览与真实窗共用同一份 `OverlayContent`。
 - 全局热键（`nsh/desktop` 的 `GlobalShortcut`）：`Ctrl+Shift+O` 显示/隐藏悬浮窗（未开启时开启），`Ctrl+Shift+I` 下一套阵容；`register` 返回 false 时页面显示「热键被占用」，headless 宿主下该状态为空不显示。`stopOverlay()` 会 `unregisterAll` 热键、关窗并复位索引与热键状态。
@@ -218,7 +218,7 @@ desktop/
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
     components/               # AppTitleBar/HeroPortrait/Board/TierBadge/DetailHero/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
       overlay/OverlayContent.tsx   # 悬浮窗内容（顶栏 + 英雄行 + 羁绊行），窗口与页面预览共用，量高回报 overlay.ts
-      equipQuick/                  # 装备速查：EquipMatrix（合成矩阵）/ EquipResult（等式结果条）/ EquipFilters（分类 Tabs + 搜索）/ EquipCardGrid（卡片栅格）/ EquipArt / matrix.ts（合成对索引）
+      equipQuick/                  # 装备速查：EquipQuickView（左矩阵 + 右列表两栏）/ EquipMatrix（合成矩阵）/ EquipResult（等式结果条）/ EquipFilters（分类 Tabs + 搜索）/ EquipCardGrid（卡片栅格）/ EquipArt / matrix.ts（合成对索引）/ layout.ts（两栏尺寸计算）
     pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/SettingsPage/HexDetailPage/EquipQuickPage/OverlayPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
   DESIGN.md                   # 信息架构、视觉体系、动效清单
@@ -383,6 +383,12 @@ Skills：
 - 新增 `StatsData.test.tsx` 4 条（`normalizeStatsRows` 口径 2 条 + 资料库羁绊列表 / 总览资料榜单 / 数据检索选项 2 条 UI 回归）与 `StatsListHarness.tsx`；`test-fixtures.ts` 的 K/DA 夹具改为真实三档行（含 `traitTierId` 85630101/102/103），旧夹具每羁绊只有一行掩盖了这个 bug。
 - 验证：`nsh check` 0 类型错误；`nsh build` 通过；全量 `nsh test --target windows --headless` = **66 tests: 66 passed, 0 failed**。
 - 截图自查：`tmp/round7/stats-trait-list-{light,dark}.png`、`stats-trait-search-{light,dark}.png`、`stats-trait-detail-{light,dark}.png`。
+
+## 验证记录（2027-01-01 第三轮，装备速查改两栏）
+
+- 用户看真机截图后要求：留白少 ≠ 把图做大——原矩阵格 86px，一屏只看 7 行要上下滚、放大发糊。
+- 装备速查改为「左矩阵 + 右列表」两栏：左栏矩阵格压到 32–48px（默认窗口 44–48px，一屏看完 11 行不滚动）+ 88px 等宽结果条紧贴其下；右栏分类 Tabs（放不下的进「更多」菜单）+ 搜索 + 2–4 列等宽卡片栅格（48px 图标，区域内部自己滚动）。整页不再纵向滚动，窗口最小宽（1024 逻辑宽，内容区 816）两栏也放得下。
+- `EquipQuick.test.tsx` 同步改断言：矩阵宽 < 640、矩阵与卡片并排同屏、结果条到栏底无大空白；新增「默认窗口与最小窗口两栏放得下且整页不滚动」（1280×820 与 1024×680 两档，`EquipQuickHarness` 补上 40px 标题栏与 208px 侧栏占位以还原真实内容区）。`nsh check` 0 类型错误；`nsh test EquipQuick.test.tsx --target windows --headless` = **7 tests: 7 passed**；截图 `tmp/equip-quick-r3-light.png` / `-dark.png`（1280×820）与 `-min.png`（1024×680）自查：无纵向滚动、矩阵与结果条与卡片同屏、无大片空白、图标清晰。
 
 ## 验证记录（2027-01-01，工具：装备速查 / 对局悬浮窗）
 
