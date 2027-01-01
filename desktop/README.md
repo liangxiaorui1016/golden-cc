@@ -115,7 +115,7 @@ nsh run
 - 拖动与位置记忆：顶栏整条设 `desktop={{ windowDrag: true }}`（只在渲染于悬浮窗自身时打开：测试宿主里同一份内容用的是主窗，`windowDrag` 保持 `false`），两种样式都是这一条把手，内部没有按压控件；`WindowAttributes` 组合为 `movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`pointerEvents: "auto"`，`activate` 随样式：紧凑条 `false`、完整面板 `true`（切样式用 `WindowRef.set` 同步）。位置在 `WindowRef.on("boundsChange")`（拖动结束）以及隐藏/关闭时写入 `Storage("golden-cc.overlay-origin")`；下次打开优先用它作 `defaultPosition`，并按窗口所在屏（origin 命中 `displays()` 里 `visibleBounds` 的那块，命中不到才退回主屏）clamp（窗不跑出屏幕），没有存档才用默认位置；样式切换只改高度不改位置。悬浮窗当前不可见时切样式只记样式、不动窗口属性，等 `showOverlay` 时再套 `activate` 与宽高，不会把隐藏的窗弹出来抢焦点。
 - 悬浮窗数据：现用阵容取 `fetchCompRank` 当前版本梯队前 6 套，或「我的收藏」的 `favorites().comps`；选中后以 `${gameVersion}\0${compId}` 为键 `fetchCompDetail` 取英雄与装备，`loadOfficialSeason` 提供官方图、`traitTiers` 给出各档阈值；羁绊按 `checkId` 统计件数（`season.traits` 取不到 id 时按 `checkId` 回退），只显示达到至少一档的羁绊，且单档门槛为 1 的独有羁绊不显示，详情请求失败显示「加载失败」。内容只在真实悬浮窗（和测试宿主）里渲染。
 - 全局热键（`nsh/desktop` 的 `GlobalShortcut`）：`Ctrl+Shift+O` 显示/隐藏悬浮窗（未开启时开启），`Ctrl+Shift+I` 下一套阵容；`register` 返回 false 时页面显示「热键被占用」，headless 宿主下该状态为空不显示。`stopOverlay()` 会 `unregisterAll` 热键、关窗并复位索引与热键状态。
-- 悬浮窗页面（没有任何「预览」，页面不渲染悬浮窗内容的副本）：页头下方一条整行的控制条 `Panel`（官方 logo +「对局悬浮窗」+「开启悬浮窗 / 关闭悬浮窗」+ 样式 `ToggleGroup`「紧凑条 / 完整面板」+ 来源 `ToggleGroup`「强势阵容 / 我的收藏」+「上一套 / 下一套」按钮（少于 2 套时禁用）+ 两块键帽式热键提示（`Kbd`）+ 状态文案），`flex-wrap` 换行、高度固定不随样式变；下面 `Scroll` 内铺满整行的阵容卡片等宽栅格（`repeat(auto-fill, minmax(300px, 1fr))`，1280 宽 3 列、1024 宽 2 列，等高卡片，区域内部滚动、页面不整体滚），卡片 = 阵容名一行截断 + 官方头像 48px（可见图像 44px）的 5 列 × 2 行固定栅格（最多 10 人，10 人两行、不留空列），点击切到该套，当前套描金边并带 `selected` 无障碍状态；加载中显示 `Spinner`，空态「还没有收藏阵容 / 暂无阵容」。
+- 悬浮窗页面（没有任何「预览」，页面不渲染悬浮窗内容的副本）：页头下方控制条 `Panel`（`overlay-controls`）竖分三层、行间 `border-t` 分隔、行内左右内边距都是 16px 共用一条左基线——① 主操作行：官方 logo +「对局悬浮窗」在左，「开启悬浮窗 / 关闭悬浮窗」主按钮在右；② 选项行：三组带 `text-xs` 次要色小标题的控件横排底对齐（「样式」`ToggleGroup` 紧凑条 / 完整面板、「阵容来源」`ToggleGroup` 强势阵容 / 我的收藏、「切换阵容」上一套 / 下一套 outline `sm` 按钮（少于 2 套时禁用）+ 等宽数字小字「第 N / 共 M 套」），三组控件同为 nsh-ui `sm` 档等高，整组 `flex-none` 只整组换行；③ 快捷键行：「显示/隐藏」+ `KbdGroup`（`Ctrl + Shift + O`）、「下一套」+ `KbdGroup`（`Ctrl + Shift + I`）在左，状态文案（悬浮窗不可用 / 热键被占用）在右，键帽组 `flex-none` 不会单独掉行；控制条高度固定不随样式变。下面 `Scroll` 内铺满整行的阵容卡片等宽栅格（`repeat(auto-fill, minmax(300px, 1fr))`，1280 宽 3 列、1024 宽 2 列，等高卡片，区域内部滚动、页面不整体滚），卡片 = 阵容名一行截断 + 官方头像 48px（可见图像 44px）的 5 列 × 2 行固定栅格（最多 10 人，10 人两行、不留空列），点击切到该套，当前套描金边并带 `selected` 无障碍状态；加载中显示 `Spinner`，空态「还没有收藏阵容 / 暂无阵容」。
 
 ### 11. 更多 · 关于
 - 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「版本变动 / 公告 / 我的收藏 / 设置 / 关于」。
@@ -198,6 +198,7 @@ desktop/
   screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
   settings.test.tsx           # 设置页外观切换与持久化（4 条，含浅/深截图，落 tmp/round6）
   Overlay.test.tsx            # 悬浮窗页面与悬浮窗内容（10 条，含截图落 tmp/overlay-r4-strip.png、tmp/overlay-r4-panel.png）
+  overlay-page.test.tsx       # 悬浮窗页控制条三层结构与分组（3 条，含截图落 tmp/round7/overlay-page-wide.png、tmp/round7/overlay-page-narrow.png）
   OverlayHarness.tsx          # 悬浮窗测试挂载入口（只挂 OverlayPage + 加载收藏）
   EquipQuick.test.tsx         # 装备速查合成矩阵与等式结果区
   EquipQuickHarness.tsx       # 装备速查测试挂载入口

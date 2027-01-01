@@ -1,4 +1,4 @@
-import { effect, Image, resource, Scroll, Text, View } from "nsh";
+import { effect, Image, resource, Scroll, Text, View, type JSX } from "nsh";
 import { Button, Kbd, KbdGroup, Spinner, ToggleGroup, ToggleGroupItem } from "nsh-ui";
 import { fetchCompDetail, fetchCompRank } from "../data/dataj";
 import { loadOfficialSeason } from "../data/official";
@@ -118,7 +118,7 @@ function OverlayCompCard(props: {
 
 function HotkeyCaps(props: { caps: string[] }) {
   return (
-    <KbdGroup>
+    <KbdGroup class="flex-none">
       <Kbd>{props.caps[0] ?? ""}</Kbd>
       <If when={props.caps.length > 1}>
         <Text class="text-xs text-muted-foreground">+</Text>
@@ -129,6 +129,24 @@ function HotkeyCaps(props: { caps: string[] }) {
         <Kbd>{props.caps[2] ?? ""}</Kbd>
       </If>
     </KbdGroup>
+  );
+}
+
+function ControlGroup(props: { label: string; testID: string; children?: JSX.Element }) {
+  return (
+    <View testID={props.testID} class="flex-none flex-col items-start gap-1">
+      <Text class="flex-none text-xs leading-4 text-muted-foreground">{props.label}</Text>
+      <View class="flex-row items-center gap-2">{props.children}</View>
+    </View>
+  );
+}
+
+function HotkeyHint(props: { label: string; caps: string[]; testID: string }) {
+  return (
+    <View testID={props.testID} class="flex-none flex-row items-center gap-2">
+      <Text class="flex-none text-xs leading-4 text-muted-foreground">{props.label}</Text>
+      <HotkeyCaps caps={props.caps} />
+    </View>
   );
 }
 
@@ -167,6 +185,8 @@ export function OverlayPage() {
 
   const emptyText = () => (overlaySource() === "favorites" ? "还没有收藏阵容" : "暂无阵容");
 
+  const currentNumber = () => Math.min(Math.max(overlayIndex(), 0), Math.max(overlayCount() - 1, 0)) + 1;
+
   effect(() => {
     overlayCount.set(comps().length);
   });
@@ -180,89 +200,106 @@ export function OverlayPage() {
     <PageEnter>
       <PageHeader title="悬浮窗" eyebrow="工具" />
       <View testID="overlay-controls" class="w-full flex-none px-6 pb-4">
-        <Panel class="w-full flex-row flex-wrap items-center gap-x-3 gap-y-2 p-4">
-          <View class="flex-none flex-row items-center gap-2">
-            <Image src={logo} accessible={false} class="size-8 flex-none rounded-lg object-contain" />
-            <Text class="truncate text-sm font-semibold text-foreground">对局悬浮窗</Text>
-          </View>
-          <Button
-            icon={overlayOn() ? "eye-off" : "eye"}
-            accessibilityLabel="悬浮窗开关"
-            onPress={toggle}
+        <Panel class="w-full flex-col">
+          <View
+            testID="overlay-main-row"
+            class="w-full flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4"
           >
-            {overlayOn() ? "关闭悬浮窗" : "开启悬浮窗"}
-          </Button>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            class="flex-row"
-            value={[overlayStyle()]}
-            onChange={({ value }) => {
-              const next = value[0];
-              if (next === "strip" || next === "panel") setOverlayStyle(next);
-            }}
-            accessibilityLabel="悬浮窗样式"
-          >
-            <ToggleGroupItem value="strip" accessibilityLabel="紧凑条">
-              紧凑条
-            </ToggleGroupItem>
-            <ToggleGroupItem value="panel" accessibilityLabel="完整面板">
-              完整面板
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            class="flex-row"
-            value={[overlaySource()]}
-            onChange={({ value }) => {
-              const next = value[0];
-              if (next === "rank" || next === "favorites") setOverlaySource(next);
-            }}
-            accessibilityLabel="悬浮窗阵容来源"
-          >
-            <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
-              强势阵容
-            </ToggleGroupItem>
-            <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
-              我的收藏
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <View class="flex-none flex-row items-center gap-2">
+            <View class="min-w-0 flex-1 flex-row items-center gap-2">
+              <Image src={logo} accessible={false} class="size-8 flex-none rounded-lg object-contain" />
+              <Text class="truncate text-sm font-semibold text-foreground">对局悬浮窗</Text>
+            </View>
             <Button
-              variant="outline"
-              size="sm"
-              icon="chevron-left"
-              accessibilityLabel="上一套阵容"
-              disabled={overlayCount() < 2}
-              onPress={prevComp}
+              class="flex-none"
+              icon={overlayOn() ? "eye-off" : "eye"}
+              accessibilityLabel="悬浮窗开关"
+              onPress={toggle}
             >
-              上一套
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              icon="chevron-right"
-              accessibilityLabel="下一套阵容"
-              disabled={overlayCount() < 2}
-              onPress={nextComp}
-            >
-              下一套
+              {overlayOn() ? "关闭悬浮窗" : "开启悬浮窗"}
             </Button>
           </View>
-          <View class="flex-none flex-row items-center gap-3">
-            <View class="flex-row items-center gap-2">
-              <Text class="flex-none text-xs text-muted-foreground">显示/隐藏</Text>
-              <HotkeyCaps caps={TOGGLE_CAPS} />
-            </View>
-            <View class="flex-row items-center gap-2">
-              <Text class="flex-none text-xs text-muted-foreground">下一套</Text>
-              <HotkeyCaps caps={NEXT_CAPS} />
+          <View testID="overlay-options-row" class="w-full flex-none border-t border-border">
+            <View class="w-full flex-row flex-wrap items-end gap-x-6 gap-y-3 px-4 py-3">
+              <ControlGroup label="样式" testID="overlay-group-style">
+                <ToggleGroup
+                  variant="outline"
+                  size="sm"
+                  class="flex-none flex-row"
+                  value={[overlayStyle()]}
+                  onChange={({ value }) => {
+                    const next = value[0];
+                    if (next === "strip" || next === "panel") setOverlayStyle(next);
+                  }}
+                  accessibilityLabel="悬浮窗样式"
+                >
+                  <ToggleGroupItem value="strip" accessibilityLabel="紧凑条">
+                    紧凑条
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="panel" accessibilityLabel="完整面板">
+                    完整面板
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </ControlGroup>
+              <ControlGroup label="阵容来源" testID="overlay-group-source">
+                <ToggleGroup
+                  variant="outline"
+                  size="sm"
+                  class="flex-none flex-row"
+                  value={[overlaySource()]}
+                  onChange={({ value }) => {
+                    const next = value[0];
+                    if (next === "rank" || next === "favorites") setOverlaySource(next);
+                  }}
+                  accessibilityLabel="悬浮窗阵容来源"
+                >
+                  <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
+                    强势阵容
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
+                    我的收藏
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </ControlGroup>
+              <ControlGroup label="切换阵容" testID="overlay-group-switch">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon="chevron-left"
+                  accessibilityLabel="上一套阵容"
+                  disabled={overlayCount() < 2}
+                  onPress={prevComp}
+                >
+                  上一套
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon="chevron-right"
+                  accessibilityLabel="下一套阵容"
+                  disabled={overlayCount() < 2}
+                  onPress={nextComp}
+                >
+                  下一套
+                </Button>
+                <If when={overlayCount() > 0}>
+                  <Text testID="overlay-count" class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
+                    {`第 ${currentNumber()} / 共 ${overlayCount()} 套`}
+                  </Text>
+                </If>
+              </ControlGroup>
             </View>
           </View>
-          <If when={statusText()}>
-            <Text class="flex-none text-xs text-muted-foreground">{statusText()}</Text>
-          </If>
+          <View testID="overlay-hotkeys-row" class="w-full flex-none border-t border-border">
+            <View class="w-full flex-row flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
+              <View class="flex-row flex-wrap items-center gap-x-4 gap-y-2">
+                <HotkeyHint testID="overlay-hotkey-toggle" label="显示/隐藏" caps={TOGGLE_CAPS} />
+                <HotkeyHint testID="overlay-hotkey-next" label="下一套" caps={NEXT_CAPS} />
+              </View>
+              <If when={statusText()}>
+                <Text class="flex-none text-xs leading-4 text-muted-foreground">{statusText()}</Text>
+              </If>
+            </View>
+          </View>
         </Panel>
       </View>
       <Scroll class="flex-1" contentClass="px-6 pb-6" fadingEdgeLength={12}>
