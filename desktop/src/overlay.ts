@@ -6,6 +6,7 @@ import { OverlayContent } from "./components/overlay/OverlayContent";
 
 export type OverlaySource = "rank" | "favorites";
 export type OverlayStyle = "strip" | "panel";
+export type OverlayTab = "quick" | "items" | "units" | "comps" | "conditions";
 
 interface OverlayOrigin {
   x: number;
@@ -27,6 +28,7 @@ export const OVERLAY_WINDOW_ID = "overlay";
 export const TOGGLE_SHORTCUT = "mod+shift+o";
 export const NEXT_SHORTCUT = "mod+shift+i";
 export const OVERLAY_SIZE = { width: 520, height: 244 };
+export const OVERLAY_PANEL_WIDTH = 780;
 
 const RANK_LIMIT = 6;
 const MARGIN_RIGHT = 24;
@@ -38,6 +40,7 @@ export const overlayOn = signal(false);
 export const overlayVisible = signal(false);
 export const overlaySource = signal<OverlaySource>("rank");
 export const overlayStyle = signal<OverlayStyle>("strip");
+export const overlayTab = signal<OverlayTab>("quick");
 export const overlayIndex = signal(0);
 export const overlayCount = signal(0);
 export const overlayContentHeight = signal(0);
@@ -45,14 +48,23 @@ export const overlayWindowOk = signal(true);
 export const overlayHotkeys = signal<OverlayHotkeys>({ toggle: null, next: null });
 
 let overlayWindow: WindowRef | null = null;
-let appliedHeight = 0;
+let appliedSize: { width: number; height: number } | null = null;
 let styleChosen = false;
 let savedOrigin: OverlayOrigin | null = null;
+
+export function overlayWidth(style: OverlayStyle): number {
+  return style === "panel" ? OVERLAY_PANEL_WIDTH : OVERLAY_SIZE.width;
+}
+
+export function setOverlayTab(tab: OverlayTab): void {
+  overlayTab.set(tab);
+}
 
 export function setOverlayStyle(style: OverlayStyle): void {
   styleChosen = true;
   overlayStyle.set(style);
   void Storage.setItem(STYLE_KEY, style).catch(() => {});
+  applyOverlayMode();
 }
 
 async function readStyle(): Promise<string | null> {
@@ -140,22 +152,58 @@ function restoreOrigin(): void {
 export function overlaySize(): { width: number; height: number } {
   const height = overlayContentHeight();
   return {
-    width: OVERLAY_SIZE.width,
+    width: overlayWidth(overlayStyle()),
     height: height > 0 ? height : OVERLAY_SIZE.height,
   };
+}
+
+function fitWindow(current: WindowRef, size: { width: number; height: number }): void {
+  let origin: OverlayOrigin | null = null;
+  try {
+    origin = current.state()?.bounds.origin ?? null;
+  } catch {
+    origin = null;
+  }
+  try {
+    current.setBounds({ size: { width: size.width, height: size.height } });
+  } catch {
+    appliedSize = null;
+    return;
+  }
+  if (!origin) return;
+  const clamped = clampOrigin(origin, size);
+  if (Math.round(clamped.x) === Math.round(origin.x) && Math.round(clamped.y) === Math.round(origin.y)) {
+    return;
+  }
+  try {
+    current.setBounds({ origin: { x: Math.round(clamped.x), y: Math.round(clamped.y) } });
+  } catch {
+    return;
+  }
+  rememberOrigin(clamped);
 }
 
 export function applyOverlayHeight(height: number): void {
   if (!(height > 0)) return;
   overlayContentHeight.set(height);
   const current = overlayWindow;
-  if (!current || height === appliedHeight) return;
+  if (!current) return;
+  const size = overlaySize();
+  if (appliedSize && appliedSize.width === size.width && appliedSize.height === size.height) return;
+  appliedSize = size;
+  fitWindow(current, size);
+}
+
+function applyOverlayMode(): void {
+  const current = overlayWindow;
+  if (!current) return;
   try {
-    current.setBounds({ size: { height } });
-    appliedHeight = height;
+    current.set({ activate: overlayStyle() === "panel" });
   } catch {
-    appliedHeight = 0;
+    return;
   }
+  appliedSize = null;
+  applyOverlayHeight(overlayContentHeight());
 }
 
 export function rankComps(comps: CompSummary[], gameVersion: string): OverlayComp[] {
@@ -199,7 +247,7 @@ function overlayOrigin() {
   if (!primary) return undefined;
   const bounds = primary.visibleBounds;
   return {
-    x: bounds.origin.x + bounds.size.width - OVERLAY_SIZE.width - MARGIN_RIGHT,
+    x: bounds.origin.x + bounds.size.width - overlayWidth(overlayStyle()) - MARGIN_RIGHT,
     y: bounds.origin.y + MARGIN_TOP,
   };
 }
@@ -221,7 +269,7 @@ function openOverlayWindow(): boolean {
       id: OVERLAY_WINDOW_ID,
       kind: "overlay",
       title: "悬浮窗",
-      defaultSize: OVERLAY_SIZE,
+      defaultSize: overlaySize(),
       defaultPosition: startOrigin(),
       restoreBounds: false,
       titleBar: { style: "hidden", controls: "app" },
@@ -232,7 +280,7 @@ function openOverlayWindow(): boolean {
       minimizable: false,
       maximizable: false,
       focusable: true,
-      activate: false,
+      activate: overlayStyle() === "panel",
       pointerEvents: "auto",
       taskbar: false,
       transparent: true,
@@ -246,15 +294,29 @@ function openOverlayWindow(): boolean {
     opened.on("closePress", () => stopOverlay());
     opened.on("boundsChange", (event) => {
       if (!event?.bounds) return;
+      const clamped = clampOrigin(event.bounds.origin, overlaySize());
+      const moved =
+        Math.round(clamped.x) !== Math.round(event.bounds.origin.x) ||
+        Math.round(clamped.y) !== Math.round(event.bounds.origin.y);
+      if (moved) {
+        try {
+          opened.setBounds({ origin: { x: Math.round(clamped.x), y: Math.round(clamped.y) } });
+        } catch {
+          return;
+        }
+        rememberOrigin(clamped);
+        return;
+      }
       rememberOrigin(event.bounds.origin);
     });
     opened.on("close", () => {
       overlayWindow = null;
+      appliedSize = null;
       overlayOn.set(false);
       overlayVisible.set(false);
     });
     overlayWindow = opened;
-    appliedHeight = 0;
+    appliedSize = null;
     applyOverlayHeight(overlayContentHeight());
     restoreOrigin();
     return true;
@@ -312,7 +374,7 @@ export function stopOverlay(): void {
   clearHotkeys();
   const current = overlayWindow;
   overlayWindow = null;
-  appliedHeight = 0;
+  appliedSize = null;
   if (!current) return;
   persistOrigin(current);
   try {
