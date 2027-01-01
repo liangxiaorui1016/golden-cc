@@ -10,6 +10,17 @@ import { TierBadge } from "./TierBadge";
 import { TraitIcon } from "./TraitIcon";
 import { MiniStat } from "./MiniStat";
 
+const CARD_MIN_WIDTH = 480;
+const CARD_PADDING = 16;
+const CARD_CONTENT_WIDTH = CARD_MIN_WIDTH - CARD_PADDING * 2;
+const HERO_SIZE = 56;
+const HERO_HEX_RATIO = 1.1547;
+const HERO_HEIGHT = Math.round(HERO_SIZE * HERO_HEX_RATIO);
+const HERO_GAP = 6;
+const MORE_SIZE = HERO_SIZE;
+const HERO_VISIBLE = Math.floor((CARD_CONTENT_WIDTH + HERO_GAP) / (HERO_SIZE + HERO_GAP)) - 1;
+const TRAIT_SIZE = 28;
+
 function avgTone(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "text-muted-foreground";
   if (value < 3.5) return "text-up";
@@ -46,6 +57,7 @@ export function CompCard(props: {
     <Button
       variant="ghost"
       size="sm"
+      testID="comp-card"
       accessibilityLabel={`查看${props.comp.name}`}
       onPress={props.onOpen}
       class={`h-auto min-w-[480px] flex-1 flex-col items-stretch justify-start gap-3 rounded-2xl border ${tierBorder(props.comp.tier)} bg-card p-4 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/60 active:opacity-90 motion-reduce:transition-none`}
@@ -66,8 +78,8 @@ export function CompCard(props: {
         </View>
       </View>
 
-      <View class="w-full flex-row items-end gap-1.5">
-        <Each of={heroes().slice(0, 7)} key={(hero) => hero.id}>
+      <View class="w-full flex-row items-end" style={{ gap: HERO_GAP }} testID="comp-heroes">
+        <Each of={heroes().slice(0, HERO_VISIBLE)} key={(hero) => hero.id}>
           {(hero) => (
             <EntityHover
               season={props.season}
@@ -79,28 +91,32 @@ export function CompCard(props: {
                 price={hero().price}
                 star={hero().heroStarNum}
                 items={heroGears(hero(), view().gearMap, props.season)}
-                size={56}
+                size={HERO_SIZE}
               />
             </EntityHover>
           )}
         </Each>
-        <If when={heroes().length > 7}>
-          <View class="h-16 w-16 flex-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/40">
-            <Text class="text-sm font-semibold text-muted-foreground">+{heroes().length - 7}</Text>
+        <If when={heroes().length > HERO_VISIBLE}>
+          <View
+            testID="comp-more"
+            class="flex-none items-center justify-center rounded-lg border border-dashed border-border bg-muted/40"
+            style={{ width: MORE_SIZE, height: HERO_HEIGHT }}
+          >
+            <Text class="text-sm font-semibold text-muted-foreground">+{heroes().length - HERO_VISIBLE}</Text>
           </View>
         </If>
       </View>
 
       <View class="w-full flex-row items-end justify-between gap-3 border-t border-border pt-3">
         <View class="min-w-0 flex-1 gap-1.5">
-          <View class="flex-row items-center gap-1">
+          <View class="flex-row items-center gap-1" testID="comp-traits">
             <Each of={traitEntries()} key={(trait) => trait.id}>
               {(trait) => (
                 <EntityHover
                   season={props.season}
                   entity={{ kind: "trait", id: trait().id, name: trait().name }}
                 >
-                  <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={28} />
+                  <TraitIcon name={trait().name} picture={compTraitPicture(trait().id, props.season)} size={TRAIT_SIZE} />
                 </EntityHover>
               )}
             </Each>
