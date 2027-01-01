@@ -4,37 +4,76 @@ import { openEntity } from "../../data/entity";
 import type { OfficialSeasonEntry } from "../../data/types";
 import { EquipArt } from "./EquipArt";
 
-export function EquipResult(props: {
+export interface EquipPick {
   first: OfficialSeasonEntry;
   second: OfficialSeasonEntry;
   result: OfficialSeasonEntry;
-}) {
-  const picture = () => props.result.picture || props.result.icon;
+}
+
+const BAR_HEIGHT = 112;
+
+function Slot(props: { size: number }) {
   return (
-    <View class="flex-row items-center justify-center gap-3 rounded-2xl border border-border bg-card px-4 py-2">
-      <EquipArt entry={props.first} size={56} />
-      <Text class="text-xl leading-none text-muted-foreground">+</Text>
-      <EquipArt entry={props.second} size={56} />
-      <Text class="text-xl leading-none text-muted-foreground">=</Text>
-      <Button
-        variant="ghost"
-        size="sm"
-        class="h-auto flex-row items-center px-2 py-1"
-        accessibilityLabel={`查看${props.result.name}`}
-        onPress={() =>
-          openEntity({
-            kind: "equip",
-            id: props.result.id,
-            name: props.result.name,
-            picture: picture(),
-          })
+    <View
+      class="flex-none rounded-xl border-2 border-dashed border-border"
+      style={{ width: props.size, height: props.size }}
+    />
+  );
+}
+
+function Sign(props: { text: string }) {
+  return <Text class="text-xl leading-none text-muted-foreground">{props.text}</Text>;
+}
+
+export function EquipResult(props: { pick: EquipPick | null }) {
+  return (
+    <View
+      testID="equip-result"
+      class="flex-none flex-row items-center justify-center rounded-2xl border border-border bg-card"
+      style={{ height: BAR_HEIGHT }}
+    >
+      <If
+        when={props.pick}
+        else={
+          <View class="flex-row items-center gap-3 opacity-60">
+            <Slot size={56} />
+            <Sign text="+" />
+            <Slot size={56} />
+            <Sign text="=" />
+            <Slot size={80} />
+          </View>
         }
       >
-        <View class="items-center gap-1">
-          <EquipArt entry={props.result} size={64} />
-          <Text class="max-w-28 truncate text-xs font-semibold text-foreground">{props.result.name}</Text>
-        </View>
-      </Button>
+        {(pick) => (
+          <View class="flex-row items-center gap-3">
+            <EquipArt entry={pick().first} size={56} />
+            <Sign text="+" />
+            <EquipArt entry={pick().second} size={56} />
+            <Sign text="=" />
+            <Button
+              variant="ghost"
+              size="sm"
+              class="h-auto flex-row items-center px-2 py-1"
+              accessibilityLabel={`查看${pick().result.name}`}
+              onPress={() =>
+                openEntity({
+                  kind: "equip",
+                  id: pick().result.id,
+                  name: pick().result.name,
+                  picture: pick().result.picture || pick().result.icon,
+                })
+              }
+            >
+              <View class="items-center gap-1">
+                <EquipArt entry={pick().result} size={80} />
+                <Text class="max-w-32 truncate text-xs font-semibold text-foreground">
+                  {pick().result.name}
+                </Text>
+              </View>
+            </Button>
+          </View>
+        )}
+      </If>
     </View>
   );
 }

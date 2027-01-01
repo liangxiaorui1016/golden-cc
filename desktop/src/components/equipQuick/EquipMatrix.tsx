@@ -6,21 +6,30 @@ import type { EquipMatrix } from "./matrix";
 
 const GAP = 6;
 const PAD = 12;
-const MAX_CELL = 46;
-const MIN_CELL = 26;
+const SLOTS = 11;
+const MAX_CELL = 86;
+const MIN_CELL = 32;
 
-function fitCell(width: number, height: number, count: number): number {
-  if (width <= 0 || height <= 0) return MAX_CELL;
-  const slots = count + 1;
-  const usable = Math.min(width, height) - GAP * (slots - 1) - PAD * 2;
-  const raw = Math.floor(usable / slots);
+function fitCell(width: number): number {
+  if (width <= 0) return MIN_CELL;
+  const usable = width - PAD * 2 - GAP * (SLOTS - 1);
+  const raw = Math.floor(usable / SLOTS);
   if (!Number.isFinite(raw) || raw <= 0) return MIN_CELL;
   return Math.max(MIN_CELL, Math.min(MAX_CELL, raw));
 }
 
-function cellClass(picked: boolean): string {
-  const base = "flex-1 items-center justify-center rounded-xl border-2 transition-colors duration-150 motion-reduce:transition-none";
-  return picked ? `${base} border-gold bg-gold/10` : `${base} border-transparent hover:border-gold/40 hover:bg-muted/40`;
+function slotClass(lit: boolean): string {
+  const base =
+    "flex-none items-center justify-center rounded-xl border-2 transition-colors duration-150 motion-reduce:transition-none";
+  return lit ? `${base} border-gold bg-gold/10` : `${base} border-transparent`;
+}
+
+function BasicCell(props: { entry: OfficialSeasonEntry; size: number; lit: boolean }) {
+  return (
+    <View class={slotClass(props.lit)} style={{ width: props.size, height: props.size }}>
+      <EquipArt entry={props.entry} size={props.size - 8} />
+    </View>
+  );
 }
 
 function MatrixCell(props: {
@@ -28,8 +37,8 @@ function MatrixCell(props: {
   second: OfficialSeasonEntry;
   result: OfficialSeasonEntry | null;
   size: number;
-  picked: boolean;
-  onPress: () => void;
+  lit: boolean;
+  onSelect: () => void;
 }) {
   return (
     <View class="flex-none" style={{ width: props.size, height: props.size }}>
@@ -44,16 +53,16 @@ function MatrixCell(props: {
             trigger={
               <View
                 role="button"
-                class={cellClass(props.picked)}
+                class={slotClass(props.lit)}
                 accessibilityLabel={`${props.first.name}加${props.second.name}合成${result().name}`}
-                onPress={() => props.onPress()}
+                onPress={() => props.onSelect()}
               >
                 <EquipArt entry={result()} size={props.size - 8} />
               </View>
             }
           >
             <View class="flex-row items-center gap-2">
-              <EquipArt entry={result()} size={32} />
+              <EquipArt entry={result()} size={36} />
               <Text class="text-sm font-medium text-foreground">{result().name}</Text>
             </View>
           </HoverCard>
@@ -69,42 +78,36 @@ export function EquipMatrixGrid(props: {
   onSelect: (row: number, col: number) => void;
 }) {
   const width = signal(0);
-  const height = signal(0);
   const basics = () => props.matrix.basics;
-  const cell = () => fitCell(width(), height(), basics().length);
+  const cell = () => fitCell(width());
   const indexes = () => basics().map((_, index) => index);
-  const pickedAt = (row: number, col: number) => {
-    const pick = props.picked;
-    return !!pick && pick.row === row && pick.col === col;
-  };
+  const pickedRow = () => props.picked?.row ?? -1;
+  const pickedCol = () => props.picked?.col ?? -1;
   return (
     <View
-      class="min-h-0 flex-1 items-center justify-center"
-      onLayout={(event) => {
-        width.set(event.bounds.size.width);
-        height.set(event.bounds.size.height);
-      }}
+      class="flex-none items-center rounded-2xl border border-border bg-card p-3"
+      onLayout={(event) => width.set(event.bounds.size.width)}
     >
-      <View class="rounded-2xl border border-border bg-card p-3" style={{ gap: GAP }}>
+      <View class="items-start" style={{ gap: GAP }} testID="equip-matrix">
         <View class="flex-row items-center" style={{ gap: GAP }}>
           <View class="flex-none" style={{ width: cell(), height: cell() }} />
-          <Each of={basics()} key={(entry) => entry.id}>
-            {(entry) => <EquipArt entry={entry()} size={cell()} />}
+          <Each of={indexes()} key={(index) => `head-${index}`}>
+            {(index) => <BasicCell entry={basics()[index()]} size={cell()} lit={pickedCol() === index()} />}
           </Each>
         </View>
-        <Each of={indexes()} key={(index) => index}>
+        <Each of={indexes()} key={(index) => `row-${index}`}>
           {(row) => (
             <View class="flex-row items-center" style={{ gap: GAP }}>
-              <EquipArt entry={basics()[row()]} size={cell()} />
-              <Each of={indexes()} key={(index) => index}>
+              <BasicCell entry={basics()[row()]} size={cell()} lit={pickedRow() === row()} />
+              <Each of={indexes()} key={(index) => `cell-${row()}-${index}`}>
                 {(col) => (
                   <MatrixCell
                     first={basics()[row()]}
                     second={basics()[col()]}
                     result={props.matrix.cells[row()]?.[col()] ?? null}
                     size={cell()}
-                    picked={pickedAt(row(), col())}
-                    onPress={() => props.onSelect(row(), col())}
+                    lit={pickedRow() === row() && pickedCol() === col()}
+                    onSelect={() => props.onSelect(row(), col())}
                   />
                 )}
               </Each>
