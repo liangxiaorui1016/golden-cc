@@ -1,10 +1,16 @@
-import { keymap, signal } from "nsh";
+import { keymap, signal, Storage } from "nsh";
 import { displays, GlobalShortcut, isAvailable, Window, type WindowRef } from "nsh/desktop";
 import type { CompSummary } from "./data/types";
 import type { FavoriteComp } from "./favorites";
 import { OverlayContent } from "./components/overlay/OverlayContent";
 
 export type OverlaySource = "rank" | "favorites";
+export type OverlayStyle = "strip" | "panel";
+
+interface OverlayOrigin {
+  x: number;
+  y: number;
+}
 
 export interface OverlayComp {
   compId: string;
@@ -25,10 +31,13 @@ export const OVERLAY_SIZE = { width: 520, height: 244 };
 const RANK_LIMIT = 6;
 const MARGIN_RIGHT = 24;
 const MARGIN_TOP = 80;
+const STYLE_KEY = "golden-cc.overlay-style";
+const ORIGIN_KEY = "golden-cc.overlay-origin";
 
 export const overlayOn = signal(false);
 export const overlayVisible = signal(false);
 export const overlaySource = signal<OverlaySource>("rank");
+export const overlayStyle = signal<OverlayStyle>("strip");
 export const overlayIndex = signal(0);
 export const overlayCount = signal(0);
 export const overlayContentHeight = signal(0);
@@ -37,6 +46,96 @@ export const overlayHotkeys = signal<OverlayHotkeys>({ toggle: null, next: null 
 
 let overlayWindow: WindowRef | null = null;
 let appliedHeight = 0;
+let styleChosen = false;
+let savedOrigin: OverlayOrigin | null = null;
+
+export function setOverlayStyle(style: OverlayStyle): void {
+  styleChosen = true;
+  overlayStyle.set(style);
+  void Storage.setItem(STYLE_KEY, style).catch(() => {});
+}
+
+async function readStyle(): Promise<string | null> {
+  try {
+    return await Storage.getItem(STYLE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+async function readOrigin(): Promise<OverlayOrigin | null> {
+  try {
+    return parseOrigin(await Storage.getItem(ORIGIN_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function initOverlayStyle(): void {
+  void (async () => {
+    const stored = await readStyle();
+    if (styleChosen) return;
+    if (stored === "panel" || stored === "strip") overlayStyle.set(stored);
+  })();
+}
+
+function parseOrigin(raw: string | null): OverlayOrigin | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw);
+    const x = Number(value?.x);
+    const y = Number(value?.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x, y };
+  } catch {
+    return null;
+  }
+}
+
+function clampOrigin(origin: OverlayOrigin, size: { width: number; height: number }): OverlayOrigin {
+  const list = displays();
+  const primary = list.find((item) => item.primary) ?? list[0];
+  if (!primary) return origin;
+  const bounds = primary.visibleBounds;
+  const maxX = bounds.origin.x + Math.max(0, bounds.size.width - size.width);
+  const maxY = bounds.origin.y + Math.max(0, bounds.size.height - size.height);
+  return {
+    x: Math.min(Math.max(origin.x, bounds.origin.x), maxX),
+    y: Math.min(Math.max(origin.y, bounds.origin.y), maxY),
+  };
+}
+
+function rememberOrigin(origin: OverlayOrigin): void {
+  const next = { x: Math.round(origin.x), y: Math.round(origin.y) };
+  if (savedOrigin && savedOrigin.x === next.x && savedOrigin.y === next.y) return;
+  savedOrigin = next;
+  void Storage.setItem(ORIGIN_KEY, JSON.stringify(next)).catch(() => {});
+}
+
+function persistOrigin(ref: WindowRef): void {
+  try {
+    const state = ref.state();
+    if (!state) return;
+    rememberOrigin(state.bounds.origin);
+  } catch {
+    return;
+  }
+}
+
+function restoreOrigin(): void {
+  void (async () => {
+    const saved = await readOrigin();
+    if (!saved) return;
+    savedOrigin = saved;
+    const current = overlayWindow;
+    if (!current) return;
+    try {
+      current.setBounds({ origin: clampOrigin(saved, overlaySize()) });
+    } catch {
+      return;
+    }
+  })();
+}
 
 export function overlaySize(): { width: number; height: number } {
   const height = overlayContentHeight();
@@ -105,6 +204,11 @@ function overlayOrigin() {
   };
 }
 
+function startOrigin() {
+  if (savedOrigin) return clampOrigin(savedOrigin, overlaySize());
+  return overlayOrigin();
+}
+
 function openOverlayWindow(): boolean {
   try {
     const existing = Window.get(OVERLAY_WINDOW_ID);
@@ -118,7 +222,7 @@ function openOverlayWindow(): boolean {
       kind: "overlay",
       title: "悬浮窗",
       defaultSize: OVERLAY_SIZE,
-      defaultPosition: overlayOrigin(),
+      defaultPosition: startOrigin(),
       restoreBounds: false,
       titleBar: { style: "hidden", controls: "app" },
       frame: "none",
@@ -127,8 +231,9 @@ function openOverlayWindow(): boolean {
       movable: true,
       minimizable: false,
       maximizable: false,
-      focusable: false,
+      focusable: true,
       activate: false,
+      pointerEvents: "auto",
       taskbar: false,
       transparent: true,
       shadow: false,
@@ -139,6 +244,10 @@ function openOverlayWindow(): boolean {
       workspaces: "all",
     });
     opened.on("closePress", () => stopOverlay());
+    opened.on("boundsChange", (event) => {
+      if (!event?.bounds) return;
+      rememberOrigin(event.bounds.origin);
+    });
     opened.on("close", () => {
       overlayWindow = null;
       overlayOn.set(false);
@@ -147,6 +256,7 @@ function openOverlayWindow(): boolean {
     overlayWindow = opened;
     appliedHeight = 0;
     applyOverlayHeight(overlayContentHeight());
+    restoreOrigin();
     return true;
   } catch {
     overlayWindow = null;
@@ -179,6 +289,7 @@ export function hideOverlay(): void {
   overlayVisible.set(false);
   const current = overlayWindow;
   if (!current) return;
+  persistOrigin(current);
   try {
     current.hide();
   } catch {
@@ -203,6 +314,7 @@ export function stopOverlay(): void {
   overlayWindow = null;
   appliedHeight = 0;
   if (!current) return;
+  persistOrigin(current);
   try {
     current.close();
   } catch {
@@ -260,3 +372,8 @@ export async function registerHotkeys(): Promise<void> {
   }
   overlayHotkeys.set({ toggle, next });
 }
+
+initOverlayStyle();
+void readOrigin().then((saved) => {
+  if (saved && !savedOrigin) savedOrigin = saved;
+});

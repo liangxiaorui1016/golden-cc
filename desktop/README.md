@@ -110,10 +110,12 @@ nsh run
 ### 10.5 工具 · 装备速查 / 对局悬浮窗
 - 侧栏在「资料库」与「AI」之间新增「工具」分组：装备速查（icon `tag`）与悬浮窗（icon `eye`），两页各自独立、互不嵌套。
 - 装备速查（`EquipQuickPage`）：页头「装备速查」+ 眉题「工具」，主体是左右两栏（`flex-row`，整页不做纵向滚动；左栏固定宽、右栏 `flex-1 min-w-0`）。左栏是圆角面板里的 10×10 合成矩阵——顶部一行与左侧一列是基础装备官方图标（官方 `equip.js` 里 `type: "基础装备"` 的条目，按 id 排序），交叉格是能合成的成品官方图标（按 `synthesis1` / `synthesis2` 建对索引，对角线是同件合成，无成品的格留空）、格间距 4px，格宽按内容区可用宽高同时算并夹在 32–56px（`onLayout` 量一次，默认窗口约 44–48px、宽窗按上限 56px，一屏看完 11 行不滚动）；等宽结果条（高 88px）在矩阵下方，左栏更高时贴栏底。右栏从上到下是分类 Tabs（按 `type` 计数，一排放不下时横向滚动）+ 搜索框 + 装备卡片栅格（按可用宽度自适应 2–4 列等宽，卡片官方图标 48px + 名称，区域内部自己纵向滚动，点击弹详情，无结果显示「没有匹配的装备」）。鼠标悬浮格出 HoverCard（成品图标 + 名称，锚在右侧）；点击格在结果条显示「散件 + 散件 = 成品」等式，成品可点开装备详情弹窗。
-- 对局悬浮窗（`OverlayPage` + `src/overlay.ts`）：开启后弹出独立置顶无边框小窗 `520` 宽、高度贴合内容（`OVERLAY_SIZE` 初始 244，`OverlayContent` 量出内容高后 `setBounds` 跟随）（`id: "overlay"`、`kind: "overlay"`、`title: "悬浮窗"`、`level: "floating"`、`frame: "none"`、`titleBar: { style: "hidden", controls: "app" }`、`resizable: false`、`restoreBounds: false`、`taskbar: false`、`transparent: true`、`focusable: false`、`activate: false`；初始位置在主屏 `visibleBounds` 右侧留 24px、顶部留 80px）。窗口是**纯展示**：根节点自绘 `rounded-2xl border border-border bg-card` 卡片，内容从上到下为「顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点）→ 英雄行（每格固定 `w-11` + 官方头像 42px + 下方居中贴同一英雄的最多 3 件装备官方图标 12px，格间距 4px 让装备归属一眼分开，10 人也保持单行不溢出）→ 羁绊行（只列达到至少一档且不是「单档门槛为 1」的独有羁绊：官方图标 26px + 激活数 + 各档阈值刻度，达到的那一档金色）」；窗内没有任何可点控件（非激活浮窗收不到鼠标点击）。
+- 对局悬浮窗（`OverlayPage` + `src/overlay.ts`）：开启后弹出独立置顶无边框小窗 `520` 宽、高度贴合内容（`OVERLAY_SIZE` 初始 244，`OverlayContent` 量出内容高后 `setBounds` 跟随）（`id: "overlay"`、`kind: "overlay"`、`title: "悬浮窗"`、`level: "floating"`、`frame: "none"`、`titleBar: { style: "hidden", controls: "app" }`、`resizable: false`、`movable: true`、`minimizable: false`、`maximizable: false`、`restoreBounds: false`、`taskbar: false`、`transparent: true`、`focusable: true`、`activate: false`、`pointerEvents: "auto"`；首次打开位置在主屏 `visibleBounds` 右侧留 24px、顶部留 80px）。窗口是**纯展示**：根节点自绘 `rounded-2xl border border-border bg-card` 卡片（`selectable={false}`，文字不参与选中）；窗内没有任何可点控件。
+- 悬浮窗两种样式（`overlayStyle`，`Storage("golden-cc.overlay-style")`，默认「紧凑条」）：紧凑条 `strip` = 顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点）→ 英雄行（每格固定 `w-11` + 官方头像 42px + 下方居中贴同一英雄的最多 3 件装备官方图标 12px，格间距 4px 让装备归属一眼分开，10 人也保持单行不溢出）→ 羁绊行（只列达到至少一档且不是「单档门槛为 1」的独有羁绊：官方图标 26px + 激活数 + 各档阈值刻度，达到的那一档金色）；完整面板 `panel`（Blitz 大面板的信息层级）= 顶栏再带 1–3 个统计数字（均排 / 前四 / 登场，取 `fetchCompDetail` 的 `avgPlacement` / `top4Rate` / `pickRate`，字段没有就不放、不写「暂无」）→ 同一份英雄行 → 4×7 `Board`（`interactive={false}`，六边形尺寸由 Board 按可用宽自适应，占满卡片宽）→ 同一份羁绊行。两种样式共用同一份数据请求、同一批子组件（`OverlayStrip` / `OverlayPanel` 只组合布局），切样式不重新请求详情、不跳套，预览与已打开的真实窗同时变，窗高由 `onLayout → applyOverlayHeight → setBounds` 立即跟随新内容。
+- 拖动与位置记忆：顶栏整条设 `desktop={{ windowDrag: true }}`（只在渲染于悬浮窗自身时打开：同一份内容在页面预览里用的是主窗，`windowDrag` 保持 `false` 以免拖预览带动主窗），两种样式都是这一条把手，内部没有按压控件；`WindowAttributes` 组合为 `movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`activate: false`、`pointerEvents: "auto"`。位置在 `WindowRef.on("boundsChange")`（拖动结束）以及隐藏/关闭时写入 `Storage("golden-cc.overlay-origin")`；下次打开优先用它作 `defaultPosition`，并按主屏 `visibleBounds` clamp（窗不跑出屏幕），没有存档才用默认位置；样式切换只改高度不改位置。
 - 悬浮窗数据：现用阵容取 `fetchCompRank` 当前版本梯队前 6 套，或「我的收藏」的 `favorites().comps`；选中后以 `${gameVersion}\0${compId}` 为键 `fetchCompDetail` 取英雄与装备，`loadOfficialSeason` 提供官方图、`traitTiers` 给出各档阈值；羁绊按 `checkId` 统计件数（`season.traits` 取不到 id 时按 `checkId` 回退），只显示达到至少一档的羁绊，且单档门槛为 1 的独有羁绊不显示，详情请求失败显示「加载失败」。预览与真实窗共用同一份 `OverlayContent`。
 - 全局热键（`nsh/desktop` 的 `GlobalShortcut`）：`Ctrl+Shift+O` 显示/隐藏悬浮窗（未开启时开启），`Ctrl+Shift+I` 下一套阵容；`register` 返回 false 时页面显示「热键被占用」，headless 宿主下该状态为空不显示。`stopOverlay()` 会 `unregisterAll` 热键、关窗并复位索引与热键状态。
-- 悬浮窗页面：左侧面板 = 官方 logo +「对局悬浮窗」+「开启悬浮窗 / 关闭悬浮窗」+ 两块键帽式热键提示（`Kbd`）+ 一行「强势阵容 / 我的收藏」`ToggleGroup` 与「上一套 / 下一套」按钮（少于 2 套时禁用）；右侧「预览」按真实窗尺寸 1:1 渲染 `OverlayContent`（高度同样跟随内容），切换按钮同时驱动预览与真实悬浮窗；默认窗宽下左面板与预览并排、两框底边齐平，最小窗自动上下堆叠（预览不缩小）；预览下方是该来源的阵容卡片等宽栅格（`repeat(auto-fill, minmax(260px, 1fr))` 列宽等分，卡片内官方头像 26px 的 5 列 × 2 行固定栅格、最多 10 人，加阵容名一行截断，点击切到该套，当前套描金边）。
+- 悬浮窗页面：左侧面板 = 官方 logo +「对局悬浮窗」+「开启悬浮窗 / 关闭悬浮窗」+ 两块键帽式热键提示（`Kbd`）+ 一行两个 `ToggleGroup`（样式「紧凑条 / 完整面板」与来源「强势阵容 / 我的收藏」）+「上一套 / 下一套」按钮（少于 2 套时禁用）；右侧「预览」按真实窗尺寸 1:1 渲染 `OverlayContent`（高度同样跟随内容），切换样式或套数即时驱动预览与真实悬浮窗；默认窗宽下左面板与预览并排、两框底边齐平，最小窗自动上下堆叠（预览不缩小）；预览下方是该来源的阵容卡片等宽栅格（`repeat(auto-fill, minmax(260px, 1fr))` 列宽等分，卡片内官方头像 26px 的 5 列 × 2 行固定栅格、最多 10 人，加阵容名一行截断，点击切到该套，当前套描金边）。
 
 ### 11. 更多 · 关于
 - 侧边栏原「资讯与收藏」更名为「更多」，放在最下方，包含「版本变动 / 公告 / 我的收藏 / 设置 / 关于」。
@@ -195,7 +197,7 @@ desktop/
   App.test.tsx                # 行为测试（桩数据）15 条（含登录与角色绑定、AI、侧边栏收起、托盘注册）
   screenshots.test.tsx        # live 浅/深截图 + 桩数据个人页 + 1024 窄窗 + hover 截图（5 条）
   settings.test.tsx           # 设置页外观切换与持久化（4 条，含浅/深截图，落 tmp/round6）
-  Overlay.test.tsx            # 悬浮窗页面与悬浮窗内容（7 条，含 1 条截图落 tmp/overlay-r2.png）
+  Overlay.test.tsx            # 悬浮窗页面与悬浮窗内容（10 条，含截图落 tmp/overlay-r4-strip.png、tmp/overlay-r4-panel.png）
   OverlayHarness.tsx          # 悬浮窗测试挂载入口（只挂 OverlayPage + 加载收藏）
   EquipQuick.test.tsx         # 装备速查合成矩阵与等式结果区
   EquipQuickHarness.tsx       # 装备速查测试挂载入口
@@ -206,7 +208,7 @@ desktop/
     store.ts                  # 路由、跨页筛选状态与外观偏好（setColorScheme + Storage）
     favorites.ts              # 收藏（Storage 持久化）
     profile.ts                # 登录、角色绑定、个人数据状态
-    overlay.ts                # 对局悬浮窗：状态 signal、开窗/关窗、display 定位、全局热键注册与注销
+    overlay.ts                # 对局悬浮窗：状态 signal（来源 / 样式 / 索引 / 内容高）、开窗/关窗、位置记忆与 clamp、display 定位、全局热键注册与注销
     format.ts
     data/
       http.ts
@@ -217,7 +219,7 @@ desktop/
       types.ts
     ui/                       # Panel/PageHeader/MetricTile/骨架等组合层
     components/               # AppTitleBar/HeroPortrait/Board/TierBadge/DetailHero/StatsPreview/StatsDetail/RateBars/AiArtIcon/... 领域组件
-      overlay/OverlayContent.tsx   # 悬浮窗内容（顶栏 + 英雄行 + 羁绊行），窗口与页面预览共用，量高回报 overlay.ts
+      overlay/OverlayContent.tsx   # 悬浮窗内容（顶栏拖动把手 + 紧凑条 / 完整面板两种布局），窗口与页面预览共用，量高回报 overlay.ts
       equipQuick/                  # 装备速查：EquipQuickView（左矩阵 + 右列表两栏）/ EquipMatrix（合成矩阵）/ EquipResult（等式结果条）/ EquipFilters（分类 Tabs + 搜索）/ EquipCardGrid（卡片栅格）/ EquipArt / matrix.ts（合成对索引）/ layout.ts（两栏尺寸计算）
     pages/                    # Home/CompList/CompDetail/Explorer/OfficialLineups/.../Favorites/StatsPage/ProfilePage/AiSkillsPage/AiMcpPage/AboutPage/SettingsPage/HexDetailPage/EquipQuickPage/OverlayPage
   shots/                      # 本地验收截图（gitignore，由 nsh test 重新生成）
@@ -325,7 +327,7 @@ Python 侧（CLI/MCP）：`pytest` 77 条通过（2026-12-31 合并 F03/F17 后�
 - 装备/海克斯/羁绊详情依赖已加载的官方赛季资料；该请求失败时仍显示数字与图表，但说明、合成、档位与所属英雄可能缺失。
 - 官方没有「每档专属」的羁绊/档位美术（S20 `trait.js` 只有 `picture` / `icon_dark` 两个图片字段且各档相同；官方阵容模拟器与 Riot/TFT 侧也只有通用档位六边形 / 档位色），因此激活档位每行只用通用官方档位六边形 + 阈值数字，见 DESIGN.md 7.7 的实查证据。
 - 未实现：maomi 静态页、数据源状态页、Explorer 高级规则编排、阵容对比、个人单局详情/好友排行。
-- 对局悬浮窗：非激活浮窗收不到鼠标点击（NSH 侧 `activate: false` 的行为），所以窗内只能纯展示，切换阵容要用页面按钮或 `Ctrl+Shift+I`；悬浮窗状态（是否开启、来源档、当前索引）不写入 `Storage`，重启应用后回到未开启与「强势阵容」第 1 套；`register` 返回 false 时显示的「热键被占用」只在真机出现，headless 宿主里该状态为空；悬浮窗内容与页面预览共用同一份 signal，但两者是各自独立的渲染实例，窗口只在打开期间存在。
+- 对局悬浮窗：历史真机实测非激活浮窗（`activate: false`，`focusable` false / true）收不到鼠标点击，所以窗内依旧只有展示内容、没有任何按钮，切换阵容还得用页面按钮或 `Ctrl+Shift+I`；本轮为实现拖动把窗属性改为 `focusable: true` + `pointerEvents: "auto"`、`activate` 仍保持 `false`（不抢游戏键盘焦点），**鼠标拖动是否真能收到按压要真机确认**——若仍不响应，唯一待改字段是 `openOverlayWindow` 里的 `activate`（改 `true`）；`windowDrag` 只在渲染于悬浮窗自身时打开（页面预览里同一份内容不接管拖动）。窗内「拖动后位置写 `Storage`」在无头宿主只能验证到「读出存档并 clamp 后作为窗口位置」，真实拖动手感与多显示器 clamp 要真机验；悬浮窗状态（是否开启、来源档、当前索引）不写入 `Storage`（只有样式 `golden-cc.overlay-style` 与位置 `golden-cc.overlay-origin` 持久化），重启应用后回到未开启与「强势阵容」第 1 套；`register` 返回 false 时显示的「热键被占用」只在真机出现，headless 宿主里该状态为空；悬浮窗内容与页面预览共用同一份 signal，但两者是各自独立的渲染实例，窗口只在打开期间存在。
 - 设置页外观：只在无头 Win32 宿主截图与测试验证，未在真实 `nsh run` 窗口目检点击与方向键手感；「跟随系统」用 `Storage.removeItem` 清偏好，未接 `Storage.on("change")`，另一个窗口/实例改外观不会即时同步；侧边栏「设置」与 AI · MCP 共用 `settings` 图标。
 
 ## 参考手册与文件（实际读过）
@@ -398,3 +400,12 @@ Skills：
 - 版面：窗高按内容收到 452（上一轮从 596 收窄），棋盘与英雄行、羁绊行填满窗高，无大片空白；窗口属性保持 `level: "floating"` / `frame: "none"` / `focusable: false` / `activate: false`。
 - 验证（本 lane）：`nsh check` 0 类型错误；`nsh build` 通过（474.6 KB js、11 assets）；`nsh test Overlay.test.tsx --target windows --headless` = **5 tests: 5 passed, 0 failed**（页面预览与英雄/羁绊图、下一套与上一套轮换、收藏来源切换、收藏空态、满编九人填满窗高 + 截图）。截图另行在深色下自查一次（临时改测试跑完即回滚）。
 - 文档：本文件补「工具」章节、悬浮窗与装备速查数据/热键/窗口属性、`capabilities.windows` 对象说明与项目结构；`DESIGN.md` 同步信息架构、两页视觉结构、动效清单与本轮核对。
+
+## 验证记录（2027-01-01，悬浮窗完整面板 + 拖动）
+
+- 样式：`overlayStyle` signal（`strip` / `panel`，默认 `strip`，`Storage("golden-cc.overlay-style")`，`initOverlayStyle()` 在 `overlay.ts` 模块加载时读回）；「悬浮窗」页面控制面板加第二个 `ToggleGroup`（紧凑条 / 完整面板），点击即时生效。
+- 完整面板：顶栏多 1–3 个统计数字（均排 / 前四 / 登场，缺字段就不放）+ 同一份英雄行 + 4×7 `Board`（`interactive={false}`）+ 同一份羁绊行；与紧凑条共用同一套数据请求与子组件（`HeroRow` / `TraitRow` / `HeroCell` / `TraitCell`），切样式不重新请求详情、不跳套。
+- 拖动：顶栏整条 `desktop={{ windowDrag: true }}`（仅在悬浮窗自身窗口内开启）；窗属性 `movable: true` / `maximizable: false` / `minimizable: false` / `resizable: false` / `focusable: true` / `activate: false` / `pointerEvents: "auto"`；`boundsChange` 与隐藏/关闭时把 origin 写 `Storage("golden-cc.overlay-origin")`，下次打开用它作 `defaultPosition` 并按主屏 `visibleBounds` clamp；样式切换只改高度不改位置。
+- 无头验证结论：`nsh test` 里悬浮窗真的能开（`overlayWindowOk()` 为真），`app.window("overlay").state()` 能读到窗口 bounds → 存档 `{x:160,y:120}` 打开后位置就是 `160,120`，再切样式仍是 `160,120`；预览里 `windowDrag` 元素（顶栏整条，宽 = 卡片宽 - 24、贴着卡片顶边）两种样式都在。
+- 验证（本 lane）：`nsh check` 0 类型错误；`nsh build` 通过；`nsh test Overlay.test.tsx --target windows --headless` = **10 tests: 10 passed, 0 failed**；截图 `tmp/overlay-r4-strip.png`（紧凑条）与 `tmp/overlay-r4-panel.png`（完整面板：9 英雄 + 装备、4×7 棋盘、3 条激活羁绊、均排 3.70 / 前四 60.7% / 登场 0.3%）自查：版式紧凑、无越界、无大片空白。
+- 留给真机：`nsh run` 下鼠标按住顶栏是否真的拖动窗口（若 `activate: false` 下仍收不到按压，把 `openOverlayWindow` 的 `activate` 改 `true`）；拖动结束后的位置落盘与下次打开恢复；跨显示器/分辨率变化的 clamp。
