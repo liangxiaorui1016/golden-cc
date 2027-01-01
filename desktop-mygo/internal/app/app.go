@@ -1,47 +1,158 @@
 package app
 
 import (
-	"github.com/ELY-Open-Source/CrychicUI/button"
-	"github.com/ELY-Open-Source/CrychicUI/typography"
-	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/plugins/preferences"
 	"github.com/egoist/mygo/ui"
 )
 
+const appearanceKey = "appearance.dark"
+
 type App struct {
-	dark *ui.Signal[bool]
+	route        *ui.Signal[Route]
+	nav          *ui.Signal[string]
+	dark         *ui.Signal[bool]
+	onAppearance func(dark bool)
 }
 
 func New() *App {
-	return &App{dark: ui.NewSignal(false)}
+	var dark bool
+	preferences.Get(appearanceKey, &dark)
+	r := Route{Name: NavComps}
+	return &App{
+		route: ui.NewSignal(r),
+		nav:   ui.NewSignal(NavKey(r)),
+		dark:  ui.NewSignal(dark),
+	}
+}
+
+func (a *App) Route() *ui.Signal[Route] {
+	return a.route
+}
+
+func (a *App) Nav() *ui.Signal[string] {
+	return a.nav
 }
 
 func (a *App) Dark() *ui.Signal[bool] {
 	return a.dark
 }
 
-var page = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(16), s.Padding(24))
+func (a *App) Current() Route {
+	return a.route.Peek()
+}
 
-func (a *App) View() {
-	c := ui.Current()
+func (a *App) ActiveNav() string {
+	return NavKey(a.route.Peek())
+}
+
+func (a *App) Go(r Route) {
+	a.route.Set(r)
+	a.nav.Set(NavKey(r))
+}
+
+func (a *App) GoNav(key string) {
+	a.Go(RouteForNav(key))
+}
+
+func (a *App) Home() {
+	a.Go(Route{Name: NavHome})
+}
+
+func (a *App) Comps() {
+	a.Go(Route{Name: NavComps})
+}
+
+func (a *App) OpenComp(compID, gameVersion, title string) {
+	a.Go(Route{Name: NavComp, CompID: compID, GameVersion: gameVersion, Title: title})
+}
+
+func (a *App) Explorer() {
+	a.Go(Route{Name: NavExplorer})
+}
+
+func (a *App) Official() {
+	a.Go(Route{Name: NavOfficial})
+}
+
+func (a *App) OpenOfficial(lineupID, title string) {
+	a.Go(Route{Name: NavOfficialDetail, LineupID: lineupID, Title: title})
+}
+
+func (a *App) OpenHexDetail(hexID, title string) {
+	a.Go(Route{Name: NavHexDetail, HexID: hexID, Title: title})
+}
+
+func (a *App) News() {
+	a.Go(Route{Name: NavNews})
+}
+
+func (a *App) OpenNews(docID, title string) {
+	a.Go(Route{Name: NavNewsDetail, DocID: docID, Title: title})
+}
+
+func (a *App) Changes() {
+	a.Go(Route{Name: NavChanges})
+}
+
+func (a *App) Favorites() {
+	a.Go(Route{Name: NavFavorites})
+}
+
+func (a *App) Profile() {
+	a.Go(Route{Name: NavProfile})
+}
+
+func (a *App) Stats(kind StatsKind) {
+	a.Go(Route{Name: NavStats, Kind: kind})
+}
+
+func (a *App) AiSkills() {
+	a.Go(Route{Name: NavAiSkills})
+}
+
+func (a *App) AiMcp() {
+	a.Go(Route{Name: NavAiMcp})
+}
+
+func (a *App) About() {
+	a.Go(Route{Name: NavAbout})
+}
+
+func (a *App) Settings() {
+	a.Go(Route{Name: NavSettings})
+}
+
+func (a *App) EquipQuick() {
+	a.Go(Route{Name: NavEquipQuick})
+}
+
+func (a *App) Overlay() {
+	a.Go(Route{Name: NavOverlay})
+}
+
+func (a *App) SetAppearanceHook(fn func(dark bool)) {
+	a.onAppearance = fn
+}
+
+func SavedDark() bool {
+	var dark bool
+	preferences.Get(appearanceKey, &dark)
+	return dark
+}
+
+func (a *App) Bind() {
 	ui.Effect(func() {
-		if a.dark.Get() {
-			c.SetTheme(DarkTheme())
-		} else {
-			c.SetTheme(LightTheme())
+		key := a.nav.Get()
+		if NavKey(a.route.Peek()) == key {
+			return
 		}
+		a.route.Set(RouteForNav(key))
 	})
-	ui.Column().Style(page).Children(func() {
-		typography.Title("金铲铲助手")
-		typography.Caption(func() string {
-			if a.dark.Get() {
-				return "当前外观：深色"
-			}
-			return "当前外观：浅色"
-		})
-		ui.Row().Style(s.Justify(s.Center)).Children(func() {
-			button.Solid("切换外观", func() {
-				a.dark.Update(func(v bool) bool { return !v })
-			})
-		})
+	ui.Effect(func() {
+		dark := a.dark.Get()
+		preferences.Set(appearanceKey, dark)
+		if a.onAppearance != nil {
+			a.onAppearance(dark)
+		}
 	})
 }
