@@ -20,7 +20,7 @@ export interface OverlayHotkeys {
 export const OVERLAY_WINDOW_ID = "overlay";
 export const TOGGLE_SHORTCUT = "mod+shift+o";
 export const NEXT_SHORTCUT = "mod+shift+i";
-export const OVERLAY_SIZE = { width: 420, height: 452 };
+export const OVERLAY_SIZE = { width: 520, height: 216 };
 
 const RANK_LIMIT = 6;
 const MARGIN_RIGHT = 24;

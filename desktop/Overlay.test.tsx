@@ -33,24 +33,41 @@ const equipPic = (name: string) => `https://game.gtimg.cn/images/lol/act/jkzlk/g
 const traitPic = "https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/trait/s19_trait_icon_frontman.png";
 
 const richHeroes = {
-  17553: { id: "17553", name: "娑娜", picture: heroPic("sona"), price: "5" },
-  15563: { id: "15563", name: "盖伦", picture: heroPic("garen"), price: "4" },
-  12563: { id: "12563", name: "蕾欧娜", picture: heroPic("leona"), price: "2" },
-  11550: { id: "11550", name: "伊莉丝", picture: heroPic("elise"), price: "1" },
-  13557: { id: "13557", name: "金克丝", picture: heroPic("jinx"), price: "3" },
-  12550: { id: "12550", name: "纳尔", picture: heroPic("gnar"), price: "2" },
-  13558: { id: "13558", name: "亚索", picture: heroPic("yasuo"), price: "3" },
-  13559: { id: "13559", name: "卡莎", picture: heroPic("kaisa"), price: "4" },
-  13560: { id: "13560", name: "阿狸", picture: heroPic("ahri"), price: "2" },
+  17553: { id: "17553", name: "娑娜", picture: heroPic("sona"), price: "5", class: "355", species: "506" },
+  15563: { id: "15563", name: "盖伦", picture: heroPic("garen"), price: "4", class: "353", species: "506" },
+  12563: { id: "12563", name: "蕾欧娜", picture: heroPic("leona"), price: "2", class: "353|355", species: "507" },
+  11550: { id: "11550", name: "伊莉丝", picture: heroPic("elise"), price: "1", class: "364", species: "507" },
+  13557: { id: "13557", name: "金克丝", picture: heroPic("jinx"), price: "3", class: "362", species: "508" },
+  12550: { id: "12550", name: "纳尔", picture: heroPic("gnar"), price: "2", class: "364", species: "502" },
+  13558: { id: "13558", name: "亚索", picture: heroPic("yasuo"), price: "3", class: "362", species: "502" },
+  13559: { id: "13559", name: "卡莎", picture: heroPic("kaisa"), price: "4", class: "355", species: "509" },
+  13560: { id: "13560", name: "阿狸", picture: heroPic("ahri"), price: "2", class: "364", species: "506" },
 };
 
+const traitRow = (id: string, checkId: string, name: string, level: string, num: string, numList: string, color: string) => ({
+  id,
+  checkId,
+  name,
+  level,
+  num,
+  numList,
+  color,
+  picture: traitPic,
+});
+
 const richTraits = {
-  85760102: { id: 85760102, name: "爵士乐", picture: traitPic },
-  84770103: { id: 84770103, name: "护卫", picture: traitPic },
-  85630101: { id: 85630101, name: "K/DA", picture: traitPic },
-  85630104: { id: 85630104, name: "法师", picture: traitPic },
-  85630105: { id: 85630105, name: "狙神", picture: traitPic },
-  85630106: { id: 85630106, name: "秘术师", picture: traitPic },
+  85760101: traitRow("85760101", "506", "爵士乐", "1", "2", "2|3|4", "1"),
+  85760102: traitRow("85760102", "506", "爵士乐", "2", "3", "2|3|4", "2"),
+  85760103: traitRow("85760103", "506", "爵士乐", "3", "4", "2|3|4", "3"),
+  84770101: traitRow("84770101", "353", "护卫", "1", "2", "2|4|6", "1"),
+  84770102: traitRow("84770102", "353", "护卫", "2", "4", "2|4|6", "2"),
+  84770103: traitRow("84770103", "353", "护卫", "3", "6", "2|4|6", "3"),
+  85630101: traitRow("85630101", "507", "K/DA", "1", "3", "3|5|7", "1"),
+  85630102: traitRow("85630102", "507", "K/DA", "2", "5", "3|5|7", "2"),
+  85630103: traitRow("85630103", "507", "K/DA", "3", "7", "3|5|7", "3"),
+  85630104: traitRow("85630104", "502", "法师", "1", "2", "2|4", "1"),
+  85630105: traitRow("85630105", "508", "狙神", "1", "2", "2", "5"),
+  85630106: traitRow("85630106", "509", "秘术师", "1", "2", "2", "5"),
 };
 
 const richUnits = [
@@ -134,13 +151,13 @@ const richNetwork = {
   },
 };
 
-test("悬浮窗页面：预览显示强势阵容棋盘与英雄图标", async () => {
+test("悬浮窗页面：预览显示阵容名、英雄头像与激活羁绊", async () => {
   const app = await open("./OverlayHarness.tsx", openOptions);
   await app.waitFor("悬浮窗");
   await app.waitFor("强势阵容");
   await app.waitFor("琴女17");
   await app.waitFor("label:娑娜");
-  await app.waitFor("label:爵士乐");
+  await app.waitFor("label:爵士乐 激活 3");
   await app.waitUntil(() => countType(app.layoutTree(), "image") > 3);
   expect(imagesUnder(app.layoutTree(), "overlay-heroes")).toBeGreaterThanOrEqual(3);
   expect(imagesUnder(app.layoutTree(), "overlay-traits")).toBeGreaterThanOrEqual(1);
@@ -148,6 +165,11 @@ test("悬浮窗页面：预览显示强势阵容棋盘与英雄图标", async ()
   const dots = findNode(app.layoutTree(), "overlay-dots");
   expect(dots).not.toBeNull();
   expect(dots!.children.length).toBe(3);
+
+  const preview = findNode(app.layoutTree(), "overlay-preview");
+  expect(preview).not.toBeNull();
+  expect(Math.round(preview!.frame.width)).toBe(520);
+  expect(Math.round(preview!.frame.height)).toBe(216);
 
   const buttons = namesByRole(app.accessibility(), "button");
   expect(buttons.filter((name) => name.includes("上一套"))).toEqual(["上一套阵容"]);
@@ -159,7 +181,7 @@ test("悬浮窗页面：预览显示强势阵容棋盘与英雄图标", async ()
   expect(app.texts().join(" ")).toContain("悬浮窗");
 });
 
-test("悬浮窗：下一套与上一套轮换阵容并换站位", async () => {
+test("悬浮窗：下一套与上一套轮换阵容", async () => {
   const app = await open("./OverlayHarness.tsx", openOptions);
   await app.waitFor("琴女17");
   await app.waitUntil(() => app.accessibility("label:下一套阵容")?.disabled === false);
@@ -203,19 +225,44 @@ test("悬浮窗：收藏为空时显示空态", async () => {
   await app.waitFor("还没有收藏阵容");
 });
 
-test("悬浮窗：满编九人时英雄行与羁绊行填满窗高", async () => {
+test("悬浮窗：九人阵容的羁绊按激活档位排序并带激活数与档位刻度", async () => {
   const app = await open("./OverlayHarness.tsx", { ...openOptions, network: richNetwork });
   await app.waitFor("琴女17");
+  await app.waitFor("label:爵士乐 激活 3");
+  await app.waitFor("label:护卫 激活 2");
+  await app.waitFor("label:K/DA 激活 2");
+  await app.waitFor("label:法师 激活 2");
+  await app.waitFor("label:狙神 激活 1");
+  await app.waitFor("label:秘术师 激活 1");
   await app.waitFor("label:阿狸");
-  await app.waitFor("label:秘术师");
-  await app.waitUntil(() => imagesUnder(app.layoutTree(), "overlay-heroes") >= 12);
+
+  const jazzTexts = app.texts("label:爵士乐 激活 3");
+  expect(jazzTexts.join("")).toBe("3234");
+  expect(app.texts("label:护卫 激活 2").join("")).toBe("2246");
 
   const tree = app.layoutTree();
-  const preview = findNode(tree, "overlay-preview");
+  const heroes = findNode(tree, "overlay-heroes");
   const traits = findNode(tree, "overlay-traits");
-  expect(preview).not.toBeNull();
+  expect(heroes).not.toBeNull();
   expect(traits).not.toBeNull();
-  const gap = preview!.frame.y + preview!.frame.height - (traits!.frame.y + traits!.frame.height);
-  expect(gap).toBeLessThan(40);
-  await app.screenshot("tmp/overlay-page.png");
+  expect(imagesUnder(tree, "overlay-heroes")).toBeGreaterThanOrEqual(18);
+  expect(imagesUnder(tree, "overlay-traits")).toBe(6);
+
+  const preview = findNode(tree, "overlay-preview");
+  expect(preview).not.toBeNull();
+  expect(traits!.frame.y + traits!.frame.height).toBeLessThanOrEqual(
+    preview!.frame.y + preview!.frame.height,
+  );
+  expect(heroes!.frame.y + heroes!.frame.height).toBeLessThanOrEqual(traits!.frame.y);
+
+  const heroNames = ["娑娜", "盖伦", "蕾欧娜", "伊莉丝", "金克丝", "纳尔", "亚索", "卡莎", "阿狸"];
+  const boxes = heroNames.map((name) => app.layout(`label:${name}`));
+  expect(boxes.every((box) => box !== null)).toBe(true);
+  expect(boxes.map((box) => Math.round(box!.y))).toEqual(Array(9).fill(Math.round(boxes[0]!.y)));
+  expect(boxes[8]!.x + boxes[8]!.width).toBeLessThanOrEqual(
+    preview!.frame.x + preview!.frame.width - 12,
+  );
+  expect(app.texts().join(" ")).not.toContain("娑娜");
+
+  await app.screenshot("tmp/overlay-r2.png");
 });
