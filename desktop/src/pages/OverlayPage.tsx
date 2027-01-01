@@ -42,7 +42,7 @@ const CARD_HEROES = 10;
 const CARD_HERO_COLUMNS = 5;
 const CARD_HERO_SIZE = 26;
 const CARD_HERO_HEIGHT = 64;
-const CARD_MIN_WIDTH = 260;
+const CARD_MIN_WIDTH = 240;
 
 function OverlayCompCard(props: {
   comp: OverlayComp;
@@ -149,94 +149,94 @@ export function OverlayPage() {
     <PageEnter>
       <PageHeader title="悬浮窗" eyebrow="工具" />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
-        <View class="flex-row flex-wrap items-stretch gap-4">
-          <Panel class="min-w-[320px] flex-1 justify-between gap-4 p-5">
-            <View class="flex-row items-center gap-3">
-              <Image src={logo} accessible={false} class="size-10 flex-none rounded-lg object-contain" />
-              <View class="min-w-0 flex-1">
-                <Text class="truncate text-sm font-semibold text-foreground">对局悬浮窗</Text>
-              </View>
-              <Button
-                icon={overlayOn() ? "eye-off" : "eye"}
-                accessibilityLabel="悬浮窗开关"
-                onPress={toggle}
-              >
-                {overlayOn() ? "关闭悬浮窗" : "开启悬浮窗"}
-              </Button>
+        <View testID="overlay-controls" class="w-full flex-none">
+        <Panel class="w-full flex-row flex-wrap items-center gap-x-3 gap-y-2 p-4">
+          <View class="flex-none flex-row items-center gap-2">
+            <Image src={logo} accessible={false} class="size-8 flex-none rounded-lg object-contain" />
+            <Text class="truncate text-sm font-semibold text-foreground">对局悬浮窗</Text>
+          </View>
+          <Button
+            icon={overlayOn() ? "eye-off" : "eye"}
+            accessibilityLabel="悬浮窗开关"
+            onPress={toggle}
+          >
+            {overlayOn() ? "关闭悬浮窗" : "开启悬浮窗"}
+          </Button>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            class="flex-row"
+            value={[overlayStyle()]}
+            onChange={({ value }) => {
+              const next = value[0];
+              if (next === "strip" || next === "panel") setOverlayStyle(next);
+            }}
+            accessibilityLabel="悬浮窗样式"
+          >
+            <ToggleGroupItem value="strip" accessibilityLabel="紧凑条">
+              紧凑条
+            </ToggleGroupItem>
+            <ToggleGroupItem value="panel" accessibilityLabel="完整面板">
+              完整面板
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            class="flex-row"
+            value={[overlaySource()]}
+            onChange={({ value }) => {
+              const next = value[0];
+              if (next === "rank" || next === "favorites") setOverlaySource(next);
+            }}
+            accessibilityLabel="悬浮窗阵容来源"
+          >
+            <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
+              强势阵容
+            </ToggleGroupItem>
+            <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
+              我的收藏
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <View class="flex-none flex-row items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevron-left"
+              accessibilityLabel="上一套阵容"
+              disabled={overlayCount() < 2}
+              onPress={prevComp}
+            >
+              上一套
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevron-right"
+              accessibilityLabel="下一套阵容"
+              disabled={overlayCount() < 2}
+              onPress={nextComp}
+            >
+              下一套
+            </Button>
+          </View>
+          <View class="flex-none flex-row items-center gap-3">
+            <View class="flex-row items-center gap-2">
+              <Text class="flex-none text-xs text-muted-foreground">显示/隐藏</Text>
+              <HotkeyCaps caps={TOGGLE_CAPS} />
             </View>
-            <If when={statusText()}>
-              <Text class="text-xs text-muted-foreground">{statusText()}</Text>
-            </If>
-            <View class="gap-2">
-              <View class="flex-row items-center gap-3">
-                <Text class="w-16 text-xs text-muted-foreground">显示/隐藏</Text>
-                <HotkeyCaps caps={TOGGLE_CAPS} />
-              </View>
-              <View class="flex-row items-center gap-3">
-                <Text class="w-16 text-xs text-muted-foreground">下一套</Text>
-                <HotkeyCaps caps={NEXT_CAPS} />
-              </View>
+            <View class="flex-row items-center gap-2">
+              <Text class="flex-none text-xs text-muted-foreground">下一套</Text>
+              <HotkeyCaps caps={NEXT_CAPS} />
             </View>
-            <View class="flex-row flex-wrap items-center gap-2">
-              <ToggleGroup
-                variant="outline"
-                size="sm"
-                class="flex-row"
-                value={[overlayStyle()]}
-                onChange={({ value }) => {
-                  const next = value[0];
-                  if (next === "strip" || next === "panel") setOverlayStyle(next);
-                }}
-                accessibilityLabel="悬浮窗样式"
-              >
-                <ToggleGroupItem value="strip" accessibilityLabel="紧凑条">
-                  紧凑条
-                </ToggleGroupItem>
-                <ToggleGroupItem value="panel" accessibilityLabel="完整面板">
-                  完整面板
-                </ToggleGroupItem>
-              </ToggleGroup>
-              <ToggleGroup
-                variant="outline"
-                size="sm"
-                class="flex-row"
-                value={[overlaySource()]}
-                onChange={({ value }) => {
-                  const next = value[0];
-                  if (next === "rank" || next === "favorites") setOverlaySource(next);
-                }}
-                accessibilityLabel="悬浮窗阵容来源"
-              >
-                <ToggleGroupItem value="rank" accessibilityLabel="强势阵容">
-                  强势阵容
-                </ToggleGroupItem>
-                <ToggleGroupItem value="favorites" accessibilityLabel="我的收藏">
-                  我的收藏
-                </ToggleGroupItem>
-              </ToggleGroup>
-              <Button
-                variant="outline"
-                size="sm"
-                icon="chevron-left"
-                accessibilityLabel="上一套阵容"
-                disabled={overlayCount() < 2}
-                onPress={prevComp}
-              >
-                上一套
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                icon="chevron-right"
-                accessibilityLabel="下一套阵容"
-                disabled={overlayCount() < 2}
-                onPress={nextComp}
-              >
-                下一套
-              </Button>
-            </View>
-          </Panel>
-          <View testID="overlay-preview-col" class="flex-none flex-col justify-end gap-2">
+          </View>
+          <If when={statusText()}>
+            <Text class="flex-none text-xs text-muted-foreground">{statusText()}</Text>
+          </If>
+        </Panel>
+        </View>
+        <View testID="overlay-body" class="w-full flex-row flex-wrap items-start gap-4">
+          <View testID="overlay-preview-col" class="flex-none flex-col gap-2">
             <Text class="text-xs font-medium leading-4 tracking-wider text-gold">预览</Text>
             <View
               testID="overlay-preview"
@@ -246,29 +246,30 @@ export function OverlayPage() {
               <OverlayContent />
             </View>
           </View>
+          <If when={comps().length > 0}>
+            <View
+              testID="overlay-comps"
+              class="min-w-[240px] flex-1"
+              style={{
+                display: "grid",
+                gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`,
+                gap: 12,
+              }}
+            >
+              <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
+                {(comp, index) => (
+                  <OverlayCompCard
+                    comp={comp()}
+                    position={index()}
+                    active={index() === overlayIndex()}
+                    season={season()}
+                    onSelect={() => overlayIndex.set(index())}
+                  />
+                )}
+              </Each>
+            </View>
+          </If>
         </View>
-        <If when={comps().length > 0}>
-          <View
-            testID="overlay-comps"
-            class="w-full gap-3"
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`,
-            }}
-          >
-            <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
-              {(comp, index) => (
-                <OverlayCompCard
-                  comp={comp()}
-                  position={index()}
-                  active={index() === overlayIndex()}
-                  season={season()}
-                  onSelect={() => overlayIndex.set(index())}
-                />
-              )}
-            </Each>
-          </View>
-        </If>
       </Scroll>
     </PageEnter>
   );

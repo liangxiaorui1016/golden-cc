@@ -170,7 +170,7 @@
 - 右侧「预览」：`520` 宽、高度取 `OverlayContent` 量出的内容高（`overlaySize()`，初始 244），1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得；左面板与预览列在同一个 `items-stretch` 行里，面板内容 `justify-between` 撑满、预览列 `justify-end` 贴底，默认窗宽（1280×820）下并排且两框底边严格齐平（面板更高时「预览」标签跟随预览框下移，预览更高时面板内容均分多出的高度）；窗口最小（1024 逻辑宽，内容区 768 宽）放不下「面板 ≥320 + 间距 16 + 预览 520」时自动上下堆叠（预览不缩小、保持 1:1，堆叠后预览列仍完整落在内容区内不被裁切）；预览下方是该来源的阵容卡片等宽栅格（`display: grid` + `repeat(auto-fill, minmax(260px, 1fr))`，列宽一律等分，末行不足一列也按同宽左对齐；卡片内是官方头像 26px 的 5 列 × 2 行固定 `grid`（`CARD_HERO_HEIGHT` 64），最多 10 人，卡片等宽等高、头像永不溢出卡片或被窗口右缘裁掉；卡内另有阵容名一行截断，当前套金边 `border-gold bg-gold/10`，点击切换套数）。
 - 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`，`selectable={false}` 不参与文字选中）→ 顶栏（整条是拖动把手：`desktop={{ windowDrag: true }}`，只在渲染于悬浮窗自身窗口时为真；官方 logo 20px + 阵容名一行截断 + 完整面板下的 1–3 个统计数字 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 下方 `justify-center` 的最多 3 件装备官方图标 12px，`flex-wrap` + 格间距 4px，装备恒在自己英雄的格宽内，10 人也单行不溢出）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，单档且门槛为 1 的独有羁绊不显示）。
 - 两种样式（`overlayStyle`，默认紧凑条；页面控制面板第二个 `ToggleGroup` 即时切换，`Storage("golden-cc.overlay-style")`）：**紧凑条** = 顶栏 → 英雄行 → 羁绊行；**完整面板**（Blitz 大面板的信息层级）= 顶栏多一排右对齐的统计数字（均排 / 前四 / 登场，值是 `text-sm` 金色等宽数字、标签 `text-xs` 次要色，字段缺失就不放这一格）→ 同一份英雄行 → 4×7 `Board`（`interactive={false}`，`border-t` 分隔，六边形尺寸由 Board 按卡片可用宽自适应当到 56–57px，120ms 内不跳版）→ 同一份羁绊行。两样式共用同一批子组件与同一次详情请求，切换不重新请求、不跳套，窗高随新内容重新 `onLayout` 回报。
-- 窗内没有任何可点控件；切换阵容只走页面按钮或 `Ctrl+Shift+I`，显示/隐藏走 `Ctrl+Shift+O`。窗口属性组合：`movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`activate: false`、`pointerEvents: "auto"`（历史真机结论是 `activate: false` 下不论 `focusable` 都收不到鼠标点击；本轮为可拖动放开 `focusable` 与 `pointerEvents`，`activate` 保持 `false` 不抢游戏焦点，真机若仍不响应只改 `activate`）。位置记忆：`boundsChange` 与隐藏/关闭时把 origin 写 `Storage("golden-cc.overlay-origin")`，下次打开用它作 `defaultPosition` 并按主屏 `visibleBounds` clamp，样式切换不动位置。
+- 紧凑条窗内没有任何可点控件（完整面板窗内的分区选项条可点，见本轮记录）；切换阵容走页面按钮或 `Ctrl+Shift+I`，显示/隐藏走 `Ctrl+Shift+O`。窗口属性组合：`movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`activate: false`、`pointerEvents: "auto"`（历史真机结论是 `activate: false` 下不论 `focusable` 都收不到鼠标点击；本轮为可拖动放开 `focusable` 与 `pointerEvents`，`activate` 保持 `false` 不抢游戏焦点，真机若仍不响应只改 `activate`）。位置记忆：`boundsChange` 与隐藏/关闭时把 origin 写 `Storage("golden-cc.overlay-origin")`，下次打开用它作 `defaultPosition` 并按主屏 `visibleBounds` clamp，样式切换不动位置。
 - 空态与加载都在固定 `h-28` 的内容区居中显示：加载为 `Spinner`，收藏为空显示「还没有收藏阵容」，强势无数据显示「暂无阵容」，阵容详情请求失败显示「加载失败」。
 
 ## 4. 组件
@@ -418,3 +418,15 @@
 - 「热键被占用」文案只在代码路径里（headless 下 `isAvailable` 为假，状态为空），未在真机上构造热键冲突验证。
 - 装备速查的 hover / 选中手感由装备速查 lane 核对，本轮只补文档。
 - 鼠标按住顶栏是否真能拖动窗（`activate: false` 下若仍收不到按压，改 `openOverlayWindow` 的 `activate`）；拖动结束后的位置落盘与下次打开恢复；多显示器 / 分辨率变化时的 clamp；深色下完整面板的对比与棋盘观感。
+
+### 7.10 本轮（悬浮窗完整面板分区 + 悬浮窗页重排）核对
+
+- `OverlayPage` 不再用「左面板拉伸对齐右预览」：控制条整行置顶（`overlay-controls`，`flex-wrap`，高度不随样式变），下方 `overlay-body` 一行：预览列（宽 = 当前样式窗口宽）+ 等宽卡片栅格（`flex-1 min-w-[240px]`），放不下时卡片落到预览下方；页面不再强制留空白。
+- 完整面板加宽到 780 并按 Blitz 做「顶栏 + 选项条 + 分区」：顶栏 `TierBadge` / 阵容名 / N 人成型 / 羁绊小图标 20px（≤4）/ 四统计（含登顶）/ 圆点；选项条 5 个分区（速览 / 装备 / 英雄 / 变阵 / 条件）金色下划线高亮，空数据分区不出现；各分区都用真实数据（`/equips`、`/heroes`、`/battle-builds`、`conditions`、`placementDistribution`），无数据源的部分（Leveling 等级节奏、Gold Spend、变体列表）不做。
+- 窗口属性：`movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`pointerEvents: "auto"`，`activate` 随样式切换（紧凑条 `false` / 完整面板 `true`，`WindowRef.set` 同步）以支持窗内选项条可点；拖动仍是顶栏整条 `desktop={{ windowDrag: true }}`，两种样式都在，双击不最大化。
+- 尺寸与位置：`overlaySize()` 按样式给宽（520 / 780），`applyOverlayHeight` 同时套宽高并 clamp 位置，`boundsChange` 也 clamp —— 高度变高后底边不再出屏。
+- 验证：`nsh check` 0 错误、`nsh build` 通过、`nsh test Overlay.test.tsx --target windows --headless` 12 条全通过（含窗口被拉回屏内的 clamp 断言与分区空数据断言）；截图 `tmp/overlay-r5-*.png` 已核对：信息密度接近 Blitz、棋盘与各区块无越界、控制条高度不随样式变化。
+
+**未验证（真机）**
+- 完整面板 `activate: true` 下窗内 tab 是否能真点到；若收不到 `onPress`，按计划退路改为页面侧分区 `ToggleGroup` 驱动。
+- `activate: true` 呼出后键盘焦点给悬浮窗、隐藏后不回游戏的体感；拖动时贴边 clamp 的手感；多显示器 / 缩放变化下的 clamp；深色主题下完整面板与棋盘对比度。
