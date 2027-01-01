@@ -286,16 +286,16 @@ const realBuilds = [
 ];
 
 const realEquips = [
-  { equipId: 2022, name: "蓝霸符", picture: equipPic("2222"), type: "成型装备", sampleCount: 4426 },
-  { equipId: 2010, name: "鬼索的狂暴之刃", picture: equipPic("2010"), type: "成型装备", sampleCount: 3592 },
-  { equipId: 2001, name: "无尽之刃", picture: equipPic("2001"), type: "成型装备", sampleCount: 3510 },
-  { equipId: 2038, name: "珠光护手", picture: equipPic("2038"), type: "成型装备", sampleCount: 3413 },
-  { equipId: 2065, name: "正义之手", picture: equipPic("2065"), type: "成型装备", sampleCount: 3395 },
-  { equipId: 2015, name: "巨人捕手", picture: equipPic("2015"), type: "成型装备", sampleCount: 2953 },
-  { equipId: 2004, name: "守护天使", picture: equipPic("2004"), type: "成型装备", sampleCount: 2231 },
-  { equipId: 2013, name: "汲取剑", picture: equipPic("2013"), type: "成型装备", sampleCount: 2132 },
-  { equipId: 2024, name: "斯特拉克的挑战护手", picture: equipPic("2024"), type: "成型装备", sampleCount: 1876 },
-  { equipId: 2035, name: "灭世者的死亡之帽", picture: equipPic("2035"), type: "神器装备", sampleCount: 1204 },
+  { equipId: 2022, name: "蓝霸符", picture: equipPic("2222"), type: "成型装备", sampleCount: 4426, playRate: 61.83 },
+  { equipId: 2010, name: "鬼索的狂暴之刃", picture: equipPic("2010"), type: "成型装备", sampleCount: 3592, playRate: 52.4 },
+  { equipId: 2001, name: "无尽之刃", picture: equipPic("2001"), type: "成型装备", sampleCount: 3510, playRate: 48.9 },
+  { equipId: 2038, name: "珠光护手", picture: equipPic("2038"), type: "成型装备", sampleCount: 3413, playRate: 46.2 },
+  { equipId: 2065, name: "正义之手", picture: equipPic("2065"), type: "成型装备", sampleCount: 3395, playRate: 41.7 },
+  { equipId: 2015, name: "巨人捕手", picture: equipPic("2015"), type: "成型装备", sampleCount: 2953, playRate: 38.4 },
+  { equipId: 2004, name: "守护天使", picture: equipPic("2004"), type: "成型装备", sampleCount: 2231, playRate: 29.1 },
+  { equipId: 2013, name: "汲取剑", picture: equipPic("2013"), type: "成型装备", sampleCount: 2132, playRate: 27.6 },
+  { equipId: 2024, name: "斯特拉克的挑战护手", picture: equipPic("2024"), type: "成型装备", sampleCount: 1876, playRate: 24.3 },
+  { equipId: 2035, name: "灭世者的死亡之帽", picture: equipPic("2035"), type: "神器装备", sampleCount: 1204, playRate: 18.9 },
 ];
 
 const realDetail = {
@@ -548,7 +548,8 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(app.texts("id:overlay-quick-build").join(" ")).toContain("样本 103");
   expect(imagesUnder(tree, "overlay-quick-builds")).toBe(2);
   expect(priorityRow.children.length).toBe(4);
-  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×2675");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("60%");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("×");
   expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("蓝霸符");
   expect(carries.children.length).toBe(2);
   expect(imagesUnder(tree, "overlay-quick-carries")).toBe(8);
@@ -577,7 +578,8 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(itemsTree, "overlay-quick")).toBeNull();
   expect(findNode(itemsTree, "overlay-heroes")).not.toBeNull();
   expect(findNode(itemsTree, "overlay-priority-row")!.children.length).toBe(4);
-  expect(app.texts("id:overlay-priority").join(" ")).toContain("×2,675");
+  expect(app.texts("id:overlay-priority").join(" ")).toContain("60%");
+  expect(app.texts("id:overlay-priority").join(" ")).not.toContain("×");
   expect(app.texts("id:overlay-priority").join(" ")).not.toContain("反曲之弓");
   expect(findNode(itemsTree, "overlay-carries")!.children.length).toBe(2);
   expect(imagesUnder(itemsTree, "overlay-items")).toBeGreaterThanOrEqual(10);
@@ -663,12 +665,34 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   expect(buildTexts[0]).toContain("10 人成型");
   expect(buildTexts[0]).toContain("样本 156");
   expect(buildTexts[0]).not.toContain("胜率");
-  expect(buildTexts[0]).not.toContain("均排");
-  expect(buildTexts[1]).toContain("均排 3.42");
+  expect(buildTexts[1]).toContain("6 人成型");
   expect(buildTexts[1]).toContain("样本 64");
   expect(buildTexts[1]).toContain("胜率 82.8%");
+  for (const text of buildTexts) expect(text).not.toContain("均排");
   expect(app.texts("id:overlay-quick-win-rate")).toEqual(["胜率 82.8%", "胜率 90.2%", "胜率 76.2%"]);
   expect(app.texts().join(" ")).not.toContain("—");
+
+  const buildPeople = collect(tree, "overlay-quick-build-people");
+  expect(buildPeople).toHaveLength(4);
+  for (const node of buildPeople) {
+    expect(Math.abs(node.frame.x - left.frame.x)).toBeLessThanOrEqual(0.5);
+  }
+  const buildMeta = collect(tree, "overlay-quick-build-meta");
+  expect(buildMeta).toHaveLength(4);
+  const metaRight = left.frame.x + left.frame.width;
+  for (let index = 0; index < buildMeta.length; index += 1) {
+    expect(Math.abs(buildMeta[index]!.frame.x + buildMeta[index]!.frame.width - metaRight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(buildMeta[index]!.frame.y - buildPeople[index]!.frame.y)).toBeLessThanOrEqual(0.5);
+    expect(buildMeta[index]!.frame.x).toBeGreaterThanOrEqual(
+      buildPeople[index]!.frame.x + buildPeople[index]!.frame.width,
+    );
+  }
+  expect(app.texts("id:overlay-quick-build-sample")).toEqual([
+    "样本 156",
+    "样本 64",
+    "样本 133",
+    "样本 143",
+  ]);
   const buildRows = collect(tree, "overlay-quick-build-heroes");
   expect(buildRows.map((row) => (row.children ?? []).length)).toEqual([10, 6, 5, 4]);
   for (const row of buildRows) {
@@ -704,14 +728,35 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     expect(Math.round(cell.frame.width)).toBeGreaterThanOrEqual(108);
     expect(Math.round(cell.frame.width)).toBeLessThanOrEqual(116);
   }
+  for (let index = 0; index < 3; index += 1) {
+    expect(Math.abs(hexCards[index]!.frame.x - traitCards[index]!.frame.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(hexCards[index]!.frame.width - traitCards[index]!.frame.width)).toBeLessThanOrEqual(
+      0.5,
+    );
+    expect(Math.round(hexCards[index]!.frame.height)).toBe(Math.round(traitCards[index]!.frame.height));
+  }
+  expect(new Set([...hexCards, ...traitCards].map((cell) => Math.round(cell.frame.height))).size).toBe(1);
 
   expect(Math.round(board.frame.width)).toBe(Math.round(right.frame.width));
   const priorityBlock = findNode(tree, "overlay-quick-priority")!;
   const carriesBlock = findNode(tree, "overlay-quick-carries-block")!;
   const priorityRow = findNode(tree, "overlay-quick-priority-row")!;
+  const priorityTitle = findNode(tree, "overlay-quick-priority-title")!;
+  const carriesTitle = findNode(tree, "overlay-quick-carries-title")!;
   expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(priorityBlock.frame.y);
   expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(carriesBlock.frame.y);
   expect(priorityBlock.frame.x + priorityBlock.frame.width).toBeLessThanOrEqual(carriesBlock.frame.x);
+  expect(Math.round(priorityTitle.frame.y)).toBe(Math.round(carriesTitle.frame.y));
+  expect(Math.round(priorityRow.frame.y)).toBe(
+    Math.round(findNode(tree, "overlay-quick-carries")!.frame.y),
+  );
+  expect(Math.abs(priorityBlock.frame.x - right.frame.x)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(priorityBlock.frame.width - carriesBlock.frame.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(priorityBlock.frame.height - carriesBlock.frame.height)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(carriesBlock.frame.x - (priorityBlock.frame.x + priorityBlock.frame.width + 8)),
+  ).toBeLessThanOrEqual(1);
+  expect(Math.abs(carriesBlock.frame.x + carriesBlock.frame.width - (right.frame.x + right.frame.width))).toBeLessThanOrEqual(1);
   const priorityCells = priorityRow.children ?? [];
   expect(priorityCells).toHaveLength(10);
   const priorityRows = new Map<number, number>();
@@ -742,8 +787,23 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
       cell.frame.y + cell.frame.height + 0.5,
     );
   }
-  expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×4426");
   expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("蓝霸符");
+  expect(app.texts("id:overlay-quick-priority").join(" ")).not.toContain("×");
+  expect(app.texts("id:overlay-quick-priority-count")).toEqual([
+    "62%",
+    "52%",
+    "49%",
+    "46%",
+    "42%",
+    "38%",
+    "29%",
+    "28%",
+    "24%",
+    "19%",
+  ]);
+  const quickText = app.texts("id:overlay-quick").join(" ");
+  expect(quickText).not.toMatch(/×\s*\d/);
+  expect(quickText).toContain("62%");
 
   const carries = collect(tree, "overlay-quick-carry");
   expect(carries).toHaveLength(2);
@@ -752,6 +812,8 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   expect(carries[1]!.frame.x + carries[1]!.frame.width).toBeLessThanOrEqual(
     right.frame.x + right.frame.width + 1,
   );
+  expect(Math.abs(carries[0]!.frame.width - carries[1]!.frame.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(carries[0]!.frame.height - carries[1]!.frame.height)).toBeLessThanOrEqual(1);
 
   for (const image of typeNodes(card, "image")) {
     expect(image.frame.x).toBeGreaterThanOrEqual(card.frame.x + 11);
@@ -759,12 +821,10 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
   }
 
-  await app.screenshot("tmp/round7/quick2-light.png");
-  await app.screenshot("tmp/round7/quick3-light.png");
+  await app.screenshot("tmp/round7/quick4-light.png");
   await app.setColorScheme("dark");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
-  await app.screenshot("tmp/round7/quick2-dark.png");
-  await app.screenshot("tmp/round7/quick3-dark.png");
+  await app.screenshot("tmp/round7/quick4-dark.png");
 });
 
 test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片内", async () => {

@@ -73,6 +73,7 @@ const QUICK_BUILD_HERO_GAP = 4;
 const QUICK_WIN_COLUMNS = 3;
 const QUICK_WIN_GAP = 6;
 const QUICK_WIN_ICON = 26;
+const QUICK_WIN_CARD_HEIGHT = 40;
 const QUICK_PRIORITY_COLUMNS = 5;
 const QUICK_PRIORITY_LIMIT = 10;
 const QUICK_PRIORITY_GAP = 6;
@@ -81,7 +82,9 @@ const QUICK_PRIORITY_LABEL_LINE = 12;
 const QUICK_PRIORITY_TILE = QUICK_PRIORITY_LABEL_LINE + QUICK_PRIORITY_ICON;
 const QUICK_GEAR = 16;
 const QUICK_CARRY = 44;
-const CARRY_LANE = 52;
+const QUICK_CARRY_COLUMNS = 2;
+const QUICK_LOWER_COLUMNS = 2;
+const RATE_MAX = 100;
 const STAR_PLAY_RATE = 1;
 const PRIORITY_SKIP = ["基础装备", "转职纹章"];
 
@@ -357,9 +360,11 @@ function finite(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function priorityCount(value: number | null): string {
-  if (value === null) return "";
-  return Math.abs(value) >= 10000 ? formatCompact(value) : String(Math.round(value));
+function equipRate(value: number | null | undefined): string {
+  const rate = finite(value);
+  if (rate === null) return "";
+  const bounded = rate < 0 ? 0 : rate > RATE_MAX ? RATE_MAX : rate;
+  return `${Math.round(bounded)}%`;
 }
 
 function HeroCell(props: { unit: BoardUnit; named: boolean; size?: number }) {
@@ -559,7 +564,6 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
   const roster = () => groupUnits(props.group, props.season);
   const units = () => roster().slice(0, QUICK_BUILD_HERO_LIMIT);
   const extra = () => roster().length - units().length;
-  const place = () => finite(build()?.avgPlacement);
   const win = () => finite(build()?.winRate);
   const sample = () => finite(build()?.sampleCount);
   return (
@@ -569,29 +573,36 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
       accessibilityLabel={`${props.group.peopleNum} 人成型变阵`}
     >
       <View class="w-full flex-row items-center gap-1.5">
-        <If when={place() !== null}>
-          <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
-            {`均排 ${formatNumber(place())}`}
-          </Text>
-        </If>
-        <Text class="flex-none text-xs font-semibold leading-4 tabular-nums text-foreground">
+        <Text
+          testID="overlay-quick-build-people"
+          class="flex-none text-xs font-semibold leading-4 tabular-nums text-foreground"
+        >
           {`${props.group.peopleNum} 人成型`}
         </Text>
-        <If when={sample() !== null}>
-          <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
-          <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
-            {`样本 ${formatCompact(sample())}`}
-          </Text>
-        </If>
-        <View class="min-w-0 flex-1" />
-        <If when={win() !== null}>
-          <Text
-            testID="overlay-quick-win-rate"
-            class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
-          >
-            {`胜率 ${formatPercent(win())}`}
-          </Text>
-        </If>
+        <View
+          testID="overlay-quick-build-meta"
+          class="min-w-0 flex-1 flex-row items-center justify-end gap-1"
+        >
+          <If when={sample() !== null}>
+            <Text
+              testID="overlay-quick-build-sample"
+              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
+            >
+              {`样本 ${formatCompact(sample())}`}
+            </Text>
+          </If>
+          <If when={sample() !== null && win() !== null}>
+            <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
+          </If>
+          <If when={win() !== null}>
+            <Text
+              testID="overlay-quick-win-rate"
+              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
+            >
+              {`胜率 ${formatPercent(win())}`}
+            </Text>
+          </If>
+        </View>
       </View>
       <View
         testID="overlay-quick-build-heroes"
@@ -626,7 +637,8 @@ function WinHexCard(props: { hex: OverlayHex }) {
   return (
     <View
       testID="overlay-quick-hex"
-      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5 py-1"
+      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5"
+      style={{ height: QUICK_WIN_CARD_HEIGHT }}
       accessibilityLabel={props.hex.name}
     >
       <GameIcon name={props.hex.name} src={props.hex.icon} size={QUICK_WIN_ICON} />
@@ -640,7 +652,8 @@ function WinTraitCard(props: { trait: OverlayTrait }) {
   return (
     <View
       testID="overlay-quick-trait"
-      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5 py-1"
+      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5"
+      style={{ height: QUICK_WIN_CARD_HEIGHT }}
       accessibilityLabel={`${trait().name} 激活 ${trait().count}`}
     >
       <TraitIcon name={trait().name} picture={trait().picture} size={QUICK_WIN_ICON} />
@@ -660,7 +673,7 @@ function WinTraitCard(props: { trait: OverlayTrait }) {
 }
 
 function QuickPriorityCell(props: { equip: CompEquipStat }) {
-  const count = () => finite(props.equip.sampleCount);
+  const rate = () => equipRate(props.equip.playRate);
   return (
     <View
       testID="overlay-quick-priority-item"
@@ -669,7 +682,7 @@ function QuickPriorityCell(props: { equip: CompEquipStat }) {
       accessibilityLabel={props.equip.name}
     >
       <If
-        when={count() !== null}
+        when={rate() !== ""}
         else={<View class="w-full flex-none" style={{ height: QUICK_PRIORITY_LABEL_LINE }} />}
       >
         <Text
@@ -677,7 +690,7 @@ function QuickPriorityCell(props: { equip: CompEquipStat }) {
           class="w-full flex-none truncate text-[10px] font-semibold leading-3 tabular-nums text-foreground"
           style={{ height: QUICK_PRIORITY_LABEL_LINE }}
         >
-          {`×${priorityCount(count())}`}
+          {rate()}
         </Text>
       </If>
       <View testID="overlay-quick-priority-icon" class="flex-none">
@@ -692,7 +705,7 @@ function QuickCarryCell(props: { unit: BoardUnit }) {
   return (
     <View
       testID="overlay-quick-carry"
-      class="flex-none items-center gap-0.5 rounded-lg bg-background p-1"
+      class="min-w-0 w-full flex-col items-center gap-0.5 rounded-lg bg-background p-1"
       accessibilityLabel={`${props.unit.name} 主C`}
     >
       <HeroPortrait
@@ -702,12 +715,10 @@ function QuickCarryCell(props: { unit: BoardUnit }) {
         star={props.unit.star}
         size={QUICK_CARRY}
       />
-      <View class="items-center" style={{ width: CARRY_LANE }}>
-        <Text class="w-full truncate text-center text-[11px] leading-4 text-foreground">
-          {props.unit.name}
-        </Text>
-      </View>
-      <View class="h-5 flex-row items-center justify-center gap-0.5">
+      <Text class="w-full truncate text-center text-[11px] leading-4 text-foreground">
+        {props.unit.name}
+      </Text>
+      <View class="h-5 w-full flex-row items-center justify-center gap-0.5">
         <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
           {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={QUICK_GEAR} />}
         </Each>
@@ -777,9 +788,14 @@ function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[]
 
 function QuickPriority(props: { priority: CompEquipStat[] }) {
   return (
-    <View testID="overlay-quick-priority" class="min-w-0 flex-1 flex-col gap-1">
+    <View testID="overlay-quick-priority" class="min-w-0 flex-col gap-1">
       <View class="w-full flex-col gap-0.5">
-        <Text class="text-xs font-semibold leading-4 text-foreground">装备优先级</Text>
+        <Text
+          testID="overlay-quick-priority-title"
+          class="text-xs font-semibold leading-4 text-foreground"
+        >
+          装备优先级
+        </Text>
         <Text class="text-[11px] leading-4 text-muted-foreground">优先给主C的装备</Text>
       </View>
       <View
@@ -800,21 +816,54 @@ function QuickPriority(props: { priority: CompEquipStat[] }) {
 }
 
 function QuickCarries(props: { carries: BoardUnit[] }) {
+  const columns = () => (props.carries.length < QUICK_CARRY_COLUMNS ? props.carries.length : QUICK_CARRY_COLUMNS);
   return (
-    <View testID="overlay-quick-carries-block" class="min-w-0 flex-1 flex-col gap-1">
+    <View testID="overlay-quick-carries-block" class="min-w-0 flex-col gap-1">
       <View class="w-full flex-col gap-0.5">
-        <Text class="text-xs font-semibold leading-4 text-foreground">主C单位</Text>
+        <Text
+          testID="overlay-quick-carries-title"
+          class="text-xs font-semibold leading-4 text-foreground"
+        >
+          主C单位
+        </Text>
         <Text class="text-[11px] leading-4 text-muted-foreground">终局装备持有者</Text>
       </View>
       <View
         testID="overlay-quick-carries"
-        class="w-full flex-none flex-row items-start"
-        style={{ gap: QUICK_BLOCK_GAP }}
+        class="w-full flex-none"
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${columns()}, minmax(0, 1fr))`,
+          gap: QUICK_BLOCK_GAP,
+        }}
       >
         <Each of={props.carries} key={(unit) => unit.key}>
           {(unit) => <QuickCarryCell unit={unit()} />}
         </Each>
       </View>
+    </View>
+  );
+}
+
+function QuickLower(props: { priority: CompEquipStat[]; carries: BoardUnit[] }) {
+  const columns = () =>
+    props.priority.length > 0 && props.carries.length > 0 ? QUICK_LOWER_COLUMNS : 1;
+  return (
+    <View
+      testID="overlay-quick-lower"
+      class="w-full flex-none"
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${columns()}, minmax(0, 1fr))`,
+        gap: QUICK_BLOCK_GAP,
+      }}
+    >
+      <If when={props.priority.length > 0}>
+        <QuickPriority priority={props.priority} />
+      </If>
+      <If when={props.carries.length > 0}>
+        <QuickCarries carries={props.carries} />
+      </If>
     </View>
   );
 }
@@ -855,14 +904,7 @@ function QuickSection(props: {
         <View testID="overlay-board" class="w-full flex-none">
           <Board units={props.units} season={props.season} interactive={false} />
         </View>
-        <View class="w-full flex-none flex-row items-start" style={{ gap: QUICK_BLOCK_GAP }}>
-          <If when={props.priority.length > 0}>
-            <QuickPriority priority={props.priority} />
-          </If>
-          <If when={props.carries.length > 0}>
-            <QuickCarries carries={props.carries} />
-          </If>
-        </View>
+        <QuickLower priority={props.priority} carries={props.carries} />
       </View>
     </View>
   );
@@ -878,8 +920,11 @@ function PriorityCell(props: { equip: CompEquipStat }) {
       <ItemIcon name={props.equip.name} picture={props.equip.picture} size={PRIORITY_SIZE} />
       <View class="items-start">
         <Text class="w-16 truncate text-[11px] leading-4 text-foreground">{props.equip.name}</Text>
-        <Text class="text-[11px] font-semibold leading-4 tabular-nums text-gold">
-          ×{formatCompact(props.equip.sampleCount)}
+        <Text
+          testID="overlay-priority-rate"
+          class="text-[11px] font-semibold leading-4 tabular-nums text-gold"
+        >
+          {equipRate(props.equip.playRate)}
         </Text>
       </View>
     </View>
