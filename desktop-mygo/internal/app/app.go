@@ -11,6 +11,7 @@ type App struct {
 	route        *ui.Signal[Route]
 	nav          *ui.Signal[string]
 	dark         *ui.Signal[bool]
+	collapsed    *ui.Signal[bool]
 	onAppearance func(dark bool)
 }
 
@@ -19,9 +20,10 @@ func New() *App {
 	preferences.Get(appearanceKey, &dark)
 	r := Route{Name: NavComps}
 	return &App{
-		route: ui.NewSignal(r),
-		nav:   ui.NewSignal(NavKey(r)),
-		dark:  ui.NewSignal(dark),
+		route:     ui.NewSignal(r),
+		nav:       ui.NewSignal(NavKey(r)),
+		dark:      ui.NewSignal(dark),
+		collapsed: ui.NewSignal(false),
 	}
 }
 
@@ -35,6 +37,14 @@ func (a *App) Nav() *ui.Signal[string] {
 
 func (a *App) Dark() *ui.Signal[bool] {
 	return a.dark
+}
+
+func (a *App) Collapsed() *ui.Signal[bool] {
+	return a.collapsed
+}
+
+func (a *App) ToggleSidebar() {
+	a.collapsed.Update(func(v bool) bool { return !v })
 }
 
 func (a *App) Current() Route {

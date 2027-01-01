@@ -15,7 +15,7 @@ func Root(a *app.App) func() {
 		ui.Current().SetThemes(app.LightTheme(), app.DarkTheme())
 		a.Bind()
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))).Children(func() {
-			TitleBar(a.Dark())
+			TitleBar(a)
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Stretch))).Children(func() {
 				Sidebar(a)
 				ui.Column().Style(s.Of(s.Grow(1), s.Height(s.Fill), s.Background(s.Palette.Background))).Children(func() {

@@ -143,6 +143,7 @@ func main() {
 	components.SetTraitTierAssets(traitTierAssets())
 	pages.SetMechanicArtAssets(mechanicAssets())
 	data.SetStorage(prefKV{})
+	shell.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	overlayui.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	a := app.New()
 	ov := app.Overlay()

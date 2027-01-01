@@ -8,18 +8,23 @@ import (
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
 )
 
-const SidebarWidth float32 = 208
+const (
+	SidebarWidth     float32 = 208
+	SidebarWidthShut float32 = 56
+)
 
-func Sidebar(a *app.App) ui.Element {
-	return ui.Column().Style(s.Of(
-		s.Width(SidebarWidth),
-		s.Height(s.Fill),
-		s.NoShrink(true),
-		s.Background(app.Tokens.Sidebar.Background),
-	)).Children(func() {
-		ui.Sidebar(a.Nav(), sections).Style(s.Grow(1), s.Shrink(1), s.Background(app.Tokens.Sidebar.Background))
-		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(app.Tokens.Sidebar.Border))
-		footer(a)
+func Sidebar(a *app.App) {
+	ui.Show(func() bool { return !a.Collapsed().Get() }, func() {
+		ui.Column().Style(s.Of(
+			s.Width(SidebarWidth),
+			s.Height(s.Fill),
+			s.NoShrink(true),
+			s.Background(app.Tokens.Sidebar.Background),
+		)).Children(func() {
+			ui.Sidebar(a.Nav(), sections).Style(s.Grow(1), s.Shrink(1), s.Background(app.Tokens.Sidebar.Background))
+			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(app.Tokens.Sidebar.Border))
+			footer(a)
+		})
 	})
 }
 

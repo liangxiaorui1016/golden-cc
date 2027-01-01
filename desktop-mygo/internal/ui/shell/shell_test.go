@@ -104,7 +104,7 @@ func TestDetailPages(t *testing.T) {
 	}
 }
 
-func TestAppearanceTogglePersists(t *testing.T) {
+func TestAppearanceLivesInSettings(t *testing.T) {
 	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
 	a := app.New()
 	a.Dark().Set(false)
@@ -112,12 +112,18 @@ func TestAppearanceTogglePersists(t *testing.T) {
 	if a.Dark().Peek() {
 		t.Fatal("default appearance should be light")
 	}
-	if err := tt.Click("切换外观"); err != nil {
-		t.Fatalf("click toggle: %v (texts %q)", err, tt.Texts())
+	if _, ok := tt.Find("切换外观"); ok {
+		t.Fatal("title bar still shows an appearance toggle")
+	}
+	a.Settings()
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("深色"); err != nil {
+		t.Fatalf("click 深色: %v (texts %q)", err, tt.Texts())
 	}
 	tt.Advance(300 * time.Millisecond)
 	if !a.Dark().Peek() {
-		t.Fatalf("dark = %v after toggle, texts %q", a.Dark().Peek(), tt.Texts())
+		t.Fatalf("dark = %v after picking 深色, texts %q", a.Dark().Peek(), tt.Texts())
 	}
 	if !app.SavedDark() {
 		t.Fatal("appearance not saved to preferences")
@@ -125,14 +131,70 @@ func TestAppearanceTogglePersists(t *testing.T) {
 	if b := app.New(); !b.Dark().Peek() {
 		t.Fatal("appearance not read back on start")
 	}
-	if err := tt.Click("切换外观"); err != nil {
-		t.Fatalf("click toggle back: %v", err)
+	settleLook(tt)
+	if err := tt.Click("浅色"); err != nil {
+		t.Fatalf("click 浅色: %v", err)
 	}
 	tt.Advance(300 * time.Millisecond)
 	if a.Dark().Peek() {
-		t.Fatal("dark = true after second toggle")
+		t.Fatal("dark = true after picking 浅色")
 	}
 	if app.SavedDark() {
 		t.Fatal("appearance not saved back to light")
+	}
+}
+
+func settleLook(tt *ui.Tester) {
+	for i := 0; i < 10; i++ {
+		tt.Advance(50 * time.Millisecond)
+	}
+}
+
+func TestBrandLogoCollapsesSidebar(t *testing.T) {
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	a := app.New()
+	tt := ui.NewTester(Root(a), 1280, 820)
+	if _, ok := tt.Find("资料库"); !ok {
+		t.Fatalf("sidebar group missing when expanded, texts %q", tt.Texts())
+	}
+	if err := tt.Click("收起侧边栏"); err != nil {
+		t.Fatalf("click brand logo: %v (texts %q)", err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if !a.Collapsed().Peek() {
+		t.Fatalf("sidebar = %v after clicking the logo", a.Collapsed().Peek())
+	}
+	if _, ok := tt.Find("资料库"); ok {
+		t.Fatal("sidebar still draws its groups when collapsed")
+	}
+	if err := tt.Hover("展开侧边栏"); err != nil {
+		t.Fatalf("brand logo gone after collapsing: %v", err)
+	}
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("展开侧边栏"); err != nil {
+		t.Fatalf("click brand logo again: %v (texts %q)", err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if a.Collapsed().Peek() {
+		t.Fatal("sidebar still collapsed after clicking the logo again")
+	}
+	navClick(t, tt, "设置")
+	tt.Advance(300 * time.Millisecond)
+	if got := a.ActiveNav(); got != "settings" {
+		t.Errorf("nav = %q after expanding, want settings", got)
+	}
+	tt.Resize(1024, 680)
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("收起侧边栏"); err != nil {
+		t.Fatalf("click brand logo after shrinking: %v (texts %q)", err, tt.Texts())
+	}
+	tt.Resize(1600, 900)
+	tt.Advance(300 * time.Millisecond)
+	if err := tt.Click("展开侧边栏"); err != nil {
+		t.Fatalf("click brand logo after growing: %v (texts %q)", err, tt.Texts())
+	}
+	tt.Advance(300 * time.Millisecond)
+	if a.Collapsed().Peek() {
+		t.Fatal("sidebar collapsed after resizing")
 	}
 }
