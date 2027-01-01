@@ -1,0 +1,12 @@
+{
+  "name": "金铲铲助手",
+  "identifier": "com.liangxiaorui.jccdesktop",
+  "version": "0.1.0",
+  "out": "build",
+  "ios": {
+    "minimumSystemVersion": "17.0"
+  },
+  "android": {
+    "minSdk": 26
+  }
+}
