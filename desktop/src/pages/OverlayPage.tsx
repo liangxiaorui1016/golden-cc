@@ -67,9 +67,8 @@ export function OverlayPage() {
           <Panel class="min-w-[320px] flex-1 gap-4 p-5">
             <View class="flex-row items-center gap-3">
               <Image src={logo} accessible={false} class="size-10 flex-none rounded-lg object-contain" />
-              <View class="min-w-0 flex-1 gap-0.5">
-                <Text class="text-sm font-semibold text-foreground">对局悬浮窗</Text>
-                <Text class="truncate text-xs text-muted-foreground">对局中按热键呼出站位棋盘</Text>
+              <View class="min-w-0 flex-1">
+                <Text class="truncate text-sm font-semibold text-foreground">对局悬浮窗</Text>
               </View>
               <Button
                 icon={overlayOn() ? "eye-off" : "eye"}
