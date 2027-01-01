@@ -20,7 +20,7 @@ export interface OverlayHotkeys {
 export const OVERLAY_WINDOW_ID = "overlay";
 export const TOGGLE_SHORTCUT = "mod+shift+o";
 export const NEXT_SHORTCUT = "mod+shift+i";
-export const OVERLAY_SIZE = { width: 520, height: 216 };
+export const OVERLAY_SIZE = { width: 520, height: 244 };
 
 const RANK_LIMIT = 6;
 const MARGIN_RIGHT = 24;
@@ -31,10 +31,33 @@ export const overlayVisible = signal(false);
 export const overlaySource = signal<OverlaySource>("rank");
 export const overlayIndex = signal(0);
 export const overlayCount = signal(0);
+export const overlayContentHeight = signal(0);
 export const overlayWindowOk = signal(true);
 export const overlayHotkeys = signal<OverlayHotkeys>({ toggle: null, next: null });
 
 let overlayWindow: WindowRef | null = null;
+let appliedHeight = 0;
+
+export function overlaySize(): { width: number; height: number } {
+  const height = overlayContentHeight();
+  return {
+    width: OVERLAY_SIZE.width,
+    height: height > 0 ? height : OVERLAY_SIZE.height,
+  };
+}
+
+export function applyOverlayHeight(height: number): void {
+  if (!(height > 0)) return;
+  overlayContentHeight.set(height);
+  const current = overlayWindow;
+  if (!current || height === appliedHeight) return;
+  try {
+    current.setBounds({ size: { height } });
+    appliedHeight = height;
+  } catch {
+    appliedHeight = 0;
+  }
+}
 
 export function rankComps(comps: CompSummary[], gameVersion: string): OverlayComp[] {
   return comps.slice(0, RANK_LIMIT).map((comp) => ({
@@ -122,6 +145,8 @@ function openOverlayWindow(): boolean {
       overlayVisible.set(false);
     });
     overlayWindow = opened;
+    appliedHeight = 0;
+    applyOverlayHeight(overlayContentHeight());
     return true;
   } catch {
     overlayWindow = null;
@@ -176,6 +201,7 @@ export function stopOverlay(): void {
   clearHotkeys();
   const current = overlayWindow;
   overlayWindow = null;
+  appliedHeight = 0;
   if (!current) return;
   try {
     current.close();

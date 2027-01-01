@@ -27,7 +27,7 @@ export function EquipQuickView(props: { season: OfficialSeason }) {
   });
   return (
     <View class="min-h-0 min-w-0 flex-1">
-      <Scroll class="flex-1" contentClass="flex-col gap-3 px-6 pb-6" fadingEdgeLength={12}>
+      <Scroll class="flex-1" contentClass="flex-col gap-3 px-6 pt-1 pb-6" fadingEdgeLength={12}>
         <EquipMatrixGrid
           matrix={matrix()}
           picked={selected()}

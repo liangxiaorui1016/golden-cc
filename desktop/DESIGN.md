@@ -14,8 +14,8 @@
 | 阵容 | 数据检索 | 英雄/装备/羁绊/海克斯四个可搜索多选 Combobox，按 AND 条件调用检索接口，展示命中指标与阵容卡片 |
 | 阵容 | 推荐阵容 / 详情 | 推荐阵容，卡片展示英雄 + 装备、时间/赞/阵容码；详情为阶段站位（只列有站位的等级）、可悬浮/点击的海克斯推荐、阵容码与运营攻略 |
 | 资料库 | 英雄 / 装备 / 海克斯 / 羁绊 | 真实图片 + 指标表；行内图片、搜索、五种排序；装备/海克斯/羁绊支持悬浮预览（HoverCard）与详情页 |
-| 工具 | 装备速查 | 10×10 合成矩阵：基础装备官方图标做表头与左列、交叉格为成品官方图标（对角线同件合成）；悬浮出成品名、点击在底部结果区给「A + B = 成品」等式 |
-| 工具 | 悬浮窗 | 开启后弹独立置顶小窗（420×452，纯展示棋盘 + 英雄行 + 羁绊行）+ 两个全局热键；页面负责开关、来源切换与上一套 / 下一套 |
+| 工具 | 装备速查 | 10×10 合成矩阵：基础装备官方图标做表头与左列、交叉格为成品官方图标（对角线同件合成）；悬浮出成品名、点击在结果条给「A + B = 成品」等式；下方分类 Tabs + 搜索 + 装备卡片栅格 |
+| 工具 | 悬浮窗 | 开启后弹独立置顶小窗（520 宽、高度贴合内容，纯展示英雄行 + 羁绊行）+ 两个全局热键；页面负责开关、来源切换、上一套 / 下一套与阵容卡片列表 |
 | AI | Skills | 6 张游戏美术卡片（英雄头像 / 装备 / 海克斯 / 羁绊图标）+ 悬浮预览提示词 + 点击复制 |
 | AI | MCP | 官方图标 + 6 张游戏美术工具分组卡 +「查看配置 / 复制配置」；配置 JSON 放在 Dialog |
 | 更多 | 版本变动 | 当前官方版本 vs 上一版：按英雄/装备/羁绊/海克斯/机制分组，以美术资源卡片陈列（头像/图标 + 名称 + 增强/削弱或新增/移除标签 + 一行摘要；机制条目用官方美术，缺图回退金铲铲 logo）；点击卡片弹出详情卡片看逐条改动；类别/关键词/仅增强或仅削弱筛选 |
@@ -159,18 +159,18 @@
 - 个人页只读；顶部提供「刷新 / 更换角色 / 退出登录」，错误态给重试与退出登录。
 
 ### 装备速查
-- 页头「装备速查」+ 眉题「工具」；主体是居中一张圆角面板里的 10×10 合成矩阵（基础装备官方图标做第一行与第一列，交叉格是能合成的成品官方图标，没有成品的格留空，对角线是同件合成）。
-- 格宽按面板可用宽高的较小边自适应（26–46px，`onLayout` 量一次，无动画）；格内成品图标 `size - 8`，格子是 `role="button"`，`accessibilityLabel` 为「<散件A>加<散件B>合成<成品>」。
-- 交互态只两种：悬浮 `hover:border-gold/40 hover:bg-muted/40` + HoverCard（成品 32px 图标 + 名称，锚在右侧）；选中 `border-gold bg-gold/10`。
+- 页头「装备速查」+ 眉题「工具」；主体是圆角面板里的 10×10 合成矩阵（基础装备官方图标做第一行与第一列，交叉格是能合成的成品官方图标，没有成品的格留空，对角线是同件合成），下面依次是等宽结果条、分类 Tabs + 搜索框、装备卡片栅格。
+- 格宽按面板可用宽度自适应（32–86px，分母是基础装备数 + 1，`onLayout` 量一次，无动画）；格内成品图标 `size - 8`，格子是 `role="button"`，`accessibilityLabel` 为「<散件A>加<散件B>合成<成品>」。
+- 交互态只两种：悬浮 `hover:border-gold/40 hover:bg-muted/40` + HoverCard（成品图标 + 名称，锚在右侧）；选中 `border-gold bg-gold/10`。分类 Tabs 用 `TabsList overflow="scroll"`，窄窗只横滚不挤搜索框；卡片栅格按可用宽度算列数（3–6 列），卡片悬浮 `hover:border-gold/50 hover:bg-muted/40`。
 - 底部结果区固定 `h-28` 等高（避免选中时矩阵跳动）：未选中不显示任何文案，选中后横排「散件 56px + 散件 56px = 成品 64px + 名称」，成品是 ghost 按钮（「查看<成品名>」），点开装备详情弹窗。
 - 加载为居中骨架块（460×460），失败给 destructive Alert + 重试；未选中/失败都不出现空态文案。
 
 ### 悬浮窗
 - 页头「悬浮窗」+ 眉题「工具」；左侧一张 `Panel`（官方 logo 40px +「对局悬浮窗」+ 一行说明 + `开启悬浮窗 / 关闭悬浮窗` 主按钮），下方两行键帽式热键提示（`KbdGroup`：`Ctrl + Shift + O` 显示/隐藏、`Ctrl + Shift + I` 下一套），再一行「强势阵容 / 我的收藏」`ToggleGroup` 与「上一套 / 下一套」两个 outline 小按钮（少于 2 套时禁用）。
-- 右侧「预览」：`420×452` 的固定容器，1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得。
-- 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片 → 顶栏（官方 logo 24px + 阵容名一行截断 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 4×7 棋盘（`Board interactive={false}`，关掉悬停简介卡）→ 英雄行（`flex-wrap`，每个上阵英雄官方头像 44px + 独立一行最多 3 件装备官方图标 16px，`flex-1` 吃掉多余高度）→ 羁绊行（官方羁绊图标 26px，`border-t` 贴窗口底部）。
+- 右侧「预览」：`520` 宽、高度取 `OverlayContent` 量出的内容高（`overlaySize()`，初始 244），1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得；预览下方是该来源的阵容卡片（官方头像 32px + 阵容名，当前套金边 `border-gold bg-gold/10`，点击切换套数）。
+- 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`）→ 顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 独立一行最多 3 件装备官方图标 14px，`flex-wrap`，10 人也单行）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，达不到的整条不显示）。
 - 窗内没有任何可点控件（`focusable: false` / `activate: false` 的非激活浮窗收不到鼠标点击）；切换阵容只走页面按钮或 `Ctrl+Shift+I`，显示/隐藏走 `Ctrl+Shift+O`。
-- 空态与加载都在棋盘位置居中显示：加载为 `Spinner`，收藏为空显示「还没有收藏阵容」，强势无数据显示「暂无阵容」。
+- 空态与加载都在固定 `h-28` 的内容区居中显示：加载为 `Spinner`，收藏为空显示「还没有收藏阵容」，强势无数据显示「暂无阵容」，阵容详情请求失败显示「加载失败」。
 
 ## 4. 组件
 
@@ -188,8 +188,8 @@
 - `HeroPortrait`：六边形头像 + 费用描边 + 星级点 + 装备角标 + 首字回退。
 - `Board`：4×7 棋盘，row 1 显示在最上、row 4 在最下；真实 `row,col` 站位。
 - `TierBadge`、`TraitIcon`、`ItemIcon`、`GameIcon`。
-- `overlay/OverlayContent`：悬浮窗内容（顶栏 + 棋盘 + 英雄行 + 羁绊行），真实窗口与页面预览共用；窗口与热键状态在 `src/overlay.ts`（`startOverlay / stopOverlay / toggleOverlay / nextComp / prevComp / registerHotkeys` 与一组 signal）。
-- `equipQuick/EquipMatrix`（10×10 合成矩阵）、`EquipResult`（等式结果区）、`EquipArt`（官方装备图）、`matrix.ts`（按 `synthesis1` / `synthesis2` 建合成对索引）。
+- `overlay/OverlayContent`：悬浮窗内容（顶栏 + 英雄行 + 羁绊行），真实窗口与页面预览共用，量高回报窗口尺寸；窗口与热键状态在 `src/overlay.ts`（`startOverlay / stopOverlay / toggleOverlay / nextComp / prevComp / registerHotkeys` 与一组 signal）。
+- `equipQuick/EquipMatrix`（合成矩阵）、`EquipResult`（等式结果条）、`EquipFilters`（分类 Tabs + 搜索）、`EquipCardGrid`（装备卡片栅格）、`EquipArt`（官方装备图）、`matrix.ts`（合成对索引）、`catalog.ts`（type 分类与过滤）。
 - `DistributionBars`、`TrendBars`、`RateBars`（装备/海克斯/羁绊指标条）。
 - `DetailHero`（装备/海克斯/羁绊详情封面带：渐变色带 + 品类色环 + 副信息胶囊 + 右侧英雄头像或水印）、`StatsPreview`（资料库 HoverCard 内容）、`StatsDetail`（装备/海克斯/羁绊详情）。
 - `HexPreview`（推荐阵容详情里海克斯 HoverCard 的内容，定义在 `OfficialLineupDetail.tsx`）。

@@ -1,23 +1,34 @@
-import { effect, Image, Scroll, Text, View } from "nsh";
+import { effect, Image, resource, Scroll, Text, View } from "nsh";
 import { Button, Kbd, KbdGroup, ToggleGroup, ToggleGroupItem } from "nsh-ui";
+import { fetchCompDetail, fetchCompRank } from "../data/dataj";
+import { loadOfficialSeason } from "../data/official";
+import type { OfficialSeason } from "../data/types";
+import { favorites } from "../favorites";
 import {
   NEXT_SHORTCUT,
-  OVERLAY_SIZE,
   TOGGLE_SHORTCUT,
+  favoriteComps,
   nextComp,
+  overlayComps,
   overlayCount,
   overlayHotkeys,
+  overlayIndex,
   overlayOn,
+  overlaySize,
   overlaySource,
   overlayWindowOk,
   prevComp,
+  rankComps,
   registerHotkeys,
   setOverlaySource,
   shortcutCaps,
   startOverlay,
   stopOverlay,
+  type OverlayComp,
 } from "../overlay";
 import { OverlayContent } from "../components/overlay/OverlayContent";
+import { boardUnitsFromComp } from "../components/compView";
+import { HeroPortrait } from "../components/HeroPortrait";
 import { PageEnter } from "../ui/PageEnter";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
@@ -25,6 +36,50 @@ import logo from "../../assets/jcc-logo.png";
 
 const TOGGLE_CAPS = shortcutCaps(TOGGLE_SHORTCUT);
 const NEXT_CAPS = shortcutCaps(NEXT_SHORTCUT);
+const CARD_HEROES = 8;
+const CARD_HERO_SIZE = 32;
+
+function OverlayCompCard(props: {
+  comp: OverlayComp;
+  position: number;
+  active: boolean;
+  season: OfficialSeason | null;
+  onSelect: () => void;
+}) {
+  const detailRes = resource(async ({ signal }) =>
+    fetchCompDetail(props.comp.compId, props.comp.gameVersion, undefined, signal),
+  );
+  const units = () => {
+    const detail = detailRes();
+    return detail ? boardUnitsFromComp(detail, props.season) : [];
+  };
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      accessibilityLabel={`第 ${props.position + 1} 套 ${props.comp.name}`}
+      onPress={props.onSelect}
+      class={`h-auto min-w-[240px] flex-1 flex-col items-start justify-start gap-2 rounded-2xl border ${
+        props.active ? "border-gold bg-gold/10" : "border-border bg-card"
+      } p-3 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none`}
+    >
+      <Text class="w-full truncate text-sm font-semibold text-foreground">{props.comp.name}</Text>
+      <View class="w-full flex-row items-end gap-1">
+        <Each of={units().slice(0, CARD_HEROES)} key={(unit) => unit.key}>
+          {(unit) => (
+            <HeroPortrait
+              name={unit().name}
+              picture={unit().picture}
+              price={unit().price}
+              star={unit().star}
+              size={CARD_HERO_SIZE}
+            />
+          )}
+        </Each>
+      </View>
+    </Button>
+  );
+}
 
 function HotkeyCaps(props: { caps: string[] }) {
   return (
@@ -57,6 +112,20 @@ export function OverlayPage() {
     const state = overlayHotkeys();
     if (state.toggle === false || state.next === false) return "热键被占用";
     return "";
+  };
+
+  const rankRes = resource(async ({ signal }) => fetchCompRank(signal));
+  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+
+  const season = () => seasonRes() ?? null;
+
+  const comps = () => {
+    const rank = rankRes();
+    return overlayComps(
+      overlaySource(),
+      rank ? rankComps(rank.comps, rank.gameVersion) : [],
+      favoriteComps(favorites().comps),
+    );
   };
 
   return (
@@ -137,12 +206,27 @@ export function OverlayPage() {
             <View
               testID="overlay-preview"
               class="flex-none"
-              style={{ width: OVERLAY_SIZE.width, height: OVERLAY_SIZE.height }}
+              style={{ width: overlaySize().width, height: overlaySize().height }}
             >
               <OverlayContent />
             </View>
           </View>
         </View>
+        <If when={comps().length > 0}>
+          <View testID="overlay-comps" class="w-full flex-row flex-wrap items-stretch gap-3">
+            <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
+              {(comp, index) => (
+                <OverlayCompCard
+                  comp={comp()}
+                  position={index()}
+                  active={index() === overlayIndex()}
+                  season={season()}
+                  onSelect={() => overlayIndex.set(index())}
+                />
+              )}
+            </Each>
+          </View>
+        </If>
       </Scroll>
     </PageEnter>
   );

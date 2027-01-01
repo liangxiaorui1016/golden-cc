@@ -2,10 +2,11 @@ import { effect, Image, resource, Text, View } from "nsh";
 import { Spinner } from "nsh-ui";
 import { fetchCompDetail, fetchCompRank } from "../../data/dataj";
 import { loadOfficialSeason, officialHeroId } from "../../data/official";
-import { traitTierEntries } from "../../data/statInfo";
-import type { CompDetail, OfficialSeason } from "../../data/types";
+import { traitTierEntries, traitTiers } from "../../data/statInfo";
+import type { CompDetail, OfficialSeason, OfficialSeasonEntry } from "../../data/types";
 import { favorites } from "../../favorites";
 import {
+  applyOverlayHeight,
   favoriteComps,
   overlayComps,
   overlayCount,
@@ -22,9 +23,9 @@ import { TraitIcon } from "../TraitIcon";
 import logo from "../../../assets/jcc-logo.png";
 
 const DOT_LIMIT = 8;
-const HERO_SIZE = 46;
+const HERO_SIZE = 42;
 const GEAR_SIZE = 14;
-const TRAIT_SIZE = 28;
+const TRAIT_SIZE = 26;
 
 interface TraitTick {
   value: string;
@@ -72,36 +73,41 @@ function traitCount(detail: CompDetail, season: OfficialSeason | null, mark: str
   return count;
 }
 
+function traitRow(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
+  if (!season) return undefined;
+  const key = String(id ?? "").trim();
+  if (!key) return undefined;
+  const direct = season.traits[key];
+  if (direct) return direct;
+  return Object.values(season.traits).find((entry) => String(entry["checkId"] ?? "") === key);
+}
+
 function buildTrait(
   ref: { id: string; name: string },
   detail: CompDetail,
   season: OfficialSeason | null,
 ): OverlayTrait {
-  const row = season?.traits[String(ref.id)];
+  const row = traitRow(season, ref.id);
   const mark = String(row?.["checkId"] ?? "").trim() || String(ref.id);
   const tiers = traitTierEntries(season, mark, ref.name);
+  const thresholds = traitTiers(tiers)
+    .map((tier) => String(tier.threshold ?? "").trim())
+    .filter((value) => Number(value) > 0);
   const fallback = Number(row?.["num"] ?? 0) || 0;
   const counted = traitCount(detail, season, mark);
   const count = counted > 0 ? counted : fallback;
-  const values = tiers
-    .map((entry) => String(entry["num"] ?? "").trim())
-    .filter((value) => Number(value) > 0);
-  const thresholds = values.length > 0 ? values : count > 0 ? [String(count)] : [];
+  const values = thresholds.length > 0 ? thresholds : count > 0 ? [String(count)] : [];
   let step = -1;
-  thresholds.forEach((value, index) => {
+  values.forEach((value, index) => {
     if (Number(value) <= count) step = index;
   });
-  if (step < 0 && tiers.length > 0) {
-    const level = Number(row?.["level"] ?? 0) || 0;
-    step = level > 0 ? Math.min(level - 1, thresholds.length - 1) : 0;
-  }
   return {
     id: String(ref.id),
     name: ref.name,
     picture: compTraitPicture(ref.id, season),
     count,
     step,
-    ticks: thresholds.map((value, index) => ({ value, active: index === step })),
+    ticks: values.map((value, index) => ({ value, active: index === step })),
   };
 }
 
@@ -109,7 +115,7 @@ function overlayTraits(detail: CompDetail | null, season: OfficialSeason | null)
   if (!detail) return [];
   return detail.traits
     .map((ref) => buildTrait(ref, detail, season))
-    .filter((trait) => trait.count > 0)
+    .filter((trait) => trait.step >= 0)
     .map((trait, index) => ({ trait, index }))
     .sort(
       (left, right) =>
@@ -123,7 +129,7 @@ function overlayTraits(detail: CompDetail | null, season: OfficialSeason | null)
 function HeroCell(props: { unit: BoardUnit }) {
   const gear = () => props.unit.items ?? [];
   return (
-    <View class="w-12 flex-none items-center gap-0.5" accessibilityLabel={props.unit.name}>
+    <View class="w-11 flex-none items-center gap-0.5" accessibilityLabel={props.unit.name}>
       <HeroPortrait
         name={props.unit.name}
         picture={props.unit.picture}
@@ -148,13 +154,16 @@ function TraitCell(props: { trait: OverlayTrait }) {
       accessibilityLabel={`${trait().name} 激活 ${trait().count}`}
     >
       <TraitIcon name={trait().name} picture={trait().picture} size={TRAIT_SIZE} />
-      <View class="items-start">
-        <Text class="text-sm font-semibold tabular-nums text-gold">{trait().count}</Text>
+      <View class="items-start gap-0.5">
+        <Text testID="trait-count" class="text-sm font-semibold leading-4 tabular-nums text-gold">
+          {trait().count}
+        </Text>
         <View class="flex-row items-center gap-1">
           <Each of={trait().ticks} key={(tick) => tick.value}>
             {(tick) => (
               <Text
-                class={`text-xs tabular-nums ${
+                testID={tick().active ? "trait-tick-on" : "trait-tick-off"}
+                class={`text-xs leading-4 tabular-nums ${
                   tick().active ? "font-semibold text-gold" : "text-muted-foreground"
                 }`}
               >
@@ -233,7 +242,10 @@ export function OverlayContent() {
   });
 
   return (
-    <View class="min-h-0 min-w-0 h-full w-full flex-1 flex-col gap-2 rounded-2xl border border-border bg-card p-3">
+    <View
+      class="min-w-0 w-full flex-col gap-2 rounded-2xl border border-border bg-card p-3"
+      onLayout={(event) => applyOverlayHeight(Math.round(event.bounds.size.height))}
+    >
       <View class="flex-none flex-row items-center gap-2">
         <Image src={logo} accessible={false} class="size-5 flex-none rounded object-contain" />
         <Text class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
@@ -252,14 +264,23 @@ export function OverlayContent() {
       <If
         when={current()}
         else={
-          <View class="min-h-0 flex-1 items-center justify-center">
+          <View class="w-full h-28 items-center justify-center">
             <If when={loading()} else={<EmptyHint text={emptyText()} />}>
               <Spinner size="lg" />
             </If>
           </View>
         }
       >
-        <If when={comp()} else={<View class="min-h-0 flex-1 items-center justify-center"><Spinner size="lg" /></View>}>
+        <If
+          when={comp()}
+          else={
+            <View class="w-full h-28 items-center justify-center">
+              <If when={detailRes.error()} else={<Spinner size="lg" />}>
+                <Text class="text-sm text-muted-foreground">加载失败</Text>
+              </If>
+            </View>
+          }
+        >
           <View
             testID="overlay-heroes"
             class="w-full flex-none flex-row flex-wrap items-center gap-1"
@@ -271,7 +292,7 @@ export function OverlayContent() {
           <If when={traits().length > 0}>
             <View
               testID="overlay-traits"
-              class="min-h-0 w-full flex-1 flex-row flex-wrap content-center items-center gap-x-2 gap-y-1 border-t border-border pt-2"
+              class="w-full flex-none flex-row flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-2"
             >
               <Each of={traits()} key={(trait) => trait.id}>
                 {(trait) => <TraitCell trait={trait()} />}

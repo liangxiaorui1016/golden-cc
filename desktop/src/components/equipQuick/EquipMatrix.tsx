@@ -6,22 +6,22 @@ import type { EquipMatrix } from "./matrix";
 
 const GAP = 6;
 const PAD = 12;
-const SLOTS = 11;
 const MAX_CELL = 86;
 const MIN_CELL = 32;
 
-function fitCell(width: number): number {
-  if (width <= 0) return MIN_CELL;
-  const usable = width - PAD * 2 - GAP * (SLOTS - 1);
-  const raw = Math.floor(usable / SLOTS);
+function fitCell(width: number, slots: number): number {
+  if (width <= 0 || slots <= 1) return MIN_CELL;
+  const usable = width - PAD * 2 - GAP * (slots - 1);
+  const raw = Math.floor(usable / slots);
   if (!Number.isFinite(raw) || raw <= 0) return MIN_CELL;
   return Math.max(MIN_CELL, Math.min(MAX_CELL, raw));
 }
 
-function slotClass(lit: boolean): string {
+function slotClass(lit: boolean, hover = false): string {
   const base =
     "flex-none items-center justify-center rounded-xl border-2 transition-colors duration-150 motion-reduce:transition-none";
-  return lit ? `${base} border-gold bg-gold/10` : `${base} border-transparent`;
+  if (lit) return `${base} border-gold bg-gold/10`;
+  return hover ? `${base} border-transparent hover:border-gold/40 hover:bg-muted/40` : `${base} border-transparent`;
 }
 
 function BasicCell(props: { entry: OfficialSeasonEntry; size: number; lit: boolean }) {
@@ -53,7 +53,7 @@ function MatrixCell(props: {
             trigger={
               <View
                 role="button"
-                class={slotClass(props.lit)}
+                class={slotClass(props.lit, true)}
                 accessibilityLabel={`${props.first.name}加${props.second.name}合成${result().name}`}
                 onPress={() => props.onSelect()}
               >
@@ -79,7 +79,7 @@ export function EquipMatrixGrid(props: {
 }) {
   const width = signal(0);
   const basics = () => props.matrix.basics;
-  const cell = () => fitCell(width());
+  const cell = () => fitCell(width(), basics().length + 1);
   const indexes = () => basics().map((_, index) => index);
   const pickedRow = () => props.picked?.row ?? -1;
   const pickedCol = () => props.picked?.col ?? -1;

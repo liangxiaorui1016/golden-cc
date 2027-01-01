@@ -153,6 +153,17 @@ function collectLabels(node: AccessibilityNode | null): string[] {
   return [...own, ...node.children.flatMap((child) => collectLabels(child))];
 }
 
+function labelCount(app: Awaited<ReturnType<typeof open>>, region: string, name: string): number {
+  return collectLabels(app.accessibility(`id:${region}`)).filter((label) => label === name).length;
+}
+
+function expectBasics(app: Awaited<ReturnType<typeof open>>) {
+  for (const name of BASIC_NAMES) {
+    expect(labelCount(app, "equip-matrix", name)).toBe(2);
+    expect(labelCount(app, "equip-cards", name)).toBe(1);
+  }
+}
+
 async function openQuick(extra?: Parameters<typeof open>[1]) {
   const app = await open("./EquipQuickHarness.tsx", extra ?? options);
   await app.waitFor("装备速查");
@@ -164,9 +175,7 @@ const barTexts = (app: Awaited<ReturnType<typeof open>>) => app.texts("id:equip-
 
 test("装备速查：10×10 合成矩阵铺满宽度，分类卡片栅格紧随其后", async () => {
   const app = await openQuick();
-  for (const name of BASIC_NAMES) {
-    expect(app.count(`label:${name}`)).toBe(3);
-  }
+  expectBasics(app);
   const labels = collectLabels(app.accessibility());
   const forgedLabels = labels.filter((label) => label.includes("合成"));
   expect(forgedLabels.sort()).toEqual(
@@ -254,9 +263,7 @@ test("装备速查：分类 Tabs 切换与搜索过滤卡片", async () => {
 test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵，卡片随分类变化", async () => {
   const app = await open("./EquipQuickHarness.tsx", { ...realOptions, height: 1800 });
   await app.waitFor("label:暴风之剑");
-  for (const name of BASIC_NAMES) {
-    expect(app.count(`label:${name}`)).toBe(3);
-  }
+  expectBasics(app);
   const forgedLabels = collectLabels(app.accessibility()).filter((label) => label.includes("合成"));
   expect(forgedLabels).toHaveLength(100);
   expect(forgedLabels).toContain("暴风之剑加反曲之弓合成巨人捕手");
