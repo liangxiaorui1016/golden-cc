@@ -16,11 +16,13 @@ import {
   overlayOn,
   overlaySize,
   overlaySource,
+  overlayStyle,
   overlayWindowOk,
   prevComp,
   rankComps,
   registerHotkeys,
   setOverlaySource,
+  setOverlayStyle,
   shortcutCaps,
   startOverlay,
   stopOverlay,
@@ -176,6 +178,24 @@ export function OverlayPage() {
               </View>
             </View>
             <View class="flex-row flex-wrap items-center gap-2">
+              <ToggleGroup
+                variant="outline"
+                size="sm"
+                class="flex-row"
+                value={[overlayStyle()]}
+                onChange={({ value }) => {
+                  const next = value[0];
+                  if (next === "strip" || next === "panel") setOverlayStyle(next);
+                }}
+                accessibilityLabel="悬浮窗样式"
+              >
+                <ToggleGroupItem value="strip" accessibilityLabel="紧凑条">
+                  紧凑条
+                </ToggleGroupItem>
+                <ToggleGroupItem value="panel" accessibilityLabel="完整面板">
+                  完整面板
+                </ToggleGroupItem>
+              </ToggleGroup>
               <ToggleGroup
                 variant="outline"
                 size="sm"
