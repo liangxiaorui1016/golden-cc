@@ -50,6 +50,7 @@ import logo from "../../../assets/jcc-logo.png";
 const DOT_LIMIT = 8;
 const HERO_SIZE = 42;
 const CORE_SIZE = 40;
+const CORE_LIMIT = 10;
 const GEAR_SIZE = 12;
 const TRAIT_SIZE = 26;
 const MARK_LIMIT = 4;
@@ -67,6 +68,7 @@ const QUICK_COLUMN_GAP = 16;
 const QUICK_BLOCK_GAP = 8;
 const QUICK_BUILD_GAP = 12;
 const QUICK_BUILD_HERO = 28;
+const QUICK_BUILD_HERO_LIMIT = 10;
 const QUICK_BUILD_HERO_GAP = 4;
 const QUICK_WIN_COLUMNS = 3;
 const QUICK_WIN_GAP = 6;
@@ -75,8 +77,8 @@ const QUICK_PRIORITY_COLUMNS = 5;
 const QUICK_PRIORITY_LIMIT = 10;
 const QUICK_PRIORITY_GAP = 6;
 const QUICK_PRIORITY_ICON = 32;
-const QUICK_PRIORITY_TILE = 38;
-const QUICK_PRIORITY_LABEL = 40;
+const QUICK_PRIORITY_LABEL_LINE = 12;
+const QUICK_PRIORITY_TILE = QUICK_PRIORITY_LABEL_LINE + QUICK_PRIORITY_ICON;
 const QUICK_GEAR = 16;
 const QUICK_CARRY = 44;
 const CARRY_LANE = 52;
@@ -355,6 +357,11 @@ function finite(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+function priorityCount(value: number | null): string {
+  if (value === null) return "";
+  return Math.abs(value) >= 10000 ? formatCompact(value) : String(Math.round(value));
+}
+
 function HeroCell(props: { unit: BoardUnit; named: boolean; size?: number }) {
   const gear = () => props.unit.items ?? [];
   const size = () => props.size ?? HERO_SIZE;
@@ -468,10 +475,20 @@ function OverlayTopBar(props: {
   );
 }
 
-function HeroRow(props: { units: BoardUnit[]; named: boolean; size?: number }) {
+function HeroRow(props: {
+  units: BoardUnit[];
+  named: boolean;
+  size?: number;
+  limit?: number;
+  nowrap?: boolean;
+}) {
+  const units = () => (props.limit ? props.units.slice(0, props.limit) : props.units);
   return (
-    <View testID="overlay-heroes" class="w-full flex-none flex-row flex-wrap items-center gap-1">
-      <Each of={props.units} key={(unit) => unit.key}>
+    <View
+      testID="overlay-heroes"
+      class={`w-full flex-none flex-row items-center gap-1 ${props.nowrap ? "" : "flex-wrap"}`}
+    >
+      <Each of={units()} key={(unit) => unit.key}>
         {(unit) => <HeroCell unit={unit()} named={props.named} size={props.size} />}
       </Each>
     </View>
@@ -480,12 +497,9 @@ function HeroRow(props: { units: BoardUnit[]; named: boolean; size?: number }) {
 
 function CoreBand(props: { units: BoardUnit[]; stats: OverlayStat[] }) {
   return (
-    <View
-      testID="overlay-core"
-      class="w-full flex-none flex-row items-center gap-3 border-b border-border pb-2"
-    >
+    <View testID="overlay-core" class="w-full flex-none flex-row items-center gap-3 pb-2">
       <View class="min-w-0 flex-1">
-        <HeroRow units={props.units} named size={CORE_SIZE} />
+        <HeroRow units={props.units} named size={CORE_SIZE} limit={CORE_LIMIT} nowrap />
       </View>
       <View testID="overlay-core-stats" class="flex-none flex-row items-center gap-2">
         <Each of={props.stats} key={(stat) => stat.label}>
@@ -542,7 +556,9 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
 
 function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
   const build = () => groupBuild(props.group);
-  const units = () => groupUnits(props.group, props.season);
+  const roster = () => groupUnits(props.group, props.season);
+  const units = () => roster().slice(0, QUICK_BUILD_HERO_LIMIT);
+  const extra = () => roster().length - units().length;
   const place = () => finite(build()?.avgPlacement);
   const win = () => finite(build()?.winRate);
   const sample = () => finite(build()?.sampleCount);
@@ -593,6 +609,14 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
             />
           )}
         </Each>
+        <If when={extra() > 0}>
+          <Text
+            testID="overlay-quick-build-extra"
+            class="flex-none text-[10px] font-semibold leading-4 tabular-nums text-muted-foreground"
+          >
+            {`+${extra()}`}
+          </Text>
+        </If>
       </View>
     </View>
   );
@@ -640,21 +664,25 @@ function QuickPriorityCell(props: { equip: CompEquipStat }) {
   return (
     <View
       testID="overlay-quick-priority-item"
-      class="min-w-0"
-      style={{ position: "relative", height: QUICK_PRIORITY_TILE }}
+      class="min-w-0 flex-col items-start"
+      style={{ height: QUICK_PRIORITY_TILE }}
       accessibilityLabel={props.equip.name}
     >
-      <View style={{ position: "absolute", left: 0, bottom: 0 }}>
-        <ItemIcon name={props.equip.name} picture={props.equip.picture} size={QUICK_PRIORITY_ICON} />
-      </View>
-      <If when={count() !== null}>
+      <If
+        when={count() !== null}
+        else={<View class="w-full flex-none" style={{ height: QUICK_PRIORITY_LABEL_LINE }} />}
+      >
         <Text
-          class="text-[10px] font-semibold leading-3 tabular-nums text-gold"
-          style={{ position: "absolute", left: 0, top: 0, width: QUICK_PRIORITY_LABEL }}
+          testID="overlay-quick-priority-count"
+          class="w-full flex-none truncate text-[10px] font-semibold leading-3 tabular-nums text-foreground"
+          style={{ height: QUICK_PRIORITY_LABEL_LINE }}
         >
-          {`×${formatCompact(count())}`}
+          {`×${priorityCount(count())}`}
         </Text>
       </If>
+      <View testID="overlay-quick-priority-icon" class="flex-none">
+        <ItemIcon name={props.equip.name} picture={props.equip.picture} size={QUICK_PRIORITY_ICON} />
+      </View>
     </View>
   );
 }
