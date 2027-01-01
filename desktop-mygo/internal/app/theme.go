@@ -41,12 +41,19 @@ type HeroTokens struct {
 	Border     s.Color
 }
 
+type TierBadgeTokens struct {
+	Ring  [5]s.Color
+	Plate [5]s.Color
+	Ink   [5]s.Color
+}
+
 type ExtTokens struct {
 	Chart               [5]s.Color
 	Cost                [5]s.Color
 	Rank                [8]s.Color
 	Sidebar             SidebarTokens
 	Tier                TierTokens
+	TierBadge           TierBadgeTokens
 	Board               BoardTokens
 	Hero                HeroTokens
 	TraitTile           s.Color
@@ -141,6 +148,29 @@ var Tokens = ExtTokens{
 		GoldTo:         pair("#d69a2e", "#d69a2e"),
 		GoldForeground: pair("#3b2500", "#3b2500"),
 		GoldHighlight:  pairAlpha("#ffffff", "#ffffff", 0.60, 0.55, true),
+	},
+	TierBadge: TierBadgeTokens{
+		Ring: [5]s.Color{
+			s.Hex("#a8761f"),
+			s.Hex("#6128a3"),
+			s.Hex("#174d8c"),
+			s.Hex("#175c3c"),
+			s.Hex("#4b5463"),
+		},
+		Plate: [5]s.Color{
+			s.Hex("#e4b246"),
+			s.Hex("#8e45dd"),
+			s.Hex("#2b73c4"),
+			s.Hex("#228251"),
+			s.Hex("#6a7688"),
+		},
+		Ink: [5]s.Color{
+			s.Hex("#241503"),
+			s.Hex("#ffffff"),
+			s.Hex("#ffffff"),
+			s.Hex("#ffffff"),
+			s.Hex("#ffffff"),
+		},
 	},
 	Board: BoardTokens{
 		Light: pair("#edf0f4", "#101623"),
