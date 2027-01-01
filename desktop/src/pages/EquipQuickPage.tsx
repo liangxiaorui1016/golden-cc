@@ -1,10 +1,48 @@
-import { resource, View } from "nsh";
+import { resource, signal, View } from "nsh";
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button, Skeleton } from "nsh-ui";
 import { loadOfficialSeason } from "../data/official";
 import { EquipQuickView } from "../components/equipQuick/EquipQuickView";
+import { BLOCK_GAP, COLUMN_GAP, RESULT_HEIGHT, matrixCellSize, matrixWidth } from "../components/equipQuick/layout";
 import { PageEnter } from "../ui/PageEnter";
 import { PageHeader } from "../ui/PageHeader";
 import { errorText } from "../ui/errorText";
+
+const SKELETON_SLOTS = 10;
+const SKELETON_CARDS = Array.from({ length: 6 }, (_, index) => index);
+
+function EquipQuickSkeleton() {
+  const rowWidth = signal(0);
+  const rowHeight = signal(0);
+  const cell = () => matrixCellSize(rowWidth(), rowHeight(), SKELETON_SLOTS);
+  return (
+    <View
+      testID="equip-skeleton"
+      class="min-h-0 min-w-0 flex-1 flex-row px-6 pt-1 pb-6"
+      style={{ gap: COLUMN_GAP }}
+      onLayout={(event) => {
+        rowWidth.set(event.bounds.size.width);
+        rowHeight.set(event.bounds.size.height);
+      }}
+    >
+      <View
+        class="min-h-0 flex-none flex-col"
+        style={{ width: matrixWidth(cell(), SKELETON_SLOTS), gap: BLOCK_GAP }}
+      >
+        <Skeleton class="min-h-0 flex-1 rounded-2xl" />
+        <Skeleton class="flex-none rounded-2xl" style={{ height: RESULT_HEIGHT }} />
+      </View>
+      <View class="min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <Skeleton class="h-8 flex-none rounded-lg" />
+        <Skeleton class="h-8 flex-none rounded-lg" />
+        <View class="min-h-0 min-w-0 flex-1" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+          <Each of={SKELETON_CARDS} key={(index) => `skeleton-card-${index}`}>
+            {() => <Skeleton class="h-24 min-w-0 rounded-2xl" />}
+          </Each>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export function EquipQuickPage() {
   const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
@@ -16,10 +54,7 @@ export function EquipQuickPage() {
     <PageEnter>
       <PageHeader title="装备速查" eyebrow="工具" />
       <If when={loading()}>
-        <View class="min-h-0 flex-1 gap-3 px-6 pb-6">
-          <Skeleton class="flex-1 rounded-2xl" />
-          <Skeleton class="h-28 flex-none rounded-2xl" />
-        </View>
+        <EquipQuickSkeleton />
       </If>
       <If when={seasonRes.error()}>
         {(error) => (

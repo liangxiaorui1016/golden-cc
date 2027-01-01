@@ -6,7 +6,7 @@ export const BLOCK_GAP = 8;
 export const COLUMN_GAP = 16;
 export const MIN_LIST_WIDTH = 320;
 export const CELL_MIN = 32;
-export const CELL_MAX = 48;
+export const CELL_MAX = 56;
 
 export function matrixCellSize(areaWidth: number, areaHeight: number, slots: number): number {
   const count = slots + 1;

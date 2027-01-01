@@ -6,7 +6,7 @@ import { EquipFilters } from "./EquipFilters";
 import { EquipMatrixGrid } from "./EquipMatrix";
 import { EquipResult, type EquipPick } from "./EquipResult";
 import { ALL_TAB, equipTabs, filterEquips } from "./catalog";
-import { matrixCellSize, matrixWidth } from "./layout";
+import { BLOCK_GAP, COLUMN_GAP, matrixCellSize, matrixWidth } from "./layout";
 import { equipMatrix } from "./matrix";
 
 export function EquipQuickView(props: { season: OfficialSeason }) {
@@ -35,13 +35,14 @@ export function EquipQuickView(props: { season: OfficialSeason }) {
     <View class="min-h-0 min-w-0 flex-1 flex-col px-6 pt-1 pb-6">
       <View
         testID="equip-columns"
-        class="min-h-0 min-w-0 flex-1 flex-row gap-4"
+        class="min-h-0 min-w-0 flex-1 flex-row"
+        style={{ gap: COLUMN_GAP }}
         onLayout={(event) => {
           rowWidth.set(event.bounds.size.width);
           rowHeight.set(event.bounds.size.height);
         }}
       >
-        <View class="min-h-0 flex-none flex-col gap-2" style={{ width: listWidth() }}>
+        <View class="min-h-0 flex-none flex-col justify-between" style={{ width: listWidth(), gap: BLOCK_GAP }}>
           <EquipMatrixGrid
             matrix={matrix()}
             cell={cell()}

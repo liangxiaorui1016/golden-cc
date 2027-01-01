@@ -482,6 +482,27 @@ test("悬浮窗：阵容卡片等宽栅格，卡片头像不越界", async () =>
   for (const card of narrow) {
     expect(card.x + card.width).toBeLessThanOrEqual(grid.frame.x + grid.frame.width + 1);
   }
+
+  const narrowTree = app.layoutTree();
+  const narrowRow = parentOf(narrowTree, "overlay-preview-col")!;
+  const narrowPanel = (narrowRow.children ?? [])[0]!;
+  const narrowCol = findNode(narrowTree, "overlay-preview-col")!;
+  const narrowPreview = findNode(narrowTree, "overlay-preview")!;
+  expect(Math.round(narrowCol.frame.y)).toBeGreaterThanOrEqual(Math.round(bottom(narrowPanel)));
+  expect(narrowCol.frame.x + narrowCol.frame.width).toBeLessThanOrEqual(narrowRow.frame.x + narrowRow.frame.width + 1);
+  expect(narrowRow.frame.x + narrowRow.frame.width).toBeLessThanOrEqual(1024 - 24 + 1);
+  expect(Math.round(narrowPreview.frame.width)).toBe(520);
+  expect(narrowPreview.clipped).toBe(false);
+  expect(narrowCol.clipped).toBe(false);
+  const narrowTraits = findNode(narrowTree, "overlay-traits");
+  expect(narrowTraits).not.toBeNull();
+  expect(narrowTraits!.frame.y + narrowTraits!.frame.height).toBeLessThanOrEqual(
+    narrowPreview.frame.y + narrowPreview.frame.height - 11,
+  );
+  expect(narrowTraits!.frame.x + narrowTraits!.frame.width).toBeLessThanOrEqual(
+    narrowPreview.frame.x + narrowPreview.frame.width - 11,
+  );
+  await app.screenshot("tmp/overlay-r3-min.png");
 });
 
 test("悬浮窗：阵容详情请求失败时给短提示而不是一直转圈", async () => {

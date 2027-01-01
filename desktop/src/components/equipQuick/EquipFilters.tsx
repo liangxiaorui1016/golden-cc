@@ -13,7 +13,7 @@ export function EquipFilters(props: {
     <View class="min-w-0 flex-none flex-col gap-2">
       <View class="w-full min-w-0 flex-none">
         <Tabs value={props.tab} onChange={({ value }) => props.onTab(value)}>
-          <TabsList variant="default" size="sm" overflow="menu" accessibilityLabel="装备分类">
+          <TabsList variant="default" size="sm" overflow="scroll" accessibilityLabel="装备分类">
             <Each of={props.tabs} key={(tab) => `tab-${tab.value}`}>
               {(tab) => (
                 <TabsTrigger

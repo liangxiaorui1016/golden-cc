@@ -148,6 +148,7 @@ const equipNetwork = {
 const options = { ...openOptions, network: equipNetwork, height: 800 };
 const defaultWindow = { ...realOptions, width: 1280, height: 820 };
 const minWindow = { ...realOptions, width: 1024, height: 680 };
+const maxWindow = { ...realOptions, width: 1920, height: 1080 };
 
 function collectLabels(node: AccessibilityNode | null): string[] {
   if (!node) return [];
@@ -328,6 +329,7 @@ test("装备速查：浅色与深色截图", async () => {
     { ...defaultWindow, colorScheme: "light" as const, file: "tmp/equip-quick-r3-light.png" },
     { ...defaultWindow, colorScheme: "dark" as const, file: "tmp/equip-quick-r3-dark.png" },
     { ...minWindow, colorScheme: "light" as const, file: "tmp/equip-quick-r3-min.png" },
+    { ...maxWindow, colorScheme: "light" as const, file: "tmp/equip-quick-r3-max.png" },
   ]) {
     const app = await open("./EquipQuickHarness.tsx", shot);
     await app.waitFor("label:暴风之剑");
