@@ -98,8 +98,15 @@ export function goProfile() {
   route.set({ name: "profile" });
 }
 
+let statsKindFallback: ((kind: StatsRouteKind) => StatsRouteKind) | null = null;
+
+export function setStatsKindFallback(fn: (kind: StatsRouteKind) => StatsRouteKind) {
+  statsKindFallback = fn;
+}
+
 export function goStats(kind: StatsRouteKind) {
-  route.set({ name: "stats", kind });
+  const next = statsKindFallback ? statsKindFallback(kind) : kind;
+  route.set({ name: "stats", kind: next });
 }
 
 export function goAiSkills() {
@@ -194,3 +201,52 @@ export const officialQuery = signal("");
 
 /** 官方公告搜索词。 */
 export const newsQuery = signal("");
+
+export type Platform = "jcc" | "tft";
+
+const PLATFORM_KEY = "golden-cc.platform";
+
+export const platform = signal<Platform>("jcc");
+
+let platformChosen = false;
+let platformRestored = false;
+
+const platformListeners = new Set<(next: Platform) => void>();
+
+export function onPlatformChange(listener: (next: Platform) => void): void {
+  platformListeners.add(listener);
+}
+
+function applyPlatform(value: Platform) {
+  const previous = platform();
+  if (previous === value) return;
+  platform.set(value);
+  for (const listener of platformListeners) {
+    listener(value);
+  }
+}
+
+export function setPlatform(value: Platform) {
+  platformChosen = true;
+  platformRestored = true;
+  applyPlatform(value);
+  void Storage.setItem(PLATFORM_KEY, value).catch(() => {});
+}
+
+export function initPlatform() {
+  if (platformRestored) return;
+  platformRestored = true;
+  void (async () => {
+    let saved: string | null = null;
+    try {
+      saved = await Storage.getItem(PLATFORM_KEY);
+    } catch {
+      saved = null;
+    }
+    if (platformChosen) return;
+    if (saved !== "jcc" && saved !== "tft") return;
+    applyPlatform(saved);
+  })();
+}
+
+initPlatform();

@@ -11,8 +11,16 @@ import {
   DialogTitle,
   toast,
 } from "nsh-ui";
-import { MCP_CONFIG, MCP_GROUPS, MCP_TOOL_COUNT } from "../data/ai";
-import { loadOfficialSeason } from "../data/official";
+import {
+  activePlatform,
+  platformMcpConfig,
+  platformMcpGroups,
+  platformMcpName,
+  platformMcpService,
+  platformMcpSummary,
+  platformMcpToolCount,
+  platformSeasonData,
+} from "../data/platform";
 import { AiArtIcon } from "../components/AiArtIcon";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
@@ -20,12 +28,13 @@ import logo from "../../assets/jcc-logo.png";
 import { PageEnter } from "../ui/PageEnter";
 
 export function AiMcpPage() {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
   const season = () => seasonRes() ?? null;
   const configOpen = signal(false);
+  const groups = () => platformMcpGroups();
   const copy = async () => {
     try {
-      const result = await Clipboard.writeText(MCP_CONFIG);
+      const result = await Clipboard.writeText(platformMcpConfig());
       toast(result === "failed" ? "复制失败，请手动选择配置" : "已复制 MCP 配置");
     } catch {
       toast("复制失败，请手动选择配置");
@@ -33,13 +42,17 @@ export function AiMcpPage() {
   };
   return (
     <PageEnter>
-      <PageHeader title="MCP" eyebrow="AI · 工具" subtitle={`jcc 服务 · ${MCP_TOOL_COUNT} 个工具`} />
+      <PageHeader
+        title="MCP"
+        eyebrow="AI · 工具"
+        subtitle={`${platformMcpService()} 服务 · ${platformMcpToolCount()} 个工具`}
+      />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
         <Panel class="flex-row flex-wrap items-center gap-4 p-5">
           <Image src={logo} accessible={false} class="h-16 w-16 flex-none object-contain" />
           <View class="min-w-[200px] flex-1 gap-1">
-            <Text class="text-lg font-semibold text-foreground">jcc MCP</Text>
-            <Text class="text-sm text-muted-foreground">阵容、统计、推荐阵容、公告与资料，一个服务全部接通。</Text>
+            <Text class="text-lg font-semibold text-foreground">{platformMcpName()}</Text>
+            <Text class="text-sm text-muted-foreground">{platformMcpSummary()}</Text>
           </View>
           <View class="flex-row items-center gap-2">
             <Button
@@ -57,7 +70,7 @@ export function AiMcpPage() {
           </View>
         </Panel>
         <View class="flex-row flex-wrap gap-4">
-          <Each of={MCP_GROUPS} key={(group) => group.id}>
+          <Each of={groups()} key={(group) => group.id}>
             {(group) => (
               <Panel class="min-w-[260px] flex-1 flex-row items-center gap-3 p-4">
                 <AiArtIcon art={group().art} season={season()} size={52} />
@@ -88,7 +101,7 @@ export function AiMcpPage() {
             <DialogDescription>把这段配置粘贴到支持 MCP 的 AI 客户端。</DialogDescription>
           </DialogHeader>
           <View selectable class="rounded-lg border border-border bg-background px-3 py-2">
-            <Text class="font-mono text-xs leading-relaxed text-card-foreground">{MCP_CONFIG}</Text>
+            <Text class="font-mono text-xs leading-relaxed text-card-foreground">{platformMcpConfig()}</Text>
           </View>
           <DialogFooter>
             <DialogClose>关闭</DialogClose>

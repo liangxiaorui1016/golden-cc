@@ -1,6 +1,6 @@
 import { resource, Text, View } from "nsh";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, Icon } from "nsh-ui";
-import { loadOfficialSeason } from "../data/official";
+import { activePlatform, platformSeasonData } from "../data/platform";
 import { activeEntityRef, closeEntity, resolveEntity } from "../data/entity";
 import { EntityArt } from "./EntityHover";
 import { HeroGrid } from "./HeroGrid";
@@ -8,7 +8,7 @@ import { ItemIcon } from "./ItemIcon";
 import { TraitTierIcon } from "./TraitTierIcon";
 
 export function EntityDialog() {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
   const request = () => activeEntityRef();
   const info = () => (request() ? resolveEntity(seasonRes() ?? null, request()) : null);
   const recipe = () => info()?.recipe ?? [];

@@ -1,6 +1,6 @@
 /** 分组侧边栏：导航分组、当前页高亮与底部登录入口。品牌位于顶部自绘标题栏。 */
 import { Scroll, Text, View } from "nsh";
-import { Button, type IconName } from "nsh-ui";
+import { Button, ToggleGroup, ToggleGroupItem, type IconName } from "nsh-ui";
 import {
   activeNav,
   goAbout,
@@ -18,8 +18,11 @@ import {
   goProfile,
   goSettings,
   goStats,
+  platform,
+  setPlatform,
   sidebarCollapsed,
 } from "../store";
+import { platformFeatures, platformSupports, type PlatformFeature } from "../data/platform";
 import { binding, session } from "../profile";
 
 interface NavItem {
@@ -27,6 +30,7 @@ interface NavItem {
   label: string;
   icon: IconName;
   onPress: () => void;
+  feature?: PlatformFeature;
 }
 
 interface NavGroup {
@@ -43,8 +47,8 @@ const GROUPS: NavGroup[] = [
     label: "阵容",
     items: [
       { key: "comps", label: "阵容排行", icon: "file", onPress: goComps },
-      { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer },
-      { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial },
+      { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer, feature: "explorer" },
+      { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial, feature: "officialLineups" },
     ],
   },
   {
@@ -52,7 +56,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { key: "stats:hero", label: "英雄", icon: "user", onPress: () => goStats("hero") },
       { key: "stats:equip", label: "装备", icon: "tag", onPress: () => goStats("equip") },
-      { key: "stats:hex", label: "海克斯", icon: "folder", onPress: () => goStats("hex") },
+      { key: "stats:hex", label: "海克斯", icon: "folder", onPress: () => goStats("hex"), feature: "statsHex" },
       { key: "stats:trait", label: "羁绊", icon: "layout-dashboard", onPress: () => goStats("trait") },
     ],
   },
@@ -73,14 +77,49 @@ const GROUPS: NavGroup[] = [
   {
     label: "更多",
     items: [
-      { key: "changes", label: "版本变动", icon: "file", onPress: goChanges },
-      { key: "news", label: "公告", icon: "calendar", onPress: goNews },
+      { key: "changes", label: "版本变动", icon: "file", onPress: goChanges, feature: "changes" },
+      { key: "news", label: "公告", icon: "calendar", onPress: goNews, feature: "news" },
       { key: "favorites", label: "我的收藏", icon: "check", onPress: goFavorites },
       { key: "settings", label: "设置", icon: "settings", onPress: goSettings },
       { key: "about", label: "关于", icon: "info", onPress: goAbout },
     ],
   },
 ];
+
+function visibleGroups(): NavGroup[] {
+  const features = platformFeatures();
+  const out: NavGroup[] = [];
+  for (const group of GROUPS) {
+    const items = group.items.filter((item) => !item.feature || features[item.feature]);
+    if (items.length > 0) out.push({ label: group.label, items });
+  }
+  return out;
+}
+
+function PlatformSwitch() {
+  return (
+    <View testID="platform-switch" class="flex-col gap-1 rounded-xl border border-sidebar-border bg-background/40 p-1.5">
+      <ToggleGroup
+        variant="outline"
+        size="sm"
+        class="flex-row"
+        value={[platform()]}
+        onChange={({ value }) => {
+          const next = value[0];
+          if (next === "jcc" || next === "tft") setPlatform(next);
+        }}
+        accessibilityLabel="平台切换"
+      >
+        <ToggleGroupItem value="jcc" accessibilityLabel="金铲铲" class="flex-1">
+          金铲铲
+        </ToggleGroupItem>
+        <ToggleGroupItem value="tft" accessibilityLabel="云顶之弈" class="flex-1">
+          云顶之弈
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </View>
+  );
+}
 
 export function Sidebar() {
   return (
@@ -90,9 +129,12 @@ export function Sidebar() {
       }`}
     >
       <View class="h-full w-52 flex-col">
+        <View class="flex-none px-3 pt-3">
+          <PlatformSwitch />
+        </View>
         <Scroll class="min-h-0 flex-1" contentClass="px-3 pt-3 pb-3">
           <View class="gap-3">
-            <Each of={GROUPS} key={(group) => group.label}>
+            <Each of={visibleGroups()} key={(group) => group.label}>
               {(group) => (
                 <View class="gap-1">
                   <View class="flex-row items-center gap-2 px-2">
@@ -126,21 +168,23 @@ export function Sidebar() {
             </Each>
           </View>
         </Scroll>
-        <View class="border-t border-sidebar-border p-2">
-          <Button
-            variant={session() ? "ghost" : "outline"}
-            size="md"
-            icon="user"
-            selected={activeNav() === "profile"}
-            accessibilityLabel={session() ? "我的数据" : "登录"}
-            onPress={goProfile}
-            class="w-full justify-start gap-2"
-          >
-            <Text class="truncate text-muted-foreground">
-              {session() ? binding()?.gameNickName || "我的数据" : "登录"}
-            </Text>
-          </Button>
-        </View>
+        <If when={platformSupports("profile")}>
+          <View class="border-t border-sidebar-border p-2">
+            <Button
+              variant={session() ? "ghost" : "outline"}
+              size="md"
+              icon="user"
+              selected={activeNav() === "profile"}
+              accessibilityLabel={session() ? "我的数据" : "登录"}
+              onPress={goProfile}
+              class="w-full justify-start gap-2"
+            >
+              <Text class="truncate text-muted-foreground">
+                {session() ? binding()?.gameNickName || "我的数据" : "登录"}
+              </Text>
+            </Button>
+          </View>
+        </If>
       </View>
     </View>
   );

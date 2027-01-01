@@ -15,7 +15,7 @@ import {
   Icon,
   Input,
 } from "nsh-ui";
-import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import { platformLineupsData, platformSeasonData } from "../data/platform";
 import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import type { OfficialLineup, OfficialSeason } from "../data/types";
 import { clockShort, formatInt, timeShort } from "../format";
@@ -83,11 +83,11 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
 export function OfficialLineups() {
   const updatedAt = signal<string | null>(null);
   const data = resource(async ({ signal }) => {
-    const result = await loadOfficialLineups(signal);
+    const result = await platformLineupsData(signal);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
 
   const items = computed(() => {
     const q = officialQuery().trim().toLowerCase();

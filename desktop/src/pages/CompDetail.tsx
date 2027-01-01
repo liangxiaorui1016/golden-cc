@@ -9,9 +9,8 @@ import {
   Spinner,
   toast,
 } from "nsh-ui";
-import { fetchCompDetail } from "../data/dataj";
+import { activePlatform, platformCompDetailData, platformSeasonData } from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
-import { loadOfficialSeason } from "../data/official";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
@@ -38,10 +37,12 @@ function avgTone(value: number | null | undefined): "default" | "up" | "down" {
 }
 
 export function CompDetail(props: { compId: string; gameVersion: string; title: string }) {
-  const detail = resource(async ({ signal, refetching }) =>
-    fetchCompDetail(props.compId, props.gameVersion, undefined, signal, refetching),
+  const detail = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompDetailData(props.compId, props.gameVersion, signal, refetching),
   );
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformSeasonData(signal),
+  );
 
   effect(() => {
     const current = detail();
@@ -53,6 +54,10 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
   const comp = () => detail();
   const season = () => seasonRes() ?? null;
+  const hasBoard = () =>
+    activePlatform() === "tft" ? (comp()?.heroes ?? []).some((hero) => !!hero.position) : true;
+  const hasDistribution = () =>
+    activePlatform() === "tft" ? (comp()?.placementDistribution ?? []).length > 0 : true;
 
   const meta = () => {
     if (!comp()) return "正在读取阵容详情…";
@@ -163,13 +168,15 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
             <View class="flex-row flex-wrap gap-4">
               <View class="min-w-[420px] flex-1 gap-4">
-                <Panel class="gap-3 p-4">
-                  <SectionHeader title="站位棋盘" />
-                  <Board units={boardUnitsFromComp(item(), season())} season={season()} />
-                  <Text class="text-xs text-muted-foreground">
-                    描边表示费用 · 角标为推荐装备
-                  </Text>
-                </Panel>
+                <If when={hasBoard()}>
+                  <Panel class="gap-3 p-4">
+                    <SectionHeader title="站位棋盘" />
+                    <Board units={boardUnitsFromComp(item(), season())} season={season()} />
+                    <Text class="text-xs text-muted-foreground">
+                      描边表示费用 · 角标为推荐装备
+                    </Text>
+                  </Panel>
+                </If>
                 <Roster comp={item()} season={season()} />
               </View>
 
@@ -192,13 +199,15 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                   </If>
                 </Panel>
 
-                <Panel class="gap-2 p-4">
-                  <SectionHeader title="名次分布" />
-                  <DistributionBars
-                    entries={item().placementDistribution}
-                    sampleCount={item().sampleCount}
-                  />
-                </Panel>
+                <If when={hasDistribution()}>
+                  <Panel class="gap-2 p-4">
+                    <SectionHeader title="名次分布" />
+                    <DistributionBars
+                      entries={item().placementDistribution}
+                      sampleCount={item().sampleCount}
+                    />
+                  </Panel>
+                </If>
 
                 <If when={item().gameCode}>
                   <Panel class="gap-2 p-4">
