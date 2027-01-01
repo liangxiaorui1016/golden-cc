@@ -10,9 +10,17 @@ import {
   Icon,
   type IconName,
 } from "nsh-ui";
-import { fetchCompRank, fetchStats, statsRowKey } from "../data/dataj";
+import {
+  activePlatform,
+  platformCompRankData,
+  platformNewsData,
+  platformOverview,
+  platformSeasonData,
+  platformStatsData,
+  platformStatsRowKey,
+  platformSupports,
+} from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork, statsArtworkUrls } from "../data/artwork";
-import { fetchOfficialNews, loadOfficialSeason } from "../data/official";
 import type { EntityRef } from "../data/entity";
 import type {
   EquipStatsRow,
@@ -172,7 +180,7 @@ function TopPanel(props: {
             <Text class="w-16 flex-none text-right text-xs text-muted-foreground">前四率</Text>
             <Text class="w-14 flex-none text-right text-xs text-muted-foreground">出场率</Text>
           </View>
-          <Each of={top()} key={(row) => statsRowKey(props.kind, row)}>
+          <Each of={top()} key={(row) => platformStatsRowKey(props.kind, row)}>
             {(row, index) => (
               <View class="h-10 flex-row items-center gap-2">
                 <Text class="w-4 flex-none text-xs tabular-nums text-muted-foreground">
@@ -215,27 +223,40 @@ function TopPanel(props: {
 
 export function Home() {
   const updatedAt = signal<string | null>(null);
-  const rankRes = resource(async ({ signal, refetching }) => {
-    const result = await fetchCompRank(signal, undefined, refetching);
+  const regionLabel = () => (activePlatform() === "tft" ? "云顶之弈" : "金铲铲国服");
+  const rankRes = resource(() => activePlatform(), async (_platform, { signal, refetching }) => {
+    const result = await platformCompRankData(signal, refetching);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal, refetching }) => loadOfficialSeason(signal, refetching));
-  const statsRes = resource(async ({ signal }) => {
-    const [hero, equip, hex, trait] = await Promise.all([
-      fetchStats("hero", signal),
-      fetchStats("equip", signal),
-      fetchStats("hex", signal),
-      fetchStats("trait", signal),
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformSeasonData(signal, refetching),
+  );
+  const statsRes = resource(() => activePlatform(), async (_platform, { signal }) => {
+    const withHex = platformSupports("statsHex");
+    const [hero, equip, trait, hex] = await Promise.all([
+      platformStatsData("hero", signal),
+      platformStatsData("equip", signal),
+      platformStatsData("trait", signal),
+      withHex ? platformStatsData("hex", signal) : Promise.resolve([] as HexStatsRow[]),
     ]);
     updatedAt.set(clockShort());
     return { hero, equip, hex, trait };
   });
-  const newsRes = resource(async ({ signal }) => {
-    const result = await fetchOfficialNews(0, 4, signal);
+  const newsRes = resource(() => activePlatform(), async (_platform, { signal }) => {
+    if (!platformSupports("news")) return null;
+    const result = await platformNewsData(0, 4, signal);
     updatedAt.set(clockShort());
     return result;
   });
+  const overviewRes = resource(() => activePlatform(), async (current, { signal }) =>
+    current === "tft" ? platformOverview(signal) : null,
+  );
+
+  const overview = () => {
+    const outcome = overviewRes();
+    return outcome && outcome.supported ? outcome.data?.overview ?? null : null;
+  };
 
   const topComps = computed(() => {
     const order: Record<string, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 };
@@ -311,7 +332,7 @@ export function Home() {
     <PageEnter>
       <PageHeader
         title="总览"
-        eyebrow="金铲铲国服 · 当前版本"
+        eyebrow={`${regionLabel()} · 当前版本`}
         meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={
           <Button variant="ghost" size="sm" loading={refreshing()} onPress={refreshAll}>
@@ -335,9 +356,14 @@ export function Home() {
                 {season()?.seasonName ?? "当前赛季"}
               </Text>
               <Text class="text-sm text-hero-muted">
-                金铲铲国服 · {topComps()[0]?.name ?? "正在读取强势阵容"}
+                {regionLabel()} · {topComps()[0]?.name ?? "正在读取强势阵容"}
               </Text>
               <View class="flex-row flex-wrap gap-2 pt-1">
+                <If when={overview()}>
+                  {() => (
+                    <HeroStat label="对局" value={formatCompact(overview()?.totalGames ?? null)} />
+                  )}
+                </If>
                 <HeroStat label="阵容" value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"} />
                 <HeroStat label="英雄" value={statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—"} />
                 <HeroStat label="装备" value={statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—"} />
@@ -372,27 +398,33 @@ export function Home() {
         </View>
 
         <View class="flex-row flex-wrap gap-2">
-          <QuickTile
-            icon="search"
-            title="数据检索"
-            tone="bg-chart-1/10"
-            ink="text-chart-1"
-            onPress={goExplorer}
-          />
-          <QuickTile
-            icon="archive"
-            title="推荐阵容"
-            tone="bg-chart-2/10"
-            ink="text-chart-2"
-            onPress={goOfficial}
-          />
-          <QuickTile
-            icon="info"
-            title="公告"
-            tone="bg-gold/10"
-            ink="text-gold"
-            onPress={goNews}
-          />
+          <If when={platformSupports("explorer")}>
+            <QuickTile
+              icon="search"
+              title="数据检索"
+              tone="bg-chart-1/10"
+              ink="text-chart-1"
+              onPress={goExplorer}
+            />
+          </If>
+          <If when={platformSupports("officialLineups")}>
+            <QuickTile
+              icon="archive"
+              title="推荐阵容"
+              tone="bg-chart-2/10"
+              ink="text-chart-2"
+              onPress={goOfficial}
+            />
+          </If>
+          <If when={platformSupports("news")}>
+            <QuickTile
+              icon="info"
+              title="公告"
+              tone="bg-gold/10"
+              ink="text-gold"
+              onPress={goNews}
+            />
+          </If>
           <QuickTile
             icon="check"
             title="我的收藏"
@@ -459,12 +491,15 @@ export function Home() {
             <View class="flex-row flex-wrap gap-4">
               <TopPanel title="英雄" kind="hero" rows={statsRes()?.hero as AnyRow[] | undefined} season={season()} onMore={() => goStats("hero")} />
               <TopPanel title="装备" kind="equip" rows={statsRes()?.equip as AnyRow[] | undefined} season={season()} onMore={() => goStats("equip")} />
-              <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} season={season()} onMore={() => goStats("hex")} />
+              <If when={platformSupports("statsHex")}>
+                <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} season={season()} onMore={() => goStats("hex")} />
+              </If>
               <TopPanel title="羁绊" kind="trait" rows={statsRes()?.trait as AnyRow[] | undefined} season={season()} onMore={() => goStats("trait")} />
             </View>
           </If>
         </View>
 
+        <If when={platformSupports("news")}>
         <View class="gap-3">
           <SectionHeader
             title="最新公告"
@@ -520,6 +555,7 @@ export function Home() {
             </Panel>
           </If>
         </View>
+        </If>
 
       </Scroll>
 

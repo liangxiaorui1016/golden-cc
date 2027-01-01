@@ -18,9 +18,8 @@ import {
   Select,
   type SelectItem,
 } from "nsh-ui";
-import { fetchStats, statsRowKey } from "../data/dataj";
+import { activePlatform, platformSeasonData, platformStatsData, platformStatsRowKey } from "../data/platform";
 import { prefetchArtwork, statsArtworkUrls } from "../data/artwork";
-import { loadOfficialSeason } from "../data/official";
 import { traitTierEntries, type StatDetailKind, type StatDetailRow } from "../data/statInfo";
 import { errorText } from "../ui/errorText";
 import type {
@@ -61,7 +60,7 @@ const SORT_OPTIONS: SelectItem[] = [
 ];
 
 function rowId(row: AnyRow, kind: StatsKind): string {
-  return statsRowKey(kind, row);
+  return platformStatsRowKey(kind, row);
 }
 
 function rowName(row: AnyRow): string {
@@ -290,13 +289,14 @@ export function StatsPage(props: { kind: StatsKind }) {
   const kind = () => props.kind;
   const meta = () => META[kind()];
   const updatedAt = signal<string | null>(null);
-  const data = resource(() => kind(), async (current, { signal }) => {
-    const result = await fetchStats(current, signal);
+  const data = resource(() => `${activePlatform()}:${kind()}`, async (key, { signal }) => {
+    const current = kind();
+    const result = await platformStatsData(current, signal);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(() => kind(), async (current, { signal }) =>
-    current === "hero" ? null : loadOfficialSeason(signal),
+  const seasonRes = resource(() => `${activePlatform()}:${kind()}`, async (_key, { signal }) =>
+    kind() === "hero" ? null : platformSeasonData(signal),
   );
   const season = () => seasonRes() ?? null;
   const query = signal("");

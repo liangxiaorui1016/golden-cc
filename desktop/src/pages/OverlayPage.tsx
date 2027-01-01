@@ -1,7 +1,6 @@
 import { effect, Image, resource, Scroll, Text, View, type JSX } from "nsh";
 import { Button, Kbd, KbdGroup, Spinner, ToggleGroup, ToggleGroupItem } from "nsh-ui";
-import { fetchCompDetail, fetchCompRank } from "../data/dataj";
-import { loadOfficialSeason } from "../data/official";
+import { activePlatform, platformCompDetailData, platformCompRankData, platformSeasonData } from "../data/platform";
 import type { OfficialSeason } from "../data/types";
 import { favorites } from "../favorites";
 import {
@@ -52,8 +51,8 @@ function OverlayCompCard(props: {
   season: OfficialSeason | null;
   onSelect: () => void;
 }) {
-  const detailRes = resource(async ({ signal }) =>
-    fetchCompDetail(props.comp.compId, props.comp.gameVersion, undefined, signal),
+  const detailRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformCompDetailData(props.comp.compId, props.comp.gameVersion, signal),
   );
   const units = () => {
     const detail = detailRes();
@@ -167,8 +166,8 @@ export function OverlayPage() {
     return "";
   };
 
-  const rankRes = resource(async ({ signal }) => fetchCompRank(signal));
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const rankRes = resource(() => activePlatform(), async (_platform, { signal }) => platformCompRankData(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
 
   const season = () => seasonRes() ?? null;
 

@@ -1,4 +1,10 @@
-import { heroPicture } from "./official";
+import {
+  platformEquipEntry,
+  platformHexEntry,
+  platformHeroEntry,
+  platformTraitEntries,
+  platformTraitHeroes,
+} from "./platform";
 import type {
   EquipStatsRow,
   HexCompRow,
@@ -44,10 +50,7 @@ export function equipEntry(
   equipId: string | number,
   name?: string,
 ): OfficialSeasonEntry | undefined {
-  if (!season) return undefined;
-  const direct = season.equips[String(equipId)];
-  if (direct) return direct;
-  return name ? Object.values(season.equips).find((entry) => entry.name === name) : undefined;
+  return platformEquipEntry(season, equipId, name);
 }
 
 export function hexEntry(
@@ -55,10 +58,7 @@ export function hexEntry(
   hexId: string | number,
   name?: string,
 ): OfficialSeasonEntry | undefined {
-  if (!season) return undefined;
-  const direct = season.hexes[String(hexId)];
-  if (direct) return direct;
-  return name ? Object.values(season.hexes).find((entry) => entry.name === name) : undefined;
+  return platformHexEntry(season, hexId, name);
 }
 
 export function traitTierEntries(
@@ -66,16 +66,7 @@ export function traitTierEntries(
   traitId: string | number | undefined,
   name?: string,
 ): OfficialSeasonEntry[] {
-  if (!season) return [];
-  const id = String(traitId ?? "").trim();
-  const entries = Object.values(season.traits);
-  let rows = id
-    ? entries.filter(
-        (entry) => String(entry["checkId"] ?? "") === id || String(entry.id ?? "") === id,
-      )
-    : [];
-  if (rows.length === 0 && name) rows = entries.filter((entry) => entry.name === name);
-  return rows.sort((left, right) => Number(left["level"] ?? 0) - Number(right["level"] ?? 0));
+  return platformTraitEntries(season, traitId, name);
 }
 
 export function equipDescription(entry: OfficialSeasonEntry | undefined): string {
@@ -249,29 +240,14 @@ export function equipRecipe(
   for (const key of ["synthesis1", "synthesis2"]) {
     const id = String(entry[key] ?? "");
     if (!id || id === "0") continue;
-    const item = season.equips[id];
+    const item = platformEquipEntry(season, id);
     if (item) parts.push({ name: item.name, picture: item.picture || item.icon });
   }
   return parts;
 }
 
 export function traitHeroes(season: OfficialSeason | null, traitId: string | number | undefined): StatTraitHero[] {
-  if (!season) return [];
-  const id = String(traitId ?? "").trim();
-  if (!id) return [];
-  const seen = new Map<string, StatTraitHero>();
-  for (const entry of Object.values(season.heroes)) {
-    const cls = String(entry["class"] ?? "");
-    const species = String(entry["species"] ?? "");
-    if (cls !== id && species !== id) continue;
-    const price = Number(entry["price"] ?? 0);
-    if (!(price > 0) || price > 5) continue;
-    if (seen.has(entry.name)) continue;
-    seen.set(entry.name, { name: entry.name, picture: entry.picture || entry.icon, price });
-  }
-  return [...seen.values()].sort(
-    (left, right) => (left.price ?? 0) - (right.price ?? 0) || left.name.localeCompare(right.name, "zh"),
-  );
+  return platformTraitHeroes(season, traitId);
 }
 
 export interface StatHexHero {
@@ -291,13 +267,14 @@ function hexHeroPicture(
   name: string,
 ): string | undefined {
   if (!season) return undefined;
-  const direct = heroPicture(season, heroId);
+  const entry = platformHeroEntry(season, heroId);
+  const direct = entry ? entry.picture || entry.icon : undefined;
   if (direct) return direct;
   const key = heroNameKey(name);
   if (!key) return undefined;
-  for (const entry of Object.values(season.heroes)) {
-    if (heroNameKey(entry.name ?? "") !== key) continue;
-    const picture = entry.picture || entry.icon;
+  for (const item of Object.values(season.heroes)) {
+    if (heroNameKey(item.name ?? "") !== key) continue;
+    const picture = item.picture || item.icon;
     if (picture) return picture;
   }
   return undefined;

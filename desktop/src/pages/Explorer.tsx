@@ -10,10 +10,14 @@ import {
   Icon,
   type SelectItem,
 } from "nsh-ui";
-import { fetchExplorer, fetchStats } from "../data/dataj";
+import {
+  activePlatform,
+  platformExplorerData,
+  platformSeasonData,
+  platformStatsData,
+} from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { errorText } from "../ui/errorText";
-import { loadOfficialSeason } from "../data/official";
 import type {
   EquipStatsRow,
   ExplorerSelection,
@@ -79,12 +83,12 @@ function toSelectItems(kind: PickKind, rows: AnyRow[]): SelectItem[] {
 }
 
 export function Explorer() {
-  const statsRes = resource(async ({ signal }) => {
+  const statsRes = resource(() => activePlatform(), async (_platform, { signal }) => {
     const [heroes, equips, traits, hexes] = await Promise.all([
-      fetchStats("hero", signal),
-      fetchStats("equip", signal),
-      fetchStats("trait", signal),
-      fetchStats("hex", signal),
+      platformStatsData("hero", signal),
+      platformStatsData("equip", signal),
+      platformStatsData("trait", signal),
+      platformStatsData("hex", signal),
     ]);
     return {
       hero: toSelectItems("hero", heroes as AnyRow[]),
@@ -93,12 +97,14 @@ export function Explorer() {
       hex: toSelectItems("hex", hexes as AnyRow[]),
     } as Record<PickKind, SelectItem[]>;
   });
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformSeasonData(signal),
+  );
 
   const picks = signal<Record<PickKind, string[]>>({ hero: [], equip: [], trait: [], hex: [] });
   const requested = signal<ExplorerSelection | null>(null);
   const result = resource(() => requested(), async (selection, { signal }) =>
-    selection ? fetchExplorer(selection, signal) : null,
+    selection ? platformExplorerData(selection, signal) : null,
   );
 
   const optionItems = (kind: PickKind): SelectItem[] => statsRes()?.[kind] ?? [];

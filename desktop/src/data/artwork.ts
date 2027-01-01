@@ -8,7 +8,15 @@ import type {
   OfficialSeason,
   OfficialSeasonEntry,
 } from "./types";
-import { equipPicture, hexPicture, heroPicture, loadOfficialSeason, hydrateOfficialSeason, traitPicture } from "./official";
+import { equipPicture, hexPicture, heroPicture, traitPicture } from "./official";
+import {
+  platformEquipImage,
+  platformHeroImage,
+  platformHexImage,
+  platformSeasonData,
+  platformTraitImage,
+} from "./platform";
+import { onPlatformChange } from "../store";
 
 export type ArtworkPriority = "high" | "low";
 
@@ -192,13 +200,13 @@ export function compsArtworkUrls(
   const urls: unknown[] = [];
   for (const comp of comps) {
     for (const hero of comp.heroes ?? []) {
-      urls.push(heroPicture(season, hero.heroId));
+      urls.push(platformHeroImage(season, hero.heroId));
     }
     for (const trait of comp.traits ?? []) {
-      urls.push(traitPicture(season, trait.id));
+      urls.push(platformTraitImage(season, trait.id));
     }
     for (const equip of comp.equips ?? []) {
-      urls.push(equipPicture(season, equip.equipId));
+      urls.push(platformEquipImage(season, equip.equipId));
     }
   }
   return uniqueAllowed(urls);
@@ -262,17 +270,21 @@ export function officialLineupsArtworkUrls(
 
 let initStarted = false;
 
+async function warmArtwork(): Promise<void> {
+  try {
+    const season = await platformSeasonData();
+    prefetchArtwork(seasonArtworkUrls(season), { priority: "low" });
+  } catch {
+    return;
+  }
+}
+
 /** App 启动预热：非阻塞恢复赛季快照/触发赛季加载，随后 low 优先级预热全量核心图标。 */
 export function initArtwork(): void {
   if (initStarted) return;
   initStarted = true;
-  void (async () => {
-    try {
-      await hydrateOfficialSeason();
-      const season = await loadOfficialSeason();
-      prefetchArtwork(seasonArtworkUrls(season), { priority: "low" });
-    } catch {
-      // 启动预热失败静默降级，不影响首屏挂载与页面自身的错误重试。
-    }
-  })();
+  void warmArtwork();
+  onPlatformChange(() => {
+    void warmArtwork();
+  });
 }

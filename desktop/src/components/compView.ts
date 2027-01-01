@@ -1,7 +1,12 @@
 /** 视图映射：把 dataj 的阵容/官方阵容转成带真实图片的展示数据。 */
 
 import type { CompDetail, CompSummary, EquipRef, HeroRef, OfficialLineup, OfficialLineupUnit, OfficialSeason, CompHeroStat } from "../data/types";
-import { equipPicture, heroPicture, hexPicture, traitPicture } from "../data/official";
+import {
+  platformEquipImage,
+  platformHeroImage,
+  platformHexImage,
+  platformTraitImage,
+} from "../data/platform";
 import { firstChar } from "../format";
 import type { GearRef } from "./HeroPortrait";
 import type { BoardUnit } from "./Board";
@@ -36,17 +41,17 @@ export function heroGears(
   const unique = Array.from(new Set(ids));
   return unique.slice(0, 3).map((equipId) => ({
     key: equipId,
-    src: equipPicture(season, equipId),
+    src: platformEquipImage(season, equipId),
     name: season?.equips[equipId]?.name ?? `装备 ${equipId}`,
   }));
 }
 
 export function compHeroPicture(hero: HeroRef, season: OfficialSeason | null): string | undefined {
-  return heroPicture(season, hero.heroId);
+  return platformHeroImage(season, hero.heroId);
 }
 
 export function compTraitPicture(traitId: string, season: OfficialSeason | null): string | undefined {
-  return traitPicture(season, traitId);
+  return platformTraitImage(season, traitId);
 }
 
 export interface CompView {
@@ -100,7 +105,7 @@ export function boardUnitsFromOfficial(
       isCarry: unit.is_carry_hero,
       items: equipIds.map((equipId) => ({
         key: equipId,
-        src: equipPicture(season, equipId),
+        src: platformEquipImage(season, equipId),
         name: season?.equips[equipId]?.name ?? `装备 ${equipId}`,
       })),
     };
@@ -155,7 +160,7 @@ export function officialHexName(season: OfficialSeason | null, id: string): stri
 }
 
 export function officialHexIcon(season: OfficialSeason | null, id: string): string | undefined {
-  return hexPicture(season, id);
+  return platformHexImage(season, id);
 }
 
 export function compHeroLabel(hero: CompHeroStat): string {

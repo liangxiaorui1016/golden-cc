@@ -11,7 +11,7 @@ import {
   Spinner,
   Tooltip,
 } from "nsh-ui";
-import { loadOfficialSeason } from "../data/official";
+import { platformSeasonData } from "../data/platform";
 import type { OfficialSeason } from "../data/types";
 import {
   bindCandidates,
@@ -155,7 +155,7 @@ function HeroUsage(props: { battles: ZmBattleRow[]; season: OfficialSeason | nul
 }
 
 function ProfileDashboard(props: { data: ZmProfile; gameNickName: string; areaName: string }) {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
   const season = () => seasonRes() ?? null;
   const basic = () => props.data.basic;
   const stat = () => props.data.stat;

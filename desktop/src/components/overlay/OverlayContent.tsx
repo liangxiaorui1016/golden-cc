@@ -2,13 +2,22 @@ import { effect, Image, resource, signal, Text, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { Spinner } from "nsh-ui";
 import {
-  fetchCompBattleBuilds,
-  fetchCompDetail,
-  fetchCompEquips,
-  fetchCompHeroes,
-  fetchCompRank,
-} from "../../data/dataj";
-import { equipPicture, hexPicture, loadOfficialSeason, officialHeroId } from "../../data/official";
+  activePlatform,
+  platformCompBattleBuildsData,
+  platformCompDetailData,
+  platformCompEquipsData,
+  platformCompHeroesData,
+  platformCompRankData,
+  platformEquipEntry,
+  platformEquipImage,
+  platformHeroEntry,
+  platformHeroTraits,
+  platformHexEntry,
+  platformHexImage,
+  platformSeasonData,
+  platformTraitMatches,
+  platformTraitRow,
+} from "../../data/platform";
 import { traitTierEntries, traitTiers } from "../../data/statInfo";
 import type {
   BattleBuildGroup,
@@ -175,34 +184,19 @@ function splitDetailKey(key: string): { compId: string; gameVersion: string } {
 }
 
 function heroMarks(season: OfficialSeason | null, heroId: string): string[] {
-  const entry = season?.heroes[officialHeroId(heroId)];
-  if (!entry) return [];
-  const raw = [entry["class"], entry["species"]];
-  const marks: string[] = [];
-  for (const value of raw) {
-    for (const part of String(value ?? "").split("|")) {
-      const mark = part.trim();
-      if (mark && !marks.includes(mark)) marks.push(mark);
-    }
-  }
-  return marks;
+  return platformHeroTraits(season, heroId);
 }
 
 function traitCount(detail: CompDetail, season: OfficialSeason | null, mark: string): number {
   let count = 0;
   for (const hero of detail.heroes) {
-    if (heroMarks(season, hero.heroId).includes(mark)) count += 1;
+    if (platformTraitMatches(season, mark, heroMarks(season, hero.heroId))) count += 1;
   }
   return count;
 }
 
 function traitRow(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
-  if (!season) return undefined;
-  const key = String(id ?? "").trim();
-  if (!key) return undefined;
-  const direct = season.traits[key];
-  if (direct) return direct;
-  return Object.values(season.traits).find((entry) => String(entry["checkId"] ?? "") === key);
+  return platformTraitRow(season, id);
 }
 
 function buildTrait(
@@ -305,7 +299,7 @@ function priorityBasics(season: OfficialSeason | null, equips: EquipRef[]): Prio
   if (!season) return [];
   const counts = new Map<string, number>();
   for (const equip of equips) {
-    const entry = season.equips[String(equip.equipId)];
+    const entry = platformEquipEntry(season, equip.equipId);
     if (!entry) continue;
     for (const field of SYNTHESIS_FIELDS) {
       const id = String(entry[field] ?? "").trim();
@@ -317,8 +311,8 @@ function priorityBasics(season: OfficialSeason | null, equips: EquipRef[]): Prio
     .map(([id, count]) => ({
       id,
       count,
-      name: season.equips[id]?.name ?? `装备 ${id}`,
-      picture: equipPicture(season, id),
+      name: platformEquipEntry(season, id)?.name ?? `装备 ${id}`,
+      picture: platformEquipImage(season, id),
     }))
     .sort((left, right) => right.count - left.count || equipIdOrder(left.id, right.id));
 }
@@ -360,8 +354,8 @@ function conditionHexes(detail: CompDetail | null, season: OfficialSeason | null
     if (String(record["type"] ?? "") !== "hex") continue;
     const id = String(record["value"] ?? "").trim();
     if (!id) continue;
-    const entry = season?.hexes[id];
-    rows.push({ id, name: entry?.name ?? id, icon: hexPicture(season, id) });
+    const entry = platformHexEntry(season, id);
+    rows.push({ id, name: entry?.name ?? id, icon: platformHexImage(season, id) });
   }
   return rows;
 }
@@ -384,9 +378,9 @@ function buildHeroEntry(
   hero: BattleBuildHero,
 ): OfficialSeasonEntry | undefined {
   if (!season) return undefined;
-  const direct = season.heroes[String(hero.heroId)];
+  const direct = platformHeroEntry(season, hero.heroId);
   if (direct) return direct;
-  return season.heroes[officialHeroId(String(hero.heroBaseId ?? hero.heroId))];
+  return hero.heroBaseId === undefined ? undefined : platformHeroEntry(season, hero.heroBaseId);
 }
 
 function groupUnits(group: BattleBuildGroup, season: OfficialSeason | null): BoardUnit[] {
@@ -1288,8 +1282,8 @@ function OverlayPanel(props: {
 }
 
 export function OverlayContent() {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
-  const rankRes = resource(async ({ signal }) => fetchCompRank(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
+  const rankRes = resource(() => activePlatform(), async (_platform, { signal }) => platformCompRankData(signal));
 
   const season = () => seasonRes() ?? null;
 
@@ -1328,22 +1322,22 @@ export function OverlayContent() {
 
   const detailRes = resource(key, (value, info) => {
     const target = splitDetailKey(value);
-    return fetchCompDetail(target.compId, target.gameVersion, undefined, info.signal);
+    return platformCompDetailData(target.compId, target.gameVersion, info.signal);
   });
 
   const equipsRes = resource(pieceKey, (value, info) => {
     const target = splitDetailKey(value);
-    return fetchCompEquips(target.compId, target.gameVersion, info.signal);
+    return platformCompEquipsData(target.compId, target.gameVersion, info.signal);
   });
 
   const heroesRes = resource(pieceKey, (value, info) => {
     const target = splitDetailKey(value);
-    return fetchCompHeroes(target.compId, target.gameVersion, info.signal);
+    return platformCompHeroesData(target.compId, target.gameVersion, info.signal);
   });
 
   const buildsRes = resource(pieceKey, (value, info) => {
     const target = splitDetailKey(value);
-    return fetchCompBattleBuilds(target.compId, target.gameVersion, info.signal);
+    return platformCompBattleBuildsData(target.compId, target.gameVersion, info.signal);
   });
 
   const comp = () => detailRes() ?? null;
