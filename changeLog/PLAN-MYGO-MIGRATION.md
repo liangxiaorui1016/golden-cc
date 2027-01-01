@@ -1,6 +1,7 @@
 # 金铲铲助手 NSH(TXS) → MyGo(Go) 迁移方案
 
-状态：方案 v1（主控出，逐阶段派子代理执行，主控只审）
+状态：**已完成**（2027-01-02，Phase 0–6 全部收尾：`desktop-mygo/` 313 个测试通过、`go tool mygo build -platform windows/amd64` 出 exe + NSIS 安装包、旧 `desktop/` 已删并归档到 `changeLog/legacy-nsh/`；总结见 [MYGO-MIGRATION-REPORT.md](MYGO-MIGRATION-REPORT.md)）。
+方案：v1（主控出，逐阶段派子代理执行，主控只审）
 
 ## 0. 目标与边界
 

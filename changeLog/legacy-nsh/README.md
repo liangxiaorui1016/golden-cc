@@ -1,3 +1,5 @@
+> **已归档（2027-01-02）**：旧的 NSH（TSX）桌面端 `desktop/` 已从仓库删除，本文件与 [DESIGN.md](DESIGN.md) 只作留档。新桌面端在 `desktop-mygo/`（Go + MyGo + CrychicUI，v0.1.0），见仓库 [README.md](../../README.md) 与 [MYGO-MIGRATION-REPORT.md](../MYGO-MIGRATION-REPORT.md)。
+
 # 金铲铲助手 v3
 
 NSH 原生桌面应用（TSX + `nsh-ui`），面向金铲铲之战国服：阵容/统计/检索 + 推荐阵容/公告 + 个人数据，以真实英雄头像、装备/羁绊/海克斯图标、4×7 棋盘、指标卡和图表作为界面主体。

@@ -5,15 +5,35 @@ import (
 
 	"github.com/egoist/mygo"
 	_ "github.com/egoist/mygo/plugins/automation"
+	"github.com/egoist/mygo/plugins/preferences"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/overlay"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/pages"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/shell"
 )
+
+type prefKV struct{}
+
+func (prefKV) Get(key string) (string, bool) {
+	var value string
+	if !preferences.Get(key, &value) {
+		return "", false
+	}
+	return value, true
+}
+
+func (prefKV) Set(key, value string) error {
+	return preferences.Set(key, value)
+}
+
+func (prefKV) Delete(key string) error {
+	return preferences.Delete(key)
+}
 
 func assetBytes(name string) []byte {
 	raw, err := Assets.ReadFile(name)
@@ -122,6 +142,7 @@ func overlayView() {
 func main() {
 	components.SetTraitTierAssets(traitTierAssets())
 	pages.SetMechanicArtAssets(mechanicAssets())
+	data.SetStorage(prefKV{})
 	overlayui.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	a := app.New()
 	ov := app.Overlay()
