@@ -28,6 +28,7 @@ import {
   type OverlayComp,
 } from "../overlay";
 import { boardUnitsFromComp } from "../components/compView";
+import { overlayStats } from "../components/overlay/OverlayContent";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { EmptyHint } from "../ui/EmptyHint";
 import { PageEnter } from "../ui/PageEnter";
@@ -58,6 +59,7 @@ function OverlayCompCard(props: {
     const detail = detailRes();
     return detail ? boardUnitsFromComp(detail, props.season) : [];
   };
+  const stats = () => overlayStats(detailRes() ?? null);
   return (
     <Button
       variant="ghost"
@@ -75,7 +77,8 @@ function OverlayCompCard(props: {
         class="w-full"
         style={{
           display: "grid",
-          gridTemplateColumns: `repeat(${CARD_HERO_COLUMNS}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${CARD_HERO_COLUMNS}, ${CARD_HERO_SIZE}px)`,
+          justifyContent: "space-between",
           columnGap: 4,
           rowGap: 4,
           height: CARD_HERO_HEIGHT,
@@ -83,7 +86,7 @@ function OverlayCompCard(props: {
       >
         <Each of={units().slice(0, CARD_HEROES)} key={(unit) => unit.key}>
           {(unit) => (
-            <View class="items-center justify-start">
+            <View class="items-start justify-start">
               <HeroPortrait
                 name={unit().name}
                 picture={unit().picture}
@@ -95,6 +98,20 @@ function OverlayCompCard(props: {
           )}
         </Each>
       </View>
+      <If when={stats().length > 0}>
+        <View testID="overlay-card-stats" class="w-full flex-row items-start justify-between">
+          <Each of={stats()} key={(stat) => stat.label}>
+            {(stat) => (
+              <View class="flex-none items-start gap-0.5">
+                <Text class="text-[11px] leading-4 text-muted-foreground">{stat().label}</Text>
+                <Text testID="overlay-card-stat" class="text-xs font-semibold leading-4 tabular-nums text-gold">
+                  {stat().value}
+                </Text>
+              </View>
+            )}
+          </Each>
+        </View>
+      </If>
     </Button>
   );
 }

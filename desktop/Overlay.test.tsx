@@ -147,7 +147,7 @@ const richDetail = {
     { heroId: "2563", equipId: "1002", compHeroId: "9003" },
     { heroId: "3557", equipId: "2022", compHeroId: "9005" },
   ],
-  conditions: [],
+  conditions: [{ type: "hex", value: "3008" }],
   top4Rate: 60.7,
   topRate: 42.27,
   pickRate: 0.26,
@@ -392,6 +392,7 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(tree, "overlay-dots")!.children.length).toBe(3);
   expect(imagesUnder(tree, "overlay-heroes")).toBeGreaterThanOrEqual(18);
   expect(imagesUnder(tree, "overlay-traits")).toBe(3);
+  expect(app.texts("id:overlay-heroes").join(" ")).toContain("娑娜");
 
   const tabNames = () =>
     (findNode(app.layoutTree(), "overlay-tabs")?.children ?? []).map((node) => node.testID);
@@ -447,6 +448,8 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   await app.press("label:条件");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-dist") !== null);
   expect(findNode(app.layoutTree(), "overlay-groups")).toBeNull();
+  expect(findNode(app.layoutTree(), "overlay-condition-row")).not.toBeNull();
+  expect(app.texts("id:overlay-condition").join(" ")).toContain("升级咯！");
 
   await app.press("label:英雄");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-units") !== null);
@@ -549,6 +552,10 @@ test("悬浮窗页面：没有预览，控制条置顶、阵容卡片铺满整�
     expect(card.x + card.width).toBeLessThanOrEqual(comps!.frame.x + comps!.frame.width + 1);
   }
 
+  await app.waitUntil(() => app.texts("id:overlay-card-stat").length === 12);
+  expect(app.texts("id:overlay-card-stat").slice(0, 4)).toEqual(["3.70", "60.7%", "42.3%", "0.3%"]);
+  expect(collect(app.layoutTree(), "overlay-card-stats")).toHaveLength(3);
+
   const buttons = namesByRole(app.accessibility(), "button");
   expect(buttons.filter((name) => name.includes("上一套"))).toEqual(["上一套阵容"]);
   expect(buttons.filter((name) => name.includes("下一套"))).toEqual(["下一套阵容"]);
@@ -634,18 +641,29 @@ test("悬浮窗页面：卡片头像放大到 44 以上、每行 5 个、不越�
 });
 
 test("悬浮窗：下一套与上一套轮换阵容", async () => {
-  const app = await open("./OverlayHarness.tsx", openOptions);
+  const app = await open("./OverlayHarness.tsx", {
+    ...openOptions,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
   await app.waitFor("琴女17");
   await app.waitUntil(() => app.accessibility("label:下一套阵容")?.disabled === false);
   expect(app.accessibility(`label:${CARD_LABELS[0]}`)?.selected).toBe(true);
+
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("关闭悬浮窗");
+  const win = app.window("overlay");
+  await app.waitUntil(() => win.state() !== null);
+  await app.waitUntil(() => app.requests().some((req) => req.url.includes("/comp/150/equips")));
 
   await app.press("label:下一套阵容");
   await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[1]}`)?.selected === true);
   expect(app.accessibility(`label:${CARD_LABELS[0]}`)?.selected).toBe(false);
   expect(collect(app.layoutTree(), "overlay-card-heroes").length).toBe(3);
+  await app.waitUntil(() => app.requests().some((req) => req.url.includes("/comp/126/equips")));
 
   await app.press("label:下一套阵容");
   await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[2]}`)?.selected === true);
+  await app.waitUntil(() => app.requests().some((req) => req.url.includes("/comp/777/equips")));
 
   await app.press("label:下一套阵容");
   await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[0]}`)?.selected === true);

@@ -86,7 +86,7 @@ interface OverlayTrait {
   ticks: TraitTick[];
 }
 
-interface OverlayStat {
+export interface OverlayStat {
   label: string;
   value: string;
 }
@@ -215,7 +215,7 @@ function overlayMarks(
   return list;
 }
 
-function overlayStats(detail: CompDetail | null): OverlayStat[] {
+export function overlayStats(detail: CompDetail | null): OverlayStat[] {
   if (!detail) return [];
   const stats: OverlayStat[] = [];
   const place = detail.avgPlacement;
@@ -332,7 +332,7 @@ function inOverlayWindow(): boolean {
   }
 }
 
-function HeroCell(props: { unit: BoardUnit }) {
+function HeroCell(props: { unit: BoardUnit; named: boolean }) {
   const gear = () => props.unit.items ?? [];
   return (
     <View class="w-11 flex-none items-center gap-0.5" accessibilityLabel={props.unit.name}>
@@ -343,6 +343,11 @@ function HeroCell(props: { unit: BoardUnit }) {
         star={props.unit.star}
         size={HERO_SIZE}
       />
+      <If when={props.named}>
+        <Text class="w-11 truncate text-center text-[11px] leading-4 text-muted-foreground">
+          {props.unit.name}
+        </Text>
+      </If>
       <View class="h-3 flex-row items-center justify-center gap-0.5">
         <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
           {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={GEAR_SIZE} />}
@@ -443,11 +448,11 @@ function OverlayTopBar(props: {
   );
 }
 
-function HeroRow(props: { units: BoardUnit[] }) {
+function HeroRow(props: { units: BoardUnit[]; named: boolean }) {
   return (
     <View testID="overlay-heroes" class="w-full flex-none flex-row flex-wrap items-center gap-1">
       <Each of={props.units} key={(unit) => unit.key}>
-        {(unit) => <HeroCell unit={unit()} />}
+        {(unit) => <HeroCell unit={unit()} named={props.named} />}
       </Each>
     </View>
   );
@@ -497,7 +502,7 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
 function QuickSection(props: { units: BoardUnit[]; traits: OverlayTrait[]; season: OfficialSeason | null }) {
   return (
     <View testID="overlay-quick" class="w-full flex-none flex-col gap-2">
-      <HeroRow units={props.units} />
+      <HeroRow units={props.units} named />
       <View testID="overlay-board" class="w-full flex-none border-t border-border pt-2">
         <Board units={props.units} season={props.season} interactive={false} />
       </View>
@@ -690,7 +695,7 @@ function ConditionsSection(props: {
 function OverlayStrip(props: { units: BoardUnit[]; traits: OverlayTrait[] }) {
   return (
     <View testID="overlay-strip" class="w-full flex-none flex-col gap-2">
-      <HeroRow units={props.units} />
+      <HeroRow units={props.units} named={false} />
       <If when={props.traits.length > 0}>
         <TraitRow traits={props.traits} />
       </If>
@@ -857,6 +862,21 @@ export function OverlayContent() {
   effect(() => {
     const count = total();
     if (count > 0 && overlayIndex() > count - 1) overlayIndex.set(count - 1);
+  });
+
+  effect(() => {
+    const want = overlayTab();
+    if (want === "quick") return;
+    if (tabs().includes(want)) return;
+    if (
+      detailRes.loading() ||
+      equipsRes.loading() ||
+      heroesRes.loading() ||
+      buildsRes.loading()
+    ) {
+      return;
+    }
+    setOverlayTab("quick");
   });
 
   return (

@@ -104,11 +104,25 @@ function parseOrigin(raw: string | null): OverlayOrigin | null {
   }
 }
 
-function clampOrigin(origin: OverlayOrigin, size: { width: number; height: number }): OverlayOrigin {
+function displayBounds(origin: OverlayOrigin) {
   const list = displays();
-  const primary = list.find((item) => item.primary) ?? list[0];
-  if (!primary) return origin;
-  const bounds = primary.visibleBounds;
+  if (list.length === 0) return null;
+  const hit = list.find((item) => {
+    const bounds = item.visibleBounds;
+    return (
+      origin.x >= bounds.origin.x &&
+      origin.x < bounds.origin.x + bounds.size.width &&
+      origin.y >= bounds.origin.y &&
+      origin.y < bounds.origin.y + bounds.size.height
+    );
+  });
+  const target = hit ?? list.find((item) => item.primary) ?? list[0];
+  return target ? target.visibleBounds : null;
+}
+
+function clampOrigin(origin: OverlayOrigin, size: { width: number; height: number }): OverlayOrigin {
+  const bounds = displayBounds(origin);
+  if (!bounds) return origin;
   const maxX = bounds.origin.x + Math.max(0, bounds.size.width - size.width);
   const maxY = bounds.origin.y + Math.max(0, bounds.size.height - size.height);
   return {
@@ -194,7 +208,7 @@ export function applyOverlayHeight(height: number): void {
   fitWindow(current, size);
 }
 
-function applyOverlayMode(): void {
+function applyOverlayChrome(): void {
   const current = overlayWindow;
   if (!current) return;
   try {
@@ -204,6 +218,14 @@ function applyOverlayMode(): void {
   }
   appliedSize = null;
   applyOverlayHeight(overlayContentHeight());
+}
+
+function applyOverlayMode(): void {
+  if (!overlayVisible()) {
+    appliedSize = null;
+    return;
+  }
+  applyOverlayChrome();
 }
 
 export function rankComps(comps: CompSummary[], gameVersion: string): OverlayComp[] {
@@ -344,6 +366,7 @@ export function showOverlay(): boolean {
   if (!shown) shown = openOverlayWindow();
   overlayWindowOk.set(shown);
   overlayVisible.set(shown);
+  if (shown) applyOverlayChrome();
   return shown;
 }
 
