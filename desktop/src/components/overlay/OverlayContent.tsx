@@ -49,6 +49,7 @@ import logo from "../../../assets/jcc-logo.png";
 
 const DOT_LIMIT = 8;
 const HERO_SIZE = 42;
+const CORE_SIZE = 40;
 const GEAR_SIZE = 12;
 const TRAIT_SIZE = 26;
 const MARK_LIMIT = 4;
@@ -61,14 +62,24 @@ const CARRY_SIZE = 30;
 const CARRY_GEAR = 16;
 const GROUP_LIMIT = 4;
 const GROUP_BOARD = 20;
-const QUICK_LEFT_WIDTH = 300;
+const QUICK_LEFT_WIDTH = 348;
 const QUICK_COLUMN_GAP = 16;
 const QUICK_BLOCK_GAP = 8;
-const QUICK_AVATAR = 32;
+const QUICK_BUILD_GAP = 12;
+const QUICK_BUILD_HERO = 28;
+const QUICK_BUILD_HERO_GAP = 4;
+const QUICK_WIN_COLUMNS = 3;
+const QUICK_WIN_GAP = 6;
 const QUICK_WIN_ICON = 26;
+const QUICK_PRIORITY_COLUMNS = 5;
+const QUICK_PRIORITY_LIMIT = 10;
+const QUICK_PRIORITY_GAP = 6;
+const QUICK_PRIORITY_ICON = 32;
+const QUICK_PRIORITY_TILE = 38;
+const QUICK_PRIORITY_LABEL = 40;
 const QUICK_GEAR = 16;
-const QUICK_CARRY = 36;
-const CARRY_LANE = 56;
+const QUICK_CARRY = 44;
+const CARRY_LANE = 52;
 const STAR_PLAY_RATE = 1;
 const PRIORITY_SKIP = ["基础装备", "转职纹章"];
 
@@ -245,10 +256,10 @@ export function overlayStats(detail: CompDetail | null): OverlayStat[] {
   return stats;
 }
 
-function itemPriority(equips: CompEquipStat[]): CompEquipStat[] {
+function itemPriority(equips: CompEquipStat[], limit = PRIORITY_LIMIT): CompEquipStat[] {
   const typed = equips.filter((equip) => !PRIORITY_SKIP.includes(String(equip.type ?? "")));
   const list = typed.length > 0 ? typed : equips;
-  return [...list].sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0)).slice(0, PRIORITY_LIMIT);
+  return [...list].sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0)).slice(0, limit);
 }
 
 function starMarks(stat: CompHeroStat | undefined): string[] {
@@ -340,8 +351,13 @@ function inOverlayWindow(): boolean {
   }
 }
 
-function HeroCell(props: { unit: BoardUnit; named: boolean }) {
+function finite(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function HeroCell(props: { unit: BoardUnit; named: boolean; size?: number }) {
   const gear = () => props.unit.items ?? [];
+  const size = () => props.size ?? HERO_SIZE;
   return (
     <View class="w-11 flex-none items-center gap-0.5" accessibilityLabel={props.unit.name}>
       <HeroPortrait
@@ -349,7 +365,7 @@ function HeroCell(props: { unit: BoardUnit; named: boolean }) {
         picture={props.unit.picture}
         price={props.unit.price}
         star={props.unit.star}
-        size={HERO_SIZE}
+        size={size()}
       />
       <If when={props.named}>
         <Text class="w-11 truncate text-center text-[11px] leading-4 text-muted-foreground">
@@ -413,7 +429,6 @@ function OverlayTopBar(props: {
   tier: string | null;
   ready: string;
   marks: OverlayMark[];
-  stats: OverlayStat[];
 }) {
   return (
     <View
@@ -440,9 +455,6 @@ function OverlayTopBar(props: {
           </Each>
         </View>
       </If>
-      <Each of={props.stats} key={(stat) => stat.label}>
-        {(stat) => <StatCell stat={stat()} />}
-      </Each>
       <If when={props.dots.length > 0}>
         <View testID="overlay-dots" class="flex-none flex-row items-center gap-1">
           <Each of={props.dots} key={(index) => index}>
@@ -456,12 +468,30 @@ function OverlayTopBar(props: {
   );
 }
 
-function HeroRow(props: { units: BoardUnit[]; named: boolean }) {
+function HeroRow(props: { units: BoardUnit[]; named: boolean; size?: number }) {
   return (
     <View testID="overlay-heroes" class="w-full flex-none flex-row flex-wrap items-center gap-1">
       <Each of={props.units} key={(unit) => unit.key}>
-        {(unit) => <HeroCell unit={unit()} named={props.named} />}
+        {(unit) => <HeroCell unit={unit()} named={props.named} size={props.size} />}
       </Each>
+    </View>
+  );
+}
+
+function CoreBand(props: { units: BoardUnit[]; stats: OverlayStat[] }) {
+  return (
+    <View
+      testID="overlay-core"
+      class="w-full flex-none flex-row items-center gap-3 border-b border-border pb-2"
+    >
+      <View class="min-w-0 flex-1">
+        <HeroRow units={props.units} named size={CORE_SIZE} />
+      </View>
+      <View testID="overlay-core-stats" class="flex-none flex-row items-center gap-2">
+        <Each of={props.stats} key={(stat) => stat.label}>
+          {(stat) => <StatCell stat={stat()} />}
+        </Each>
+      </View>
     </View>
   );
 }
@@ -481,7 +511,10 @@ function TraitRow(props: { traits: OverlayTrait[] }) {
 
 function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
   return (
-    <View testID="overlay-tabs" class="w-full flex-none flex-row items-center gap-1">
+    <View
+      testID="overlay-tabs"
+      class="w-full flex-none flex-row items-center gap-1 border-b border-border pb-1"
+    >
       <Each of={props.tabs} key={(tab) => tab}>
         {(tab) => (
           <View
@@ -489,13 +522,13 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
             role="button"
             accessibilityLabel={TAB_LABELS[tab()]}
             onPress={() => setOverlayTab(tab())}
-            class={`flex-none items-center border-b-2 px-2 pb-1 ${
-              tab() === props.active ? "border-gold" : "border-transparent"
+            class={`flex-none items-center rounded-lg px-2 py-1 ${
+              tab() === props.active ? "bg-muted" : ""
             }`}
           >
             <Text
               class={`text-sm leading-5 ${
-                tab() === props.active ? "font-semibold text-gold" : "text-muted-foreground"
+                tab() === props.active ? "font-semibold text-foreground" : "text-muted-foreground"
               }`}
             >
               {TAB_LABELS[tab()]}
@@ -510,26 +543,45 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
 function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
   const build = () => groupBuild(props.group);
   const units = () => groupUnits(props.group, props.season);
+  const place = () => finite(build()?.avgPlacement);
+  const win = () => finite(build()?.winRate);
+  const sample = () => finite(build()?.sampleCount);
   return (
     <View
       testID="overlay-quick-build"
       class="w-full flex-none flex-col gap-1"
       accessibilityLabel={`${props.group.peopleNum} 人成型变阵`}
     >
-      <View class="w-full flex-row flex-wrap items-center gap-1">
-        <Text class="flex-none text-xs font-semibold leading-4 tabular-nums text-gold">
+      <View class="w-full flex-row items-center gap-1.5">
+        <If when={place() !== null}>
+          <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
+            {`均排 ${formatNumber(place())}`}
+          </Text>
+        </If>
+        <Text class="flex-none text-xs font-semibold leading-4 tabular-nums text-foreground">
           {`${props.group.peopleNum} 人成型`}
         </Text>
-        <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
-        <Text testID="overlay-quick-win-rate" class="flex-none text-xs leading-4 tabular-nums text-foreground">
-          {`胜率 ${formatPercent(build()?.winRate)}`}
-        </Text>
-        <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
-        <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
-          {`样本 ${formatCompact(build()?.sampleCount)}`}
-        </Text>
+        <If when={sample() !== null}>
+          <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
+          <Text class="flex-none text-xs leading-4 tabular-nums text-muted-foreground">
+            {`样本 ${formatCompact(sample())}`}
+          </Text>
+        </If>
+        <View class="min-w-0 flex-1" />
+        <If when={win() !== null}>
+          <Text
+            testID="overlay-quick-win-rate"
+            class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
+          >
+            {`胜率 ${formatPercent(win())}`}
+          </Text>
+        </If>
       </View>
-      <View class="w-full flex-row flex-wrap items-center gap-1">
+      <View
+        testID="overlay-quick-build-heroes"
+        class="w-full flex-none flex-row items-center"
+        style={{ gap: QUICK_BUILD_HERO_GAP }}
+      >
         <Each of={units()} key={(unit) => unit.key}>
           {(unit) => (
             <HeroPortrait
@@ -537,7 +589,7 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
               picture={unit().picture}
               price={unit().price}
               star={unit().star}
-              size={QUICK_AVATAR}
+              size={QUICK_BUILD_HERO}
             />
           )}
         </Each>
@@ -546,30 +598,63 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
   );
 }
 
-function WinHexCell(props: { hex: OverlayHex }) {
+function WinHexCard(props: { hex: OverlayHex }) {
   return (
     <View
       testID="overlay-quick-hex"
-      class="flex-none flex-row items-center gap-1"
+      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5 py-1"
       accessibilityLabel={props.hex.name}
     >
       <GameIcon name={props.hex.name} src={props.hex.icon} size={QUICK_WIN_ICON} />
-      <Text class="max-w-32 truncate text-xs leading-4 text-foreground">{props.hex.name}</Text>
+      <Text class="min-w-0 flex-1 truncate text-[11px] leading-4 text-foreground">{props.hex.name}</Text>
+    </View>
+  );
+}
+
+function WinTraitCard(props: { trait: OverlayTrait }) {
+  const trait = () => props.trait;
+  return (
+    <View
+      testID="overlay-quick-trait"
+      class="min-w-0 flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-1.5 py-1"
+      accessibilityLabel={`${trait().name} 激活 ${trait().count}`}
+    >
+      <TraitIcon name={trait().name} picture={trait().picture} size={QUICK_WIN_ICON} />
+      <View class="min-w-0 flex-1 items-start">
+        <Text
+          testID="trait-count"
+          class="text-[11px] font-semibold leading-4 tabular-nums text-gold"
+        >
+          {trait().count}
+        </Text>
+        <Text class="w-full truncate text-[11px] leading-4 text-muted-foreground">
+          {trait().name}
+        </Text>
+      </View>
     </View>
   );
 }
 
 function QuickPriorityCell(props: { equip: CompEquipStat }) {
+  const count = () => finite(props.equip.sampleCount);
   return (
     <View
       testID="overlay-quick-priority-item"
-      class="flex-none flex-row items-center gap-1"
+      class="min-w-0"
+      style={{ position: "relative", height: QUICK_PRIORITY_TILE }}
       accessibilityLabel={props.equip.name}
     >
-      <ItemIcon name={props.equip.name} picture={props.equip.picture} size={PRIORITY_SIZE} />
-      <Text class="text-[11px] font-semibold leading-4 tabular-nums text-gold">
-        {`×${formatCompact(props.equip.sampleCount)}`}
-      </Text>
+      <View style={{ position: "absolute", left: 0, bottom: 0 }}>
+        <ItemIcon name={props.equip.name} picture={props.equip.picture} size={QUICK_PRIORITY_ICON} />
+      </View>
+      <If when={count() !== null}>
+        <Text
+          class="text-[10px] font-semibold leading-3 tabular-nums text-gold"
+          style={{ position: "absolute", left: 0, top: 0, width: QUICK_PRIORITY_LABEL }}
+        >
+          {`×${formatCompact(count())}`}
+        </Text>
+      </If>
     </View>
   );
 }
@@ -605,7 +690,11 @@ function QuickCarryCell(props: { unit: BoardUnit }) {
 
 function QuickBuilds(props: { groups: BattleBuildGroup[]; season: OfficialSeason | null }) {
   return (
-    <View testID="overlay-quick-builds" class="w-full flex-none flex-col gap-2">
+    <View
+      testID="overlay-quick-builds"
+      class="w-full flex-none flex-col"
+      style={{ gap: QUICK_BUILD_GAP }}
+    >
       <Text class="text-xs font-semibold leading-4 text-foreground">变阵</Text>
       <Each of={props.groups} key={(group) => group.peopleNum}>
         {(group) => <BuildSummary group={group()} season={props.season} />}
@@ -625,16 +714,32 @@ function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[]
         <Text class="text-[11px] leading-4 text-muted-foreground">条件强化与关键羁绊</Text>
       </View>
       <If when={props.hexes.length > 0}>
-        <View testID="overlay-quick-hexes" class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1">
+        <View
+          testID="overlay-quick-hexes"
+          class="w-full flex-none"
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${QUICK_WIN_COLUMNS}, minmax(0, 1fr))`,
+            gap: QUICK_WIN_GAP,
+          }}
+        >
           <Each of={props.hexes} key={(hex) => hex.id}>
-            {(hex) => <WinHexCell hex={hex()} />}
+            {(hex) => <WinHexCard hex={hex()} />}
           </Each>
         </View>
       </If>
       <If when={props.traits.length > 0}>
-        <View testID="overlay-traits" class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1">
+        <View
+          testID="overlay-traits"
+          class="w-full flex-none"
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${QUICK_WIN_COLUMNS}, minmax(0, 1fr))`,
+            gap: QUICK_WIN_GAP,
+          }}
+        >
           <Each of={props.traits} key={(trait) => trait.id}>
-            {(trait) => <TraitCell trait={trait()} />}
+            {(trait) => <WinTraitCard trait={trait()} />}
           </Each>
         </View>
       </If>
@@ -645,10 +750,18 @@ function QuickWinConditions(props: { hexes: OverlayHex[]; traits: OverlayTrait[]
 function QuickPriority(props: { priority: CompEquipStat[] }) {
   return (
     <View testID="overlay-quick-priority" class="min-w-0 flex-1 flex-col gap-1">
-      <Text class="text-xs font-semibold leading-4 text-foreground">装备优先级</Text>
+      <View class="w-full flex-col gap-0.5">
+        <Text class="text-xs font-semibold leading-4 text-foreground">装备优先级</Text>
+        <Text class="text-[11px] leading-4 text-muted-foreground">优先给主C的装备</Text>
+      </View>
       <View
         testID="overlay-quick-priority-row"
-        class="w-full flex-row flex-wrap items-center gap-x-2 gap-y-1"
+        class="w-full flex-none"
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${QUICK_PRIORITY_COLUMNS}, minmax(0, 1fr))`,
+          gap: QUICK_PRIORITY_GAP,
+        }}
       >
         <Each of={props.priority} key={(equip) => String(equip.equipId)}>
           {(equip) => <QuickPriorityCell equip={equip()} />}
@@ -661,8 +774,15 @@ function QuickPriority(props: { priority: CompEquipStat[] }) {
 function QuickCarries(props: { carries: BoardUnit[] }) {
   return (
     <View testID="overlay-quick-carries-block" class="min-w-0 flex-1 flex-col gap-1">
-      <Text class="text-xs font-semibold leading-4 text-foreground">主C单位</Text>
-      <View testID="overlay-quick-carries" class="w-full flex-row flex-wrap items-start gap-1.5">
+      <View class="w-full flex-col gap-0.5">
+        <Text class="text-xs font-semibold leading-4 text-foreground">主C单位</Text>
+        <Text class="text-[11px] leading-4 text-muted-foreground">终局装备持有者</Text>
+      </View>
+      <View
+        testID="overlay-quick-carries"
+        class="w-full flex-none flex-row items-start"
+        style={{ gap: QUICK_BLOCK_GAP }}
+      >
         <Each of={props.carries} key={(unit) => unit.key}>
           {(unit) => <QuickCarryCell unit={unit()} />}
         </Each>
@@ -913,10 +1033,12 @@ function OverlayStrip(props: { units: BoardUnit[]; traits: OverlayTrait[] }) {
 function OverlayPanel(props: {
   units: BoardUnit[];
   traits: OverlayTrait[];
+  stats: OverlayStat[];
   season: OfficialSeason | null;
   tabs: OverlayTab[];
   tab: OverlayTab;
   priority: CompEquipStat[];
+  quickPriority: CompEquipStat[];
   carries: BoardUnit[];
   roster: OverlayRosterRow[];
   groups: BattleBuildGroup[];
@@ -926,9 +1048,7 @@ function OverlayPanel(props: {
 }) {
   return (
     <View testID="overlay-panel" class="w-full flex-none flex-col gap-2">
-      <View class="w-full flex-none border-b border-border pb-2">
-        <HeroRow units={props.units} named />
-      </View>
+      <CoreBand units={props.units} stats={props.stats} />
       <PanelTabs tabs={props.tabs} active={props.tab} />
       <If when={props.tab === "quick"}>
         <QuickSection
@@ -937,7 +1057,7 @@ function OverlayPanel(props: {
           season={props.season}
           groups={props.groups}
           hexes={props.hexes}
-          priority={props.priority}
+          priority={props.quickPriority}
           carries={props.carries}
         />
       </If>
@@ -1027,6 +1147,8 @@ export function OverlayContent() {
 
   const priority = () => itemPriority(equipsRes()?.equips ?? []);
 
+  const quickPriority = () => itemPriority(equipsRes()?.equips ?? [], QUICK_PRIORITY_LIMIT);
+
   const carries = () => {
     const detail = comp();
     if (!detail) return [];
@@ -1112,7 +1234,6 @@ export function OverlayContent() {
         tier={comp()?.tier ?? null}
         ready={readyLabel(buildsRes() ?? [])}
         marks={overlayMarks(comp(), traits(), season())}
-        stats={overlayStyle() === "panel" ? overlayStats(comp()) : []}
       />
       <If
         when={current()}
@@ -1141,10 +1262,12 @@ export function OverlayContent() {
             <OverlayPanel
               units={units()}
               traits={traits()}
+              stats={overlayStats(comp())}
               season={season()}
               tabs={tabs()}
               tab={tab()}
               priority={priority()}
+              quickPriority={quickPriority()}
               carries={carries()}
               roster={roster()}
               groups={groups()}
