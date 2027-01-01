@@ -166,9 +166,9 @@
 - 加载为两栏骨架（左列矩阵面板占位 + 88px 结果条占位，右列 Tabs / 搜索 / 6 张卡片占位，左列宽度按 `layout.ts` 的 `matrixWidth` 现算），骨架与真实两栏同结构、加载完不跳版；失败给 destructive Alert + 重试；未选中/失败都不出现空态文案。
 
 ### 悬浮窗
-- 页头「悬浮窗」+ 眉题「工具」；左侧一张 `Panel`（官方 logo 40px +「对局悬浮窗」+ 一行说明 + `开启悬浮窗 / 关闭悬浮窗` 主按钮），下方两行键帽式热键提示（`KbdGroup`：`Ctrl + Shift + O` 显示/隐藏、`Ctrl + Shift + I` 下一套），再一行「强势阵容 / 我的收藏」`ToggleGroup` 与「上一套 / 下一套」两个 outline 小按钮（少于 2 套时禁用）。
-- 右侧「预览」：`520` 宽、高度取 `OverlayContent` 量出的内容高（`overlaySize()`，初始 244），1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得；左面板与预览列在同一个 `items-stretch` 行里，面板内容 `justify-between` 撑满、预览列 `justify-end` 贴底，默认窗宽（1280×820）下并排且两框底边严格齐平（面板更高时「预览」标签跟随预览框下移，预览更高时面板内容均分多出的高度）；窗口最小（1024 逻辑宽，内容区 768 宽）放不下「面板 ≥320 + 间距 16 + 预览 520」时自动上下堆叠（预览不缩小、保持 1:1，堆叠后预览列仍完整落在内容区内不被裁切）；预览下方是该来源的阵容卡片等宽栅格（`display: grid` + `repeat(auto-fill, minmax(260px, 1fr))`，列宽一律等分，末行不足一列也按同宽左对齐；卡片内是官方头像 26px 的 5 列 × 2 行固定 `grid`（`CARD_HERO_HEIGHT` 64），最多 10 人，卡片等宽等高、头像永不溢出卡片或被窗口右缘裁掉；卡内另有阵容名一行截断，当前套金边 `border-gold bg-gold/10`，点击切换套数）。
-- 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`，`selectable={false}` 不参与文字选中）→ 顶栏（整条是拖动把手：`desktop={{ windowDrag: true }}`，只在渲染于悬浮窗自身窗口时为真；官方 logo 20px + 阵容名一行截断 + 完整面板下的 1–3 个统计数字 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 下方 `justify-center` 的最多 3 件装备官方图标 12px，`flex-wrap` + 格间距 4px，装备恒在自己英雄的格宽内，10 人也单行不溢出）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，单档且门槛为 1 的独有羁绊不显示）。
+- 页头「悬浮窗」+ 眉题「工具」；下面一整行控制条 `Panel`（`overlay-controls`，`flex-wrap`，高度固定不随样式变）= 官方 logo 32px +「对局悬浮窗」+ `开启悬浮窗 / 关闭悬浮窗` 主按钮 + 样式 `ToggleGroup`（紧凑条 / 完整面板）+ 来源 `ToggleGroup`（强势阵容 / 我的收藏）+「上一套 / 下一套」outline 小按钮（少于 2 套时禁用）+ 两块键帽式热键提示（`KbdGroup`：`Ctrl + Shift + O` 显示/隐藏、`Ctrl + Shift + I` 下一套）+ 状态文案。
+- 页面**没有「预览」**：不渲染 `OverlayContent` 的副本（用户原话「我不需要界面的预览」）。控制条下方是 `Scroll`（`flex-1`，区域内部滚动、页面不整体滚），里面铺满整行的阵容卡片等宽栅格：`display: grid` + `repeat(auto-fill, minmax(300px, 1fr))` + `gap: 12`（1280 宽 3 列、1024 宽 2 列，列宽一律等分）；卡片 = 阵容名一行截断 + 官方头像 **48px**（六边形内可见图像 44px）的 5 列 × 2 行固定 `grid`（`repeat(5, minmax(0, 1fr))`，列间距 4px，行高 55px、总高 `CARD_HERO_HEIGHT` 114），最多 10 人（10 人两行 5+5、9 人 5+4，换行不留空列）；卡片等宽等高、头像恒在自己的格内、不溢出卡片也不被窗口右缘裁掉；当前套金边 `border-gold bg-gold/10` 并带 `selected`，点击切换套数。加载中 `Spinner`、空态 `EmptyHint`（「还没有收藏阵容」/「暂无阵容」）由页面自己给。
+- 悬浮窗内容（只渲染在悬浮窗窗口与测试宿主里）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`，`selectable={false}` 不参与文字选中）→ 顶栏（整条是拖动把手：`desktop={{ windowDrag: true }}`，只在渲染于悬浮窗自身窗口时为真；官方 logo 20px + 阵容名一行截断 + 完整面板下的 1–3 个统计数字 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 下方 `justify-center` 的最多 3 件装备官方图标 12px，`flex-wrap` + 格间距 4px，装备恒在自己英雄的格宽内，10 人也单行不溢出）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，单档且门槛为 1 的独有羁绊不显示）。
 - 两种样式（`overlayStyle`，默认紧凑条；页面控制面板第二个 `ToggleGroup` 即时切换，`Storage("golden-cc.overlay-style")`）：**紧凑条** = 顶栏 → 英雄行 → 羁绊行；**完整面板**（Blitz 大面板的信息层级）= 顶栏多一排右对齐的统计数字（均排 / 前四 / 登场，值是 `text-sm` 金色等宽数字、标签 `text-xs` 次要色，字段缺失就不放这一格）→ 同一份英雄行 → 4×7 `Board`（`interactive={false}`，`border-t` 分隔，六边形尺寸由 Board 按卡片可用宽自适应当到 56–57px，120ms 内不跳版）→ 同一份羁绊行。两样式共用同一批子组件与同一次详情请求，切换不重新请求、不跳套，窗高随新内容重新 `onLayout` 回报。
 - 紧凑条窗内没有任何可点控件（完整面板窗内的分区选项条可点，见本轮记录）；切换阵容走页面按钮或 `Ctrl+Shift+I`，显示/隐藏走 `Ctrl+Shift+O`。窗口属性组合：`movable: true`、`maximizable: false`、`minimizable: false`、`resizable: false`、`focusable: true`、`activate: false`、`pointerEvents: "auto"`（历史真机结论是 `activate: false` 下不论 `focusable` 都收不到鼠标点击；本轮为可拖动放开 `focusable` 与 `pointerEvents`，`activate` 保持 `false` 不抢游戏焦点，真机若仍不响应只改 `activate`）。位置记忆：`boundsChange` 与隐藏/关闭时把 origin 写 `Storage("golden-cc.overlay-origin")`，下次打开用它作 `defaultPosition` 并按主屏 `visibleBounds` clamp，样式切换不动位置。
 - 空态与加载都在固定 `h-28` 的内容区居中显示：加载为 `Spinner`，收藏为空显示「还没有收藏阵容」，强势无数据显示「暂无阵容」，阵容详情请求失败显示「加载失败」。
@@ -189,7 +189,7 @@
 - `HeroPortrait`：六边形头像 + 费用描边 + 星级点 + 装备角标 + 首字回退。
 - `Board`：4×7 棋盘，row 1 显示在最上、row 4 在最下；真实 `row,col` 站位。
 - `TierBadge`、`TraitIcon`、`ItemIcon`、`GameIcon`。
-- `overlay/OverlayContent`：悬浮窗内容（顶栏拖动把手 + `OverlayStrip` / `OverlayPanel` 两种布局，共用 `HeroRow` / `TraitRow` / `HeroCell` / `TraitCell`），真实窗口与页面预览共用，量高回报窗口尺寸；窗口、样式与位置记忆在 `src/overlay.ts`（`startOverlay / stopOverlay / toggleOverlay / nextComp / prevComp / registerHotkeys / setOverlayStyle` 与一组 signal）。
+- `overlay/OverlayContent`：悬浮窗内容（顶栏拖动把手 + `OverlayStrip` / `OverlayPanel` 两种布局，共用 `HeroRow` / `TraitRow` / `HeroCell` / `TraitCell`），只在悬浮窗窗口与测试宿主 `OverlayContentHarness` 里渲染，量高回报窗口尺寸；窗口、样式与位置记忆在 `src/overlay.ts`（`startOverlay / stopOverlay / toggleOverlay / nextComp / prevComp / registerHotkeys / setOverlayStyle` 与一组 signal）。
 - `equipQuick/EquipMatrix`（合成矩阵）、`EquipResult`（等式结果条）、`EquipFilters`（分类 Tabs + 搜索）、`EquipCardGrid`（装备卡片栅格）、`EquipArt`（官方装备图）、`matrix.ts`（合成对索引）、`catalog.ts`（type 分类与过滤）。
 - `DistributionBars`、`TrendBars`、`RateBars`（装备/海克斯/羁绊指标条）。
 - `DetailHero`（装备/海克斯/羁绊详情封面带：渐变色带 + 品类色环 + 副信息胶囊 + 右侧英雄头像或水印）、`StatsPreview`（资料库 HoverCard 内容）、`StatsDetail`（装备/海克斯/羁绊详情）。
@@ -430,3 +430,16 @@
 **未验证（真机）**
 - 完整面板 `activate: true` 下窗内 tab 是否能真点到；若收不到 `onPress`，按计划退路改为页面侧分区 `ToggleGroup` 驱动。
 - `activate: true` 呼出后键盘焦点给悬浮窗、隐藏后不回游戏的体感；拖动时贴边 clamp 的手感；多显示器 / 缩放变化下的 clamp；深色主题下完整面板与棋盘对比度。
+
+### 7.11 本轮（悬浮窗页去预览 + 阵容卡片头像放大）核对
+
+**已验证（无头测试 + 截图）**
+- 页面：整块删掉「预览」（预览标题、1:1 `OverlayContent` 预览框与预览列容器；`overlay-preview` / `overlay-preview-col` / `overlay-body` 均不再渲染），页面右侧也无悬浮窗内容的副本；布局改为 页头 → 控制条 `overlay-controls`（`Panel` 原样、`flex-wrap`、高度不随样式变，测试比对切样式前后 `controls.frame.height` 相同）→ `Scroll`（`flex-1`）里的 `overlay-comps` 卡片栅格铺满整行（1280 宽 3 列 333px、1024 宽 2 列 378px，等宽等高、`clipped: false`）。
+- 页面补齐 `overlayCount` 与索引 clamp（去掉预览后这两个值此前只由预览里的 `OverlayContent` 写入，「上一套 / 下一套」会一直禁用、`Ctrl+Shift+I` 也轮不动）；加载中 `Spinner`、空态 `EmptyHint` 也移到页面。
+- 卡片：官方头像 48px（六边形内可见图像 44px，测试断言图像宽 44–48px），卡内 5 列 × 2 行英雄栅格（9 人 = 5+4 两行；10 人 = 5+5），头像恒在自己格内、不溢出卡片、不被裁；当前套 `border-gold bg-gold/10` 且无障碍 `selected` 为真（点卡片 / 上一套 / 下一套 / 越界回卷都有断言）。
+- 悬浮窗本体一行不动：紧凑条 / 完整面板 / 选项条 / 分区 / 拖动把手 / 位置记忆 / 宽度 520 ↔ 780 / 高度 clamp 全部沿用上一轮，测试改用 `OverlayContentHarness`（按当前样式宽度渲染 `OverlayContent`）继续覆盖，窗口尺寸与位置仍走 `app.window("overlay").state()`。
+- 验证：`nsh check` 0 类型错误、`nsh build` 通过、`nsh test Overlay.test.tsx --target windows --headless` **14 tests: 14 passed, 0 failed**（8 条内容/分区用例 + 6 条页面与窗口用例）；截图 `tmp/overlay-r6-page-strip.png`、`overlay-r6-page-panel.png`、`overlay-r6-card.png`、`overlay-r6-content-*.png` 已核对：无预览、控制条不随样式变、卡片铺满整行、48px 头像清晰、无越界无大片空白。
+
+**未验证（真机）**
+- 真实数据（6 套、满编 9–10 人）下卡片栅格与内部滚动的观感；深色主题下卡片与当前套金边的对比度；1024 逻辑宽 2 列时的滚动条手感。
+- 上一轮遗留：完整面板 `activate: true` 下窗内选项条能否真点到、呼出/隐藏后键盘焦点是否回游戏、顶栏拖动与 `boundsChange` 落盘、多显示器 / 缩放变化下的 clamp。
