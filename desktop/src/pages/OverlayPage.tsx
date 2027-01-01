@@ -36,8 +36,11 @@ import logo from "../../assets/jcc-logo.png";
 
 const TOGGLE_CAPS = shortcutCaps(TOGGLE_SHORTCUT);
 const NEXT_CAPS = shortcutCaps(NEXT_SHORTCUT);
-const CARD_HEROES = 8;
-const CARD_HERO_SIZE = 32;
+const CARD_HEROES = 10;
+const CARD_HERO_COLUMNS = 5;
+const CARD_HERO_SIZE = 26;
+const CARD_HERO_HEIGHT = 64;
+const CARD_MIN_WIDTH = 260;
 
 function OverlayCompCard(props: {
   comp: OverlayComp;
@@ -59,21 +62,33 @@ function OverlayCompCard(props: {
       size="sm"
       accessibilityLabel={`第 ${props.position + 1} 套 ${props.comp.name}`}
       onPress={props.onSelect}
-      class={`h-auto min-w-[240px] flex-1 flex-col items-start justify-start gap-2 rounded-2xl border ${
+      class={`h-auto w-full flex-col items-start justify-start gap-2 rounded-2xl border ${
         props.active ? "border-gold bg-gold/10" : "border-border bg-card"
       } p-3 text-left transition-colors duration-150 hover:border-gold/50 hover:bg-muted/40 active:opacity-90 motion-reduce:transition-none`}
     >
       <Text class="w-full truncate text-sm font-semibold text-foreground">{props.comp.name}</Text>
-      <View class="w-full flex-row items-end gap-1">
+      <View
+        testID="overlay-card-heroes"
+        class="w-full"
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${CARD_HERO_COLUMNS}, 1fr)`,
+          columnGap: 4,
+          rowGap: 4,
+          height: CARD_HERO_HEIGHT,
+        }}
+      >
         <Each of={units().slice(0, CARD_HEROES)} key={(unit) => unit.key}>
           {(unit) => (
-            <HeroPortrait
-              name={unit().name}
-              picture={unit().picture}
-              price={unit().price}
-              star={unit().star}
-              size={CARD_HERO_SIZE}
-            />
+            <View class="items-center justify-start">
+              <HeroPortrait
+                name={unit().name}
+                picture={unit().picture}
+                price={unit().price}
+                star={unit().star}
+                size={CARD_HERO_SIZE}
+              />
+            </View>
           )}
         </Each>
       </View>
@@ -132,8 +147,8 @@ export function OverlayPage() {
     <PageEnter>
       <PageHeader title="悬浮窗" eyebrow="工具" />
       <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
-        <View class="flex-row flex-wrap items-start gap-4">
-          <Panel class="min-w-[320px] flex-1 gap-4 p-5">
+        <View class="flex-row flex-wrap items-stretch gap-4">
+          <Panel class="min-w-[320px] flex-1 justify-between gap-4 p-5">
             <View class="flex-row items-center gap-3">
               <Image src={logo} accessible={false} class="size-10 flex-none rounded-lg object-contain" />
               <View class="min-w-0 flex-1">
@@ -201,7 +216,7 @@ export function OverlayPage() {
               </Button>
             </View>
           </Panel>
-          <View class="flex-none gap-2">
+          <View testID="overlay-preview-col" class="flex-none flex-col justify-end gap-2">
             <Text class="text-xs font-medium leading-4 tracking-wider text-gold">预览</Text>
             <View
               testID="overlay-preview"
@@ -213,7 +228,14 @@ export function OverlayPage() {
           </View>
         </View>
         <If when={comps().length > 0}>
-          <View testID="overlay-comps" class="w-full flex-row flex-wrap items-stretch gap-3">
+          <View
+            testID="overlay-comps"
+            class="w-full gap-3"
+            style={{
+              display: "grid",
+              gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`,
+            }}
+          >
             <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
               {(comp, index) => (
                 <OverlayCompCard

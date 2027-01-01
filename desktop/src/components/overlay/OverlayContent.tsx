@@ -24,7 +24,7 @@ import logo from "../../../assets/jcc-logo.png";
 
 const DOT_LIMIT = 8;
 const HERO_SIZE = 42;
-const GEAR_SIZE = 14;
+const GEAR_SIZE = 12;
 const TRAIT_SIZE = 26;
 
 interface TraitTick {
@@ -111,11 +111,15 @@ function buildTrait(
   };
 }
 
+function traitNoise(trait: OverlayTrait): boolean {
+  return trait.ticks.length === 1 && Number(trait.ticks[0].value) <= 1;
+}
+
 function overlayTraits(detail: CompDetail | null, season: OfficialSeason | null): OverlayTrait[] {
   if (!detail) return [];
   return detail.traits
     .map((ref) => buildTrait(ref, detail, season))
-    .filter((trait) => trait.step >= 0)
+    .filter((trait) => trait.step >= 0 && !traitNoise(trait))
     .map((trait, index) => ({ trait, index }))
     .sort(
       (left, right) =>
@@ -137,7 +141,7 @@ function HeroCell(props: { unit: BoardUnit }) {
         star={props.unit.star}
         size={HERO_SIZE}
       />
-      <View class="h-3.5 flex-row items-center gap-0.5">
+      <View class="h-3 flex-row items-center justify-center gap-0.5">
         <Each of={gear().slice(0, 3)} key={(item, index) => `${item.key ?? item.name ?? "gear"}-${index}`}>
           {(item) => <ItemIcon name={item().name ?? "装"} picture={item().src} size={GEAR_SIZE} />}
         </Each>

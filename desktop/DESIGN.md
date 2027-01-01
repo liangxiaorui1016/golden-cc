@@ -167,8 +167,8 @@
 
 ### 悬浮窗
 - 页头「悬浮窗」+ 眉题「工具」；左侧一张 `Panel`（官方 logo 40px +「对局悬浮窗」+ 一行说明 + `开启悬浮窗 / 关闭悬浮窗` 主按钮），下方两行键帽式热键提示（`KbdGroup`：`Ctrl + Shift + O` 显示/隐藏、`Ctrl + Shift + I` 下一套），再一行「强势阵容 / 我的收藏」`ToggleGroup` 与「上一套 / 下一套」两个 outline 小按钮（少于 2 套时禁用）。
-- 右侧「预览」：`520` 宽、高度取 `OverlayContent` 量出的内容高（`overlaySize()`，初始 244），1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得；预览下方是该来源的阵容卡片（官方头像 32px + 阵容名，当前套金边 `border-gold bg-gold/10`，点击切换套数）。
-- 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`）→ 顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 独立一行最多 3 件装备官方图标 14px，`flex-wrap`，10 人也单行）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，达不到的整条不显示）。
+- 右侧「预览」：`520` 宽、高度取 `OverlayContent` 量出的内容高（`overlaySize()`，初始 244），1:1 渲染和真实悬浮窗同一个 `OverlayContent`，切阵容即见即所得；左面板与预览列在同一个 `items-stretch` 行里，面板内容 `justify-between` 撑满、预览列 `justify-end` 贴底，两框底边严格齐平（面板更高时「预览」标签跟随预览框下移，预览更高时面板内容均分多出的高度）；预览下方是该来源的阵容卡片等宽栅格（`display: grid` + `repeat(auto-fill, minmax(260px, 1fr))`，列宽一律等分，末行不足一列也按同宽左对齐；卡片内是官方头像 26px 的 5 列 × 2 行固定 `grid`（`CARD_HERO_HEIGHT` 64），最多 10 人，卡片等宽等高、头像永不溢出卡片或被窗口右缘裁掉；卡内另有阵容名一行截断，当前套金边 `border-gold bg-gold/10`，点击切换套数）。
+- 悬浮窗内容（窗口里与预览里完全一样）：`rounded-2xl border border-border bg-card p-3` 根卡片（不撑高，`onLayout` 把自身高度回报 `overlay.ts`）→ 顶栏（官方 logo 20px + 阵容名一行截断 + 当前套数小圆点，当前项 `bg-gold`、其余 `bg-muted`，套数 1 或超过 8 时不显示圆点）→ 英雄行（`w-11` 格 + 官方头像 42px + 下方 `justify-center` 的最多 3 件装备官方图标 12px，`flex-wrap` + 格间距 4px，装备恒在自己英雄的格宽内，10 人也单行不溢出）→ 羁绊行（`border-t`，官方羁绊图标 26px + 激活数 + 各档阈值刻度，只有达到至少一档的羁绊才出现，单档且门槛为 1 的独有羁绊不显示）。
 - 窗内没有任何可点控件（`focusable: false` / `activate: false` 的非激活浮窗收不到鼠标点击）；切换阵容只走页面按钮或 `Ctrl+Shift+I`，显示/隐藏走 `Ctrl+Shift+O`。
 - 空态与加载都在固定 `h-28` 的内容区居中显示：加载为 `Spinner`，收藏为空显示「还没有收藏阵容」，强势无数据显示「暂无阵容」，阵容详情请求失败显示「加载失败」。
 
