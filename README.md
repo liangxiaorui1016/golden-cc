@@ -12,6 +12,8 @@
 
 > 仓库同时包含 `desktop/`：**金铲铲助手** NSH 原生桌面应用（v0.3.0，自绘窗口标题栏；总览、阵容排行、数据检索、推荐阵容、公告、我的收藏、资料库、登录与我的数据、AI Skills/MCP 与关于），详见 [desktop/README.md](desktop/README.md)。
 
+> 另有独立包 `src/tft_cli`：**云顶之弈（国服）数据 CLI `tft` + MCP `tft-mcp`**（与 jcc 互不 import），详见本文下方「tft-cli」段。
+
 ## 快速开始（免安装）
 
 Git Bash：
@@ -101,9 +103,88 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。配置示例（把 `
 ## 开发
 
 ```bash
-# 77 条离线测试
+# 211 条离线测试
 
 python -X utf8 scripts/gen_cli_reference.py       # 重新生成 CLI-REFERENCE.md
 ```
 
 依赖：Python 3.11+、`click>=8.1`（运行）；测试用 `pytest`。
+
+---
+
+# tft-cli — 云顶之弈（国服）数据 CLI + MCP
+
+同一个仓库里另有一个**独立包** `src/tft_cli`（不复用 `jcc_cli` 的任何文件），提供命令 `tft` 与 stdio MCP 服务器 `tft-mcp`。两个数据源，均无需登录：
+
+| 数据源 | 提供什么 | 拿法 |
+|---|---|---|
+| **掌盟统计代理** | 统计版本、对局概览、阵容排行/阵容详情/站位、阵容分组、英雄/装备/羁绊排行与趋势 | `POST https://mlol.qt.qq.com/go/exploit/proxy`（`req_alias` + `version_id` + `req_params`） |
+| **腾讯官方静态素材** | 赛季版本配置、弈子/装备/强化符文/羁绊静态表（ID → 中文名、价格、羁绊） | `game.gtimg.cn` 公开 `*.js` / `versionconfig.json`，免鉴权 |
+
+> 口径：掌盟统计是「公开样本」口径，不等于全服。静态表只用于把 `DA_Ahri` 这类 ID 翻成中文名，拿不到名字就回退原 ID，不编造。
+
+## 快速开始
+
+```bash
+cd /e/workspace/golden-cc
+./tft.cmd status
+./tft.cmd comps --limit 5
+./tft.cmd comp --champions 100601,100609 --traits "10518,6" --carry 100601 --minors "10523,2" --tier 2
+./tft.cmd groups --tier 2 --limit 3
+./tft.cmd hero 阿狸
+./tft.cmd equip 石像鬼
+./tft.cmd trait --limit 5
+./tft.cmd static champions --search 阿狸
+./tft.cmd overview
+```
+
+或：`PYTHONPATH=src python -X utf8 -m tft_cli <命令>`；`pip install -e .` 后直接用 `tft` / `tft-mcp`（`~/.local/bin` 下另有 `tft` / `tft-mcp` shim）。
+
+## 命令一览
+
+| 命令 | 对应接口 | 用途 |
+|---|---|---|
+| `tft status` | — | 探测统计源与静态源可用性、最新统计版本 |
+| `tft info` | — | 版本、段位档枚举、缓存目录、数据源（不联网） |
+| `tft versions` | `tft_recent_versions` | 统计版本与统计区间（`start_time/end_time` 为 `YYYYMMDDHH`） |
+| `tft overview [--version --date --tier]` | `tft_match_overview` | 对局概览：场次、前四/登顶率、均排均级、名次与等级分布 |
+| `tft comps [--limit --min-sample --tier --date --version]` | `tft_lineup_rank` | 阵容排行，每行附可直接喂给 `tft comp` 的 `params` 行 |
+| `tft comp --champions --traits --carry --minors [--tier --position]` | `tft_lineup_all_detail`（+`tft_lineup_position`） | 阵容详情：升级节奏、强化符文、核心弈子与装备推荐 |
+| `tft groups [--tier --limit --full]` | `tft_lineup_group_list` | 全量阵容分组（响应约 1.4MB，默认只显示前 10 组并标注已截断） |
+| `tft hero [名称] [--limit]` | `tft_hero_rank`（+`tft_hero_ranking`） | 英雄排行；命中唯一英雄时附近 10 日趋势 |
+| `tft equip [名称] [--limit]` | `tft_equip_rank`（+`tft_equip_ranking`） | 装备排行；命中唯一装备时附趋势 |
+| `tft trait [名称] [--limit]` | `tft_trait_rank` | 羁绊排行 |
+| `tft augment` | `tft_augment_rank` | 该接口恒返回 `result=101`，只报「访问受限」，不伪造数据 |
+| `tft static champions/equips/hexes/traits [--search --limit]` | `chess.js` / `equip.js` / `hex.js` / `job.js`+`race.js` | 官方静态表 |
+| `tft mcp` | — | 启动 stdio MCP 服务器（同 `tft-mcp`） |
+
+全局选项（写在子命令前）：`--json`、`--no-cache`、`--refresh`、`--cache-ttl N`。
+
+## 限制与口径
+
+- **B 组统计接口的 `tier` 只接受空值**（等于全部段位）：`overview/comps/hero/equip/trait` 的 `--tier` 只允许空（或 `all` / `255`），其它值直接报错而不是静默返回全部。按段位过滤请用 A 组的 `tier_part`：`groups` 与 `comp` 的 `--tier`（`255` 全部 / `0` 大师+ / `1` 钻石+ / `2` 黄金铂金翡翠 / `3` 黄金以下）。
+- **`tft_augment_rank` 恒 101**（`not in white list`）：CLI 与 MCP 都只返回受限错误。
+- **`tft comp` 四项参数必须同时给出**（`--champions` / `--traits` / `--carry` / `--minors`，即 `champion_content_id` / `main_traits_id` / `mc_champion_id` / `minor_traits_id`）。缺任一项会报错，不做猜测；最省事的用法是从 `tft comps` / `tft groups` 输出的 `params` 行直接拷贝。
+- **日期与版本**：`--date` 为 `YYYY-MM-DD`，默认当天；`--version` 缺省取最新统计版本。显式指定的日期若不在该版本区间内直接报错；**什么都不指定且当天不在任何版本区间时**，回退到最新版本的 `endDate`，并在文本输出首行打印 `提示: …`、JSON/MCP 里带 `note` 字段。
+- **缓存与节流**：默认缓存 `%LOCALAPPDATA%\tft-cli\cache`（`TFT_CACHE_DIR` 覆盖，`TFT_NO_CACHE=1` 关闭），写盘走临时文件 + `os.replace`；`--no-cache` 不读不写，`--refresh` 忽略旧值重新请求，`--cache-ttl N` 对各条目的固定 TTL 取较小值（`0` 等于每次都重新请求）。同进程两次请求间隔 ≥1s（`TFT_MIN_INTERVAL` 可调），失败按 429/5xx 与网络错误重试 2 次。
+- 未接入 `tft_trait_strength_trend` 与 `tft_excessive_lineup_matchup`（响应语义未确认）。
+
+## MCP（tft）
+
+stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。共 15 个工具：
+
+`tft_info`, `tft_status`, `tft_versions`, `tft_overview`, `tft_comps`, `tft_comp`, `tft_groups`, `tft_hero_stats`, `tft_equip_stats`, `tft_trait_stats`, `tft_augment_stats`, `tft_champions`, `tft_equips`, `tft_hexes`, `tft_traits`。
+
+```json
+{
+  "mcpServers": {
+    "tft": {
+      "command": "python",
+      "args": ["-X", "utf8", "-m", "tft_cli.mcp"],
+      "env": { "PYTHONPATH": "E:\\workspace\\golden-cc\\src" }
+    }
+  }
+}
+```
+
+`tools/call` 前按 `inputSchema` 校验参数：缺必填项、类型不符、布尔值不是 `true/false`（或 `1/0`、`yes/no`）都直接返回 `isError: true` 并以文本说明；`tft_comp` 的四项参数同样是必需的。工具内部异常一律转成 `isError: true` 文本，不让进程退出。

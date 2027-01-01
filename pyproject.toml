@@ -12,6 +12,8 @@ dependencies = ["click>=8.1"]
 [project.scripts]
 jcc = "jcc_cli.cli:cli"
 jcc-mcp = "jcc_cli.mcp:main"
+tft = "tft_cli.cli:cli"
+tft-mcp = "tft_cli.mcp:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
