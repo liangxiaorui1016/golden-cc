@@ -9,6 +9,7 @@ import (
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/pages"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/shell"
 )
 
@@ -29,8 +30,21 @@ func traitTierAssets() components.TraitTierAssets {
 	}
 }
 
+func mechanicAssets() map[string][]byte {
+	return map[string][]byte{
+		"assets/mechanic-crest-book.png":    assetBytes("assets/mechanic-crest-book.png"),
+		"assets/mechanic-greed-1.png":       assetBytes("assets/mechanic-greed-1.png"),
+		"assets/mechanic-greed-2.png":       assetBytes("assets/mechanic-greed-2.png"),
+		"assets/mechanic-key-piltover.png":  assetBytes("assets/mechanic-key-piltover.png"),
+		"assets/mechanic-smolder.png":       assetBytes("assets/mechanic-smolder.png"),
+		"assets/mechanic-unlock-ladder.png": assetBytes("assets/mechanic-unlock-ladder.png"),
+		"assets/jcc-logo.png":               assetBytes("assets/jcc-logo.png"),
+	}
+}
+
 func main() {
 	components.SetTraitTierAssets(traitTierAssets())
+	pages.SetMechanicArtAssets(mechanicAssets())
 	a := app.New()
 	a.SetAppearanceHook(func(dark bool) {
 		if dark {

@@ -346,11 +346,11 @@ func StatsDetail(props StatsDetailProps) ui.Element {
 func statDetailDescPanel(parts data.TraitParts) ui.Element {
 	return Panel(PanelProps{Extra: []s.Attr{s.Gap(12), s.Padding(16)}, Children: func() {
 		if len(parts.Lines) == 0 {
-			ui.Text(statDetailNoDesc).Style(s.Of(s.FontSize(15), s.LineHeight(24), s.TextColor(s.Palette.TextMuted)))
+			ui.Text(statDetailNoDesc).Style(s.Of(s.FontSize(15), s.LineHeight(1.6), s.TextColor(s.Palette.TextMuted)))
 		} else {
 			ui.Column().Style(s.Of(s.MaxWidth(672), s.Gap(8))).Children(func() {
 				for _, line := range parts.Lines {
-					ui.Text(line).Style(s.Of(s.FontSize(15), s.LineHeight(24), s.TextColor(s.Palette.Text)))
+					ui.Text(line).Style(s.Of(s.FontSize(15), s.LineHeight(1.6), s.TextColor(s.Palette.Text)))
 				}
 			})
 		}
@@ -598,7 +598,7 @@ func statDetailTierRow(row StatTierRow, divided bool, showStats bool) {
 				s.Grow(1),
 				s.MinWidth(0),
 				s.FontSize(14),
-				s.LineHeight(24),
+				s.LineHeight(1.6),
 				s.TextColor(s.Palette.TextMuted),
 			))
 		}
