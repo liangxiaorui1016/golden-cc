@@ -10,10 +10,10 @@ export function EquipFilters(props: {
   onQuery: (value: string) => void;
 }) {
   return (
-    <View class="flex-none flex-row items-center gap-3">
-      <View class="min-w-0 flex-1">
+    <View class="min-w-0 flex-none flex-col gap-2">
+      <View class="w-full min-w-0 flex-none">
         <Tabs value={props.tab} onChange={({ value }) => props.onTab(value)}>
-          <TabsList variant="default" size="sm" overflow="scroll" accessibilityLabel="装备分类">
+          <TabsList variant="default" size="sm" overflow="menu" accessibilityLabel="装备分类">
             <Each of={props.tabs} key={(tab) => `tab-${tab.value}`}>
               {(tab) => (
                 <TabsTrigger
@@ -29,7 +29,7 @@ export function EquipFilters(props: {
           </TabsList>
         </Tabs>
       </View>
-      <View class="w-52 flex-none">
+      <View class="w-full flex-none">
         <Input
           size="sm"
           placeholder="搜索装备"
