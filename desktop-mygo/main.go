@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"strconv"
 
 	"github.com/egoist/mygo"
 	_ "github.com/egoist/mygo/plugins/automation"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/overlay"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/pages"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/shell"
 )
@@ -116,52 +116,13 @@ func overlayView() {
 	c := ui.Current()
 	c.SetThemes(app.LightTheme(), app.DarkTheme())
 	c.Root().Style(s.Background(s.Transparent))
-	ov := app.Overlay()
-	ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Transparent), s.Padding(18))).Children(func() {
-		ui.Column().Style(s.Of(
-			s.Width(s.Fill),
-			s.Height(s.Fill),
-			s.Background(s.Palette.Surface),
-			s.Radius(16),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Gap(8),
-			s.Padding(14),
-		)).Children(func() {
-			ui.Row().DragWindow().Style(s.Of(
-				s.Width(s.Fill),
-				s.Height(28),
-				s.Align(s.Center),
-				s.Gap(8),
-			)).Children(func() {
-				ui.Text(overlayTitle).Style(s.Of(
-					s.FontSize(14),
-					s.FontWeight(s.Semibold),
-					s.TextColor(s.Palette.Text),
-					s.SingleLine(true),
-				))
-				ui.Text(func() string { return overlayPlaceholderStatus(ov) }).Style(s.Of(
-					s.FontSize(12),
-					s.TextColor(s.Palette.TextMuted),
-					s.SingleLine(true),
-				))
-			})
-		})
-	})
-}
-
-func overlayPlaceholderStatus(ov *app.OverlayState) string {
-	total := ov.Count().Get()
-	position := ov.Current() + 1
-	if total > 0 && position > total {
-		position = total
-	}
-	return strconv.Itoa(position) + " / " + strconv.Itoa(total)
+	overlayui.View()
 }
 
 func main() {
 	components.SetTraitTierAssets(traitTierAssets())
 	pages.SetMechanicArtAssets(mechanicAssets())
+	overlayui.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	a := app.New()
 	ov := app.Overlay()
 	a.SetAppearanceHook(func(dark bool) {
