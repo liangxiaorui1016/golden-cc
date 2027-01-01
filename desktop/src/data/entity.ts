@@ -1,11 +1,15 @@
 import { signal } from "nsh";
-import { officialHeroId } from "./official";
+import {
+  platformEquipEntry,
+  platformHeroEntry,
+  platformHeroTraits,
+  platformHexEntry,
+  platformTraitName,
+} from "./platform";
 import {
   equipDescription,
-  equipEntry,
   equipRecipe,
   hexDescription,
-  hexEntry,
   traitDescription,
   traitHeroes,
   traitTierEntries,
@@ -71,30 +75,17 @@ function toPrice(value: unknown): number | undefined {
 }
 
 export function traitNameById(season: OfficialSeason | null, id: string | number | undefined): string {
-  if (!season) return "";
-  const key = String(id ?? "").trim();
-  if (!key) return "";
-  const direct = season.traits[key];
-  if (direct?.name) return direct.name;
-  const found = Object.values(season.traits).find((entry) => String(entry["checkId"] ?? "") === key);
-  return found?.name ?? "";
+  return platformTraitName(season, id);
 }
 
 function heroEntry(season: OfficialSeason, ref: EntityRef): OfficialSeasonEntry | undefined {
-  const id = String(ref.id ?? "").trim();
-  if (id && season.heroes[id]) return season.heroes[id];
-  if (id && season.heroes[officialHeroId(id)]) return season.heroes[officialHeroId(id)];
-  const name = (ref.name ?? "").trim();
-  if (name) return Object.values(season.heroes).find((entry) => entry.name === name);
-  return undefined;
+  return platformHeroEntry(season, ref.id, ref.name);
 }
 
 function heroCategory(season: OfficialSeason, entry: OfficialSeasonEntry): string {
   const names: string[] = [];
-  for (const key of ["class", "species"]) {
-    const value = entry[key];
-    if (typeof value !== "string" && typeof value !== "number") continue;
-    const name = traitNameById(season, value);
+  for (const mark of platformHeroTraits(season, entry.id)) {
+    const name = traitNameById(season, mark);
     if (name && !names.includes(name)) names.push(name);
   }
   const price = toPrice(entry.price);
@@ -126,7 +117,7 @@ export function resolveEntity(
     };
   }
   if (ref.kind === "equip") {
-    const entry = equipEntry(season, String(ref.id ?? ""), ref.name);
+    const entry = platformEquipEntry(season, ref.id, ref.name);
     const name = entry?.name || (ref.name ?? "").trim() || `装备 ${ref.id ?? ""}`;
     const type = clean(entry?.["type"]);
     return {
@@ -142,7 +133,7 @@ export function resolveEntity(
     };
   }
   if (ref.kind === "hex") {
-    const entry = hexEntry(season, String(ref.id ?? ""), ref.name);
+    const entry = platformHexEntry(season, ref.id, ref.name);
     const name = entry?.name || (ref.name ?? "").trim() || `海克斯 ${ref.id ?? ""}`;
     const level = clean(entry?.["level"]);
     return {

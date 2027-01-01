@@ -1,6 +1,6 @@
 import { resource, signal, View } from "nsh";
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button, Skeleton } from "nsh-ui";
-import { loadOfficialSeason } from "../data/official";
+import { activePlatform, platformSeasonData } from "../data/platform";
 import { EquipQuickView } from "../components/equipQuick/EquipQuickView";
 import { BLOCK_GAP, COLUMN_GAP, RESULT_HEIGHT, matrixCellSize, matrixWidth } from "../components/equipQuick/layout";
 import { PageEnter } from "../ui/PageEnter";
@@ -45,7 +45,7 @@ function EquipQuickSkeleton() {
 }
 
 export function EquipQuickPage() {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
   const loading = () => {
     const state = seasonRes.state();
     return state === "unresolved" || state === "pending";

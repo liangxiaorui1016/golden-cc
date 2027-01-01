@@ -1,6 +1,7 @@
 /** 本地收藏：阵容与官方阵容。写入 NSH Storage，跨启动保留。 */
 import { signal } from "nsh";
 import { Storage } from "nsh";
+import { onPlatformChange, platform } from "./store";
 
 export interface FavoriteComp {
   compId: string;
@@ -23,6 +24,11 @@ export interface Favorites {
 }
 
 const STORAGE_KEY = "golden-cc.favorites.v1";
+const TFT_STORAGE_KEY = "golden-cc.favorites.tft.v1";
+
+function storageKey(): string {
+  return platform() === "tft" ? TFT_STORAGE_KEY : STORAGE_KEY;
+}
 
 export const favorites = signal<Favorites>({ comps: [], official: [] });
 
@@ -47,18 +53,26 @@ function parseFavorites(raw: string | null): Favorites {
 }
 
 export async function loadFavorites(): Promise<void> {
+  const key = storageKey();
   try {
-    favorites.set(parseFavorites(await Storage.getItem(STORAGE_KEY)));
+    const raw = await Storage.getItem(key);
+    if (storageKey() !== key) return;
+    favorites.set(parseFavorites(raw));
   } catch {
     // 存储不可用时保持空收藏，不影响其他功能。
   }
 }
 
 function persist(): void {
-  Storage.setItem(STORAGE_KEY, JSON.stringify(favorites())).catch(() => {
+  Storage.setItem(storageKey(), JSON.stringify(favorites())).catch(() => {
     // 写入失败只影响跨启动保留，当前会话仍以内存状态为准。
   });
 }
+
+onPlatformChange(() => {
+  favorites.set({ comps: [], official: [] });
+  void loadFavorites();
+});
 
 export function isFavoriteComp(compId: string): boolean {
   return favorites().comps.some((item) => item.compId === compId);

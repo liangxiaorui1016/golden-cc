@@ -7,11 +7,14 @@ import {
   Spinner,
 } from "nsh-ui";
 import {
-  resolveVideoPlayback,
-  searchVideos,
+  activePlatform,
+  platformVideoPlayback,
+  platformVideos,
+  platformSupports,
   type MediaKind,
   type VideoHit,
-} from "../data/media";
+  type VideoPlayback,
+} from "../data/platform";
 import type { OfficialSeason } from "../data/types";
 import { formatCompact } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -97,9 +100,10 @@ function BrowserFallback(props: { url: string }) {
 }
 
 function VideoPlayerDialog(props: { video: VideoHit; onClose: () => void }) {
-  const playback = resource(() => props.video.bvid, async (bvid, { signal }) =>
-    resolveVideoPlayback(bvid, signal),
-  );
+  const playback = resource(() => props.video.bvid, async (bvid, { signal }) => {
+    const outcome = await platformVideoPlayback(bvid, signal);
+    return outcome.supported ? (outcome.data as VideoPlayback) : null;
+  });
   const loading = () => {
     const state = playback.state();
     return state === "unresolved" || state === "pending";
@@ -177,14 +181,20 @@ export function VideoSection(props: {
 }) {
   const videos = resource(
     () =>
-      [
-        props.kind,
-        props.name,
-        props.season?.seasonName ?? "",
-        props.season?.seasonStartAt ?? "",
-        (props.season?.oldSeasonNames ?? []).join("|"),
-      ] as const,
-    async ([kind, name], { signal }) => searchVideos(kind, name, props.season ?? null, signal),
+      platformSupports("videos")
+        ? ([
+            props.kind,
+            props.name,
+            props.season?.seasonName ?? "",
+            props.season?.seasonStartAt ?? "",
+            (props.season?.oldSeasonNames ?? []).join("|"),
+            activePlatform(),
+          ] as const)
+        : null,
+    async ([kind, name], { signal }) => {
+      const outcome = await platformVideos(kind, name, props.season ?? null, signal);
+      return outcome.supported ? outcome.data : [];
+    },
   );
   const selected = signal<VideoHit | null>(null);
   const accent = () =>
@@ -194,7 +204,8 @@ export function VideoSection(props: {
     return state === "unresolved" || state === "pending";
   };
   const list = () => videos() ?? [];
-  const visible = () => loading() || !!videos.error() || list().length > 0;
+  const visible = () =>
+    platformSupports("videos") && (loading() || !!videos.error() || list().length > 0);
   return (
     <If when={visible()}>
       <View class="gap-3">

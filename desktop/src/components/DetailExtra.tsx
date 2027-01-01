@@ -1,7 +1,12 @@
 /** 阵容详情的补充数据区块：/battle-builds、/trend 与英雄装备总览。 */
 import { resource, Text, View } from "nsh";
 import type { BattleBuild, CompDetail, OfficialSeason } from "../data/types";
-import { fetchCompBattleBuilds, fetchCompTrend } from "../data/dataj";
+import {
+  activePlatform,
+  platformCompBattleBuildsData,
+  platformCompTrendData,
+  platformHeroEntry,
+} from "../data/platform";
 import { formatCompact, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
@@ -18,7 +23,7 @@ function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) 
       <View class="min-w-0 flex-1 flex-row flex-wrap items-end gap-1">
         <Each of={heroes()} key={(hero, index) => `${hero.heroId}-${index}`}>
           {(hero) => {
-            const entry = () => props.season?.heroes[String(hero().heroId)];
+            const entry = () => platformHeroEntry(props.season, hero().heroId);
             const price = () => {
               const raw = entry()?.price;
               const value = typeof raw === "number" ? raw : Number(raw ?? 0);
@@ -58,8 +63,8 @@ function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) 
 }
 
 export function CompBattleBuilds(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal, refetching }) =>
-    fetchCompBattleBuilds(props.compId, props.gameVersion, signal, refetching),
+  const res = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompBattleBuildsData(props.compId, props.gameVersion, signal, refetching),
   );
   const groups = () => {
     const all = res() ?? [];
@@ -109,20 +114,25 @@ export function CompBattleBuilds(props: { compId: string; gameVersion: string; s
 }
 
 export function CompTrend(props: { compId: string }) {
-  const res = resource(async ({ signal, refetching }) => fetchCompTrend(props.compId, signal, refetching));
+  const res = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompTrendData(props.compId, signal, refetching),
+  );
+  const visible = () => activePlatform() !== "tft";
   return (
-    <Panel class="gap-3 p-4">
-      <SectionHeader title="近况趋势" />
-      <If when={res.state() === "unresolved" || res.state() === "pending"}>
-        <SectionLoading />
-      </If>
-      <If when={res.error()}>
-        <SectionFailed message="趋势数据暂不可用" onRetry={() => res.refetch()} />
-      </If>
-      <If when={!!res() && !res.error()}>
-        <TrendBars points={res()?.trend ?? []} />
-      </If>
-    </Panel>
+    <If when={visible()}>
+      <Panel class="gap-3 p-4">
+        <SectionHeader title="近况趋势" />
+        <If when={res.state() === "unresolved" || res.state() === "pending"}>
+          <SectionLoading />
+        </If>
+        <If when={res.error()}>
+          <SectionFailed message="趋势数据暂不可用" onRetry={() => res.refetch()} />
+        </If>
+        <If when={!!res() && !res.error()}>
+          <TrendBars points={res()?.trend ?? []} />
+        </If>
+      </Panel>
+    </If>
   );
 }
 

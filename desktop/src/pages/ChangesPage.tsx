@@ -27,12 +27,12 @@ import {
   CHANGE_CATEGORIES,
   filterChangeItems,
   groupChangeItems,
-  loadVersionChanges,
+  platformChangesData,
+  platformSeasonData,
   type ChangeGroup,
-} from "../data/changes";
+} from "../data/platform";
 import type { ChangeCategory, OfficialSeason, VersionChangeItem } from "../data/types";
 import type { EntityKind, EntityRef } from "../data/entity";
-import { loadOfficialSeason } from "../data/official";
 import { GameIcon } from "../components/GameIcon";
 import { HeroPortrait } from "../components/HeroPortrait";
 import { TraitIcon } from "../components/TraitIcon";
@@ -291,11 +291,11 @@ export function ChangesPage() {
   const selected = signal<VersionChangeItem | null>(null);
 
   const data = resource(async ({ signal }) => {
-    const result = await loadVersionChanges(signal);
+    const result = await platformChangesData(signal);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
   const season = (): OfficialSeason | null => seasonRes() ?? null;
 
   const items = computed(() =>

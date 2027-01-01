@@ -1,8 +1,8 @@
 /** AI Skills：游戏美术卡片 + 点击复制提示词，悬浮预览完整提示词。 */
 import { Clipboard, Image, resource, Scroll, Text, View } from "nsh";
 import { Button, HoverCard, Icon, toast } from "nsh-ui";
-import { AI_SKILLS, type AiSkill } from "../data/ai";
-import { loadOfficialSeason } from "../data/official";
+import type { AiSkill } from "../data/ai";
+import { activePlatform, platformAiSkills, platformSeasonData } from "../data/platform";
 import type { OfficialSeason } from "../data/types";
 import { AiArtIcon } from "../components/AiArtIcon";
 import { PageHeader } from "../ui/PageHeader";
@@ -51,7 +51,8 @@ function SkillCard(props: {
 }
 
 export function AiSkillsPage() {
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) => platformSeasonData(signal));
+  const skills = () => platformAiSkills();
   const season = () => seasonRes() ?? null;
   const copy = async (skill: AiSkill) => {
     try {
@@ -81,7 +82,7 @@ export function AiSkillsPage() {
           </Button>
         </Panel>
         <View class="flex-row flex-wrap gap-4">
-          <Each of={AI_SKILLS} key={(skill) => skill.id}>
+          <Each of={skills()} key={(skill) => skill.id}>
             {(skill) => <SkillCard skill={skill()} season={season()} onCopy={copy} />}
           </Each>
         </View>

@@ -25,9 +25,8 @@ import {
   ToggleGroupItem,
   type SelectItem,
 } from "nsh-ui";
-import { fetchCompRank } from "../data/dataj";
+import { activePlatform, platformCompRankData, platformSeasonData } from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
-import { loadOfficialSeason } from "../data/official";
 import type { CompSummary } from "../data/types";
 import { clockShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
@@ -59,12 +58,15 @@ function sortValue(comp: CompSummary, key: string): number {
 
 export function CompList() {
   const updatedAt = signal<string | null>(null);
-  const data = resource(async ({ signal, refetching }) => {
-    const result = await fetchCompRank(signal, undefined, refetching);
+  const regionLabel = () => (activePlatform() === "tft" ? "云顶之弈" : "金铲铲国服");
+  const data = resource(() => activePlatform(), async (_platform, { signal, refetching }) => {
+    const result = await platformCompRankData(signal, refetching);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformSeasonData(signal),
+  );
 
   const tierItems = computed<SelectItem[]>(() => {
     const tiers = new Set<string>();
@@ -137,7 +139,7 @@ export function CompList() {
       <PageHeader
         title="阵容排行"
         subtitle={subtitle()}
-        eyebrow="金铲铲国服 · 当前版本"
+        eyebrow={`${regionLabel()} · 当前版本`}
         meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={
           <Button

@@ -10,7 +10,12 @@ import {
   TableHeader,
   TableRow,
 } from "nsh-ui";
-import { fetchCompEquips, fetchCompHeroes, fetchCompHexes } from "../data/dataj";
+import {
+  activePlatform,
+  platformCompEquipsData,
+  platformCompHeroesData,
+  platformCompHexesData,
+} from "../data/platform";
 import { prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import type { OfficialSeason } from "../data/types";
 import { formatCompact, formatNumber, formatPercent } from "../format";
@@ -41,7 +46,9 @@ export function SectionFailed(props: { message: string; onRetry: () => void }) {
 const HERO_TOP = 6;
 
 export function CompHeroStats(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal, refetching }) => fetchCompHeroes(props.compId, props.gameVersion, signal, refetching));
+  const res = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompHeroesData(props.compId, props.gameVersion, signal, refetching),
+  );
   const rows = () =>
     [...(res()?.heroes ?? [])]
       .sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0))
@@ -117,7 +124,9 @@ export function CompHeroStats(props: { compId: string; gameVersion: string; seas
 }
 
 export function CompHexStats(props: { compId: string; gameVersion: string; season?: OfficialSeason | null }) {
-  const res = resource(async ({ signal, refetching }) => fetchCompHexes(props.compId, props.gameVersion, signal, refetching));
+  const res = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompHexesData(props.compId, props.gameVersion, signal, refetching),
+  );
   effect(() => {
     prefetchArtwork(statsArtworkUrls(res()?.hexes), { priority: "high" });
   });
@@ -170,7 +179,9 @@ export function CompHexStats(props: { compId: string; gameVersion: string; seaso
 }
 
 export function CompEquipStats(props: { compId: string; gameVersion: string; season: OfficialSeason | null }) {
-  const res = resource(async ({ signal, refetching }) => fetchCompEquips(props.compId, props.gameVersion, signal, refetching));
+  const res = resource(() => activePlatform(), async (_platform, { signal, refetching }) =>
+    platformCompEquipsData(props.compId, props.gameVersion, signal, refetching),
+  );
   effect(() => {
     prefetchArtwork(statsArtworkUrls(res()?.equips), { priority: "high" });
   });

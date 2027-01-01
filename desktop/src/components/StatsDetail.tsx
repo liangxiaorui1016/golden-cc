@@ -1,6 +1,6 @@
 import { resource, Scroll, Text, View } from "nsh";
 import { Icon } from "nsh-ui";
-import { fetchHexComps } from "../data/dataj";
+import { platformHexCompsData } from "../data/platform";
 import type {
   EquipStatsRow,
   HexStatsRow,
@@ -123,7 +123,7 @@ function HexHeroGrid(props: { heroes: HeroItem[] }) {
 function HexHeroes(props: { hexId: string; season: OfficialSeason | null; accent: string }) {
   const comps = resource(
     () => props.hexId || undefined,
-    async (hexId, { signal }) => fetchHexComps(hexId, signal),
+    async (hexId, { signal }) => platformHexCompsData(hexId, signal),
   );
   const list = () => comps() ?? [];
   const heroes = (): HeroItem[] => hexHeroes(list(), props.season);

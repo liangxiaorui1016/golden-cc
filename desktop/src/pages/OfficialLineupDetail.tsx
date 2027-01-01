@@ -19,7 +19,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "nsh-ui";
-import { loadOfficialLineups, loadOfficialSeason } from "../data/official";
+import { platformLineupsData, platformSeasonData } from "../data/platform";
 import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { hexDescription, hexEntry, shortenText } from "../data/statInfo";
 import type { OfficialSeason } from "../data/types";
@@ -158,8 +158,8 @@ function HexGroup(props: {
 }
 
 export function OfficialLineupDetail(props: { lineupId: string; title: string }) {
-  const data = resource(async ({ signal }) => loadOfficialLineups(signal));
-  const seasonRes = resource(async ({ signal }) => loadOfficialSeason(signal));
+  const data = resource(async ({ signal }) => platformLineupsData(signal));
+  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
   const lineup = () => data()?.items.find((item) => item.id === props.lineupId);
   const season = () => seasonRes() ?? null;
 
