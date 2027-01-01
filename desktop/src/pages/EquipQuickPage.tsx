@@ -16,8 +16,9 @@ export function EquipQuickPage() {
     <PageEnter>
       <PageHeader title="装备速查" eyebrow="工具" />
       <If when={loading()}>
-        <View class="min-h-0 flex-1 items-center justify-center px-6 pb-6">
-          <Skeleton class="rounded-2xl" style={{ width: 460, height: 460 }} />
+        <View class="min-h-0 flex-1 gap-3 px-6 pb-6">
+          <Skeleton class="flex-1 rounded-2xl" />
+          <Skeleton class="h-28 flex-none rounded-2xl" />
         </View>
       </If>
       <If when={seasonRes.error()}>

@@ -1,35 +1,48 @@
-import { computed, signal, View } from "nsh";
+import { computed, signal, Scroll, View } from "nsh";
 import type { OfficialSeason } from "../../data/types";
 import { EntityDialog } from "../EntityDialog";
+import { EquipCardGrid } from "./EquipCardGrid";
+import { EquipFilters } from "./EquipFilters";
 import { EquipMatrixGrid } from "./EquipMatrix";
-import { EquipResult } from "./EquipResult";
+import { EquipResult, type EquipPick } from "./EquipResult";
+import { ALL_TAB, equipTabs, filterEquips } from "./catalog";
 import { equipMatrix } from "./matrix";
 
 export function EquipQuickView(props: { season: OfficialSeason }) {
   const selected = signal<{ row: number; col: number } | null>(null);
+  const tab = signal(ALL_TAB);
+  const query = signal("");
   const matrix = computed(() => equipMatrix(props.season));
-  const picked = computed(() => {
-    const pick = selected();
-    if (!pick) return null;
+  const tabs = computed(() => equipTabs(props.season));
+  const cards = computed(() => filterEquips(props.season, tab(), query()));
+  const pick = computed<EquipPick | null>(() => {
+    const chosen = selected();
+    if (!chosen) return null;
     const current = matrix();
-    const first = current.basics[pick.row];
-    const second = current.basics[pick.col];
-    const result = current.cells[pick.row]?.[pick.col] ?? null;
+    const first = current.basics[chosen.row];
+    const second = current.basics[chosen.col];
+    const result = current.cells[chosen.row]?.[chosen.col] ?? null;
     if (!first || !second || !result) return null;
     return { first, second, result };
   });
   return (
-    <View class="min-h-0 flex-1">
-      <EquipMatrixGrid
-        matrix={matrix()}
-        picked={selected()}
-        onSelect={(row, col) => selected.set({ row, col })}
-      />
-      <View class="h-28 flex-none items-center justify-center px-6 pb-6">
-        <If when={picked()}>
-          {(pick) => <EquipResult first={pick().first} second={pick().second} result={pick().result} />}
-        </If>
-      </View>
+    <View class="min-h-0 min-w-0 flex-1">
+      <Scroll class="flex-1" contentClass="flex-col gap-3 px-6 pb-6" fadingEdgeLength={12}>
+        <EquipMatrixGrid
+          matrix={matrix()}
+          picked={selected()}
+          onSelect={(row, col) => selected.set({ row, col })}
+        />
+        <EquipResult pick={pick()} />
+        <EquipFilters
+          tabs={tabs()}
+          tab={tab()}
+          query={query()}
+          onTab={(value) => tab.set(value)}
+          onQuery={(value) => query.set(value)}
+        />
+        <EquipCardGrid entries={cards()} />
+      </Scroll>
       <EntityDialog />
     </View>
   );

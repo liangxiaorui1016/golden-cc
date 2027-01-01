@@ -16,22 +16,19 @@ const BASIC_NAMES = [
   "金锅锅",
 ];
 
-const basic = (id: string, name: string, file: string) => ({
+const item = (id: string, name: string, file: string, type: string) => ({
   id,
   name,
   picture: equipPic(file),
-  type: "基础装备",
+  type,
   basicDesc: "",
   desc: "",
 });
 
+const basic = (id: string, name: string, file: string) => item(id, name, file, "基础装备");
+
 const forged = (id: string, name: string, file: string, first: string, second: string) => ({
-  id,
-  name,
-  picture: equipPic(file),
-  type: "成型装备",
-  basicDesc: "",
-  desc: "",
+  ...item(id, name, file, "成型装备"),
   synthesis1: first,
   synthesis2: second,
 });
@@ -54,6 +51,8 @@ const equipPayload = {
     2046: forged("2046", "巨人捕手", "2046", "1001", "1002"),
     2009: forged("2009", "红霸符", "2009", "1002", "1002"),
     2036: forged("2036", "金铲铲冠冕", "2036", "1008", "1008"),
+    2050: item("2050", "中娅悖论", "3610", "神器装备"),
+    3001: item("3001", "英雄复制器", "3701", "-1"),
   },
 };
 
@@ -113,7 +112,7 @@ const REAL_PAIRS: [string, string, string, string, string][] = [
   ["2044", "秘法手套", "2044", "1009", "1009"],
   ["41920", "非主流纹章", "41920", "1010", "1009"],
   ["2047", "金锅锅冠冕", "tactician_s_shield", "1010", "1010"],
- ];
+];
 
 const realEquipData: Record<string, unknown> = {
   1001: basic("1001", "暴风之剑", "1001"),
@@ -146,7 +145,7 @@ const equipNetwork = {
   [`GET ${GTIMG_JS}/19/19.19.4-S20/equip.js`]: { body: equipPayload },
 };
 
-const options = { ...openOptions, network: equipNetwork };
+const options = { ...openOptions, network: equipNetwork, height: 1800 };
 
 function collectLabels(node: AccessibilityNode | null): string[] {
   if (!node) return [];
@@ -161,10 +160,12 @@ async function openQuick(extra?: Parameters<typeof open>[1]) {
   return app;
 }
 
-test("装备速查：10 件基础装备铺成 10×10 矩阵，有成品合成才有图标", async () => {
+const barTexts = (app: Awaited<ReturnType<typeof open>>) => app.texts("id:equip-result").join("|");
+
+test("装备速查：10×10 合成矩阵铺满宽度，分类卡片栅格紧随其后", async () => {
   const app = await openQuick();
   for (const name of BASIC_NAMES) {
-    expect(app.count(`label:${name}`)).toBe(2);
+    expect(app.count(`label:${name}`)).toBe(3);
   }
   const labels = collectLabels(app.accessibility());
   const forgedLabels = labels.filter((label) => label.includes("合成"));
@@ -177,22 +178,27 @@ test("装备速查：10 件基础装备铺成 10×10 矩阵，有成品合成才
       "金铲铲加金铲铲合成金铲铲冠冕",
     ].sort(),
   );
-  expect(labels.filter((label) => label.includes("锁子甲"))).toEqual(["锁子甲", "锁子甲"]);
+  expect(app.count("id:equip-card")).toBe(16);
+  expect(app.texts()).toContain("中娅悖论");
+  expect(app.texts()).toContain("英雄复制器");
+  const matrix = app.layout("id:equip-matrix");
+  expect(matrix).not.toBeNull();
+  expect(matrix?.width ?? 0).toBeGreaterThan(900);
 });
 
 test("装备速查：点选散件出等式，同件合成也能出结果，成品可进详情", async () => {
   const app = await openQuick();
-  expect(app.texts()).not.toContain("巨人捕手");
+  expect(barTexts(app)).not.toContain("巨人捕手");
 
   await app.press("label:暴风之剑加反曲之弓合成巨人捕手");
-  await app.waitFor("巨人捕手");
-  expect(app.texts()).toContain("巨人捕手");
-  expect(app.texts()).not.toContain("红霸符");
+  await app.waitFor("label:查看巨人捕手");
+  expect(barTexts(app)).toContain("巨人捕手");
+  expect(barTexts(app)).not.toContain("红霸符");
 
   await app.press("label:反曲之弓加反曲之弓合成红霸符");
-  await app.waitFor("红霸符");
-  expect(app.texts()).toContain("红霸符");
-  expect(app.texts()).not.toContain("巨人捕手");
+  await app.waitFor("label:查看红霸符");
+  expect(barTexts(app)).toContain("红霸符");
+  expect(barTexts(app)).not.toContain("巨人捕手");
 
   await app.press("label:查看红霸符");
   await app.waitFor("合成路径");
@@ -203,16 +209,53 @@ test("装备速查：点选散件出等式，同件合成也能出结果，成�
 
 test("装备速查：成品格 hover 显示成品名", async () => {
   const app = await openQuick();
+  const before = app.texts().filter((text) => text === "金铲铲冠冕").length;
   await app.hover("label:金铲铲加金铲铲合成金铲铲冠冕");
-  await app.waitFor("金铲铲冠冕");
-  expect(app.texts()).toContain("金铲铲冠冕");
+  await app.waitUntil(() => app.texts().filter((text) => text === "金铲铲冠冕").length > before);
+  expect(app.texts().filter((text) => text === "金铲铲冠冕").length).toBeGreaterThan(before);
 });
 
-test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵", async () => {
-  const app = await open("./EquipQuickHarness.tsx", realOptions);
+test("装备速查：分类 Tabs 切换与搜索过滤卡片", async () => {
+  const app = await openQuick();
+  expect(app.count("id:equip-card")).toBe(16);
+
+  await app.press("label:神器装备");
+  await app.waitUntil(() => app.count("id:equip-card") === 1);
+  expect(app.texts()).toContain("中娅悖论");
+  expect(app.texts()).not.toContain("巨人捕手");
+
+  await app.press("label:其他");
+  await app.waitUntil(() => app.count("id:equip-card") === 1);
+  expect(app.texts()).toContain("英雄复制器");
+
+  await app.press("label:成型装备");
+  await app.waitUntil(() => app.count("id:equip-card") === 4);
+  expect(app.texts()).toContain("红霸符");
+
+  await app.press("label:全部");
+  await app.waitUntil(() => app.count("id:equip-card") === 16);
+
+  await app.type("label:搜索装备", "霸符");
+  await app.waitUntil(() => app.count("id:equip-card") === 1);
+  expect(app.texts()).toContain("红霸符");
+  expect(app.texts()).not.toContain("巨人捕手");
+
+  await app.press("id:equip-card");
+  await app.waitFor("合成路径");
+  await app.press("role:button[关闭]");
+  await app.waitFor("合成路径", { state: "gone" });
+
+  await app.clear("label:搜索装备");
+  await app.type("label:搜索装备", "不存在的装备");
+  await app.waitFor("没有匹配的装备");
+  expect(app.count("id:equip-card")).toBe(0);
+});
+
+test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵，卡片随分类变化", async () => {
+  const app = await open("./EquipQuickHarness.tsx", { ...realOptions, height: 1800 });
   await app.waitFor("label:暴风之剑");
   for (const name of BASIC_NAMES) {
-    expect(app.count(`label:${name}`)).toBe(2);
+    expect(app.count(`label:${name}`)).toBe(3);
   }
   const forgedLabels = collectLabels(app.accessibility()).filter((label) => label.includes("合成"));
   expect(forgedLabels).toHaveLength(100);
@@ -220,11 +263,19 @@ test("装备速查：真实赛季 55 组成品铺满 10×10 矩阵", async () =>
   expect(forgedLabels).toContain("反曲之弓加反曲之弓合成红霸符");
   expect(forgedLabels).toContain("金铲铲加金铲铲合成金铲铲冠冕");
   expect(forgedLabels).toContain("金锅锅加金锅锅合成金锅锅冠冕");
+  expect(app.count("id:equip-card")).toBe(65);
+
+  await app.press("label:成型装备");
+  await app.waitUntil(() => app.count("id:equip-card") === 55);
+  await app.press("label:基础装备");
+  await app.waitUntil(() => app.count("id:equip-card") === 10);
+  await app.press("label:全部");
+  await app.waitUntil(() => app.count("id:equip-card") === 65);
 
   await app.press("label:暴风之剑加反曲之弓合成巨人捕手");
-  await app.waitFor("巨人捕手");
+  await app.waitFor("label:查看巨人捕手");
   await app.press("label:锁子甲加锁子甲合成棘刺背心");
-  await app.waitFor("棘刺背心");
+  await app.waitFor("label:查看棘刺背心");
 });
 
 test("装备速查：浅色与深色截图", async () => {
@@ -232,14 +283,14 @@ test("装备速查：浅色与深色截图", async () => {
     const app = await open("./EquipQuickHarness.tsx", {
       ...realOptions,
       width: 1072,
-      height: 780,
+      height: 1500,
       colorScheme,
     });
     await app.waitFor("label:暴风之剑");
     await app.press("label:暴风之剑加反曲之弓合成巨人捕手");
-    await app.waitFor("巨人捕手");
+    await app.waitFor("label:查看巨人捕手");
     await app.wait(400);
-    await app.screenshot(`tmp/equip-quick-${colorScheme}.png`);
+    await app.screenshot(`tmp/equip-quick-r2-${colorScheme}.png`);
     app.dispose();
   }
 });
