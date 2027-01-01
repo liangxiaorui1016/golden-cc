@@ -51,10 +51,10 @@ function bottom(node: LayoutTreeNode): number {
 }
 
 function bottomGap(nodes: LayoutTreeNode[]): number {
-  const preview = findNode(nodes, "overlay-preview");
+  const card = findNode(nodes, "overlay-card");
   const traits = findNode(nodes, "overlay-traits");
-  if (!preview || !traits) return -1;
-  return preview.frame.y + preview.frame.height - (traits.frame.y + traits.frame.height);
+  if (!card || !traits) return -1;
+  return card.frame.y + card.frame.height - (traits.frame.y + traits.frame.height);
 }
 
 const heroPic = (name: string) => `https://game.gtimg.cn/images/lol/act/jkzlk/mode19s20/hero/s19_head_${name}.png`;
@@ -247,10 +247,10 @@ const wideNetwork = {
   },
 };
 
-test("悬浮窗页面：预览显示阵容名、英雄头像与激活羁绊", async () => {
-  const app = await open("./OverlayHarness.tsx", openOptions);
-  await app.waitFor("悬浮窗");
-  await app.waitFor("强势阵容");
+const CARD_LABELS = ["第 1 套 琴女17", "第 2 套 6护卫", "第 3 套 未定级样本"];
+
+test("悬浮窗内容：紧凑条显示阵容名、英雄头像与激活羁绊", async () => {
+  const app = await open("./OverlayContentHarness.tsx", openOptions);
   await app.waitFor("琴女17");
   await app.waitFor("label:娑娜");
   await app.waitFor("label:爵士乐 激活 3");
@@ -266,67 +266,23 @@ test("悬浮窗页面：预览显示阵容名、英雄头像与激活羁绊", as
     const gap = bottomGap(app.layoutTree());
     return gap >= 12 && gap <= 15;
   });
-  const preview = findNode(app.layoutTree(), "overlay-preview");
-  expect(preview).not.toBeNull();
-  expect(Math.round(preview!.frame.width)).toBe(520);
-  expect(Math.round(preview!.frame.height)).toBeLessThan(244);
 
-  const buttons = namesByRole(app.accessibility(), "button");
-  expect(buttons.filter((name) => name.includes("上一套"))).toEqual(["上一套阵容"]);
-  expect(buttons.filter((name) => name.includes("下一套"))).toEqual(["下一套阵容"]);
-  expect(buttons.some((name) => name.includes("关闭悬浮窗"))).toBe(false);
-
-  await app.press("label:悬浮窗开关");
-  await app.waitFor("琴女17");
-  expect(app.texts().join(" ")).toContain("悬浮窗");
+  const tree = app.layoutTree();
+  const host = findNode(tree, "overlay-host");
+  expect(host).not.toBeNull();
+  expect(Math.round(host!.frame.width)).toBe(520);
+  expect(Math.round(findNode(tree, "overlay-card")!.frame.height)).toBeLessThan(244);
+  expect(findNode(tree, "overlay-strip")).not.toBeNull();
+  expect(findNode(tree, "overlay-panel")).toBeNull();
+  expect(findNode(tree, "overlay-tabs")).toBeNull();
+  expect(findNode(tree, "overlay-board")).toBeNull();
+  expect(findNode(tree, "overlay-drag")).not.toBeNull();
+  expect(app.texts("id:overlay-stat")).toEqual([]);
+  await app.screenshot("tmp/overlay-r6-content-strip.png");
 });
 
-test("悬浮窗：下一套与上一套轮换阵容", async () => {
-  const app = await open("./OverlayHarness.tsx", openOptions);
-  await app.waitFor("琴女17");
-  await app.waitUntil(() => app.accessibility("label:下一套阵容")?.disabled === false);
-
-  await app.press("label:下一套阵容");
-  await app.waitFor("6护卫");
-  const urls = app.requests().map((item) => item.url);
-  expect(urls.some((url) => url.includes("/comp/126?"))).toBe(true);
-
-  await app.press("label:下一套阵容");
-  await app.waitFor("未定级样本");
-
-  await app.press("label:下一套阵容");
-  await app.waitFor("琴女17");
-
-  await app.press("label:上一套阵容");
-  await app.waitFor("未定级样本");
-});
-
-test("悬浮窗：收藏来源显示收藏阵容并可切回强势", async () => {
-  const storage = {
-    "golden-cc.favorites.v1": JSON.stringify({
-      comps: [{ compId: "126", gameVersion: "19.2d", name: "6护卫" }],
-      official: [],
-    }),
-  };
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, storage });
-  await app.waitFor("琴女17");
-
-  await app.press("label:我的收藏");
-  await app.waitFor("6护卫");
-
-  await app.press("label:强势阵容");
-  await app.waitFor("琴女17");
-});
-
-test("悬浮窗：收藏为空时显示空态", async () => {
-  const app = await open("./OverlayHarness.tsx", openOptions);
-  await app.waitFor("琴女17");
-  await app.press("label:我的收藏");
-  await app.waitFor("还没有收藏阵容");
-});
-
-test("悬浮窗：九人阵容的羁绊按激活档位排序并带激活数与档位刻度", async () => {
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: richNetwork });
+test("悬浮窗内容：九人阵容的羁绊按激活档位排序并带激活数与档位刻度", async () => {
+  const app = await open("./OverlayContentHarness.tsx", { ...openOptions, network: richNetwork });
   await app.waitFor("琴女17");
   await app.waitFor("label:爵士乐 激活 3");
   await app.waitFor("label:护卫 激活 2");
@@ -342,15 +298,15 @@ test("悬浮窗：九人阵容的羁绊按激活档位排序并带激活数与�
   expect(app.accessibility("label:大魔王 激活 1")).toBeNull();
 
   const tree = app.layoutTree();
+  const host = findNode(tree, "overlay-host")!;
   const heroes = findNode(tree, "overlay-heroes");
   const traits = findNode(tree, "overlay-traits");
+  expect(host).not.toBeNull();
   expect(heroes).not.toBeNull();
   expect(traits).not.toBeNull();
   expect(imagesUnder(tree, "overlay-heroes")).toBeGreaterThanOrEqual(18);
   expect(imagesUnder(tree, "overlay-traits")).toBe(3);
 
-  const preview = findNode(tree, "overlay-preview");
-  expect(preview).not.toBeNull();
   expect(bottomGap(tree)).toBeGreaterThanOrEqual(12);
   expect(bottomGap(tree)).toBeLessThanOrEqual(15);
   expect(heroes!.frame.y + heroes!.frame.height).toBeLessThanOrEqual(traits!.frame.y);
@@ -359,9 +315,7 @@ test("悬浮窗：九人阵容的羁绊按激活档位排序并带激活数与�
   const boxes = heroNames.map((name) => app.layout(`label:${name}`));
   expect(boxes.every((box) => box !== null)).toBe(true);
   expect(boxes.map((box) => Math.round(box!.y))).toEqual(Array(9).fill(Math.round(boxes[0]!.y)));
-  expect(boxes[8]!.x + boxes[8]!.width).toBeLessThanOrEqual(
-    preview!.frame.x + preview!.frame.width - 12,
-  );
+  expect(boxes[8]!.x + boxes[8]!.width).toBeLessThanOrEqual(host.frame.x + host.frame.width - 12);
   expect(app.texts().join(" ")).not.toContain("娑娜");
 
   const images = typeNodes(heroes!, "image");
@@ -382,12 +336,10 @@ test("悬浮窗：九人阵容的羁绊按激活档位排序并带激活数与�
     const center = (first.frame.x + last.frame.x + last.frame.width) / 2;
     expect(Math.abs(center - (box!.x + box!.width / 2))).toBeLessThanOrEqual(1);
   }
-
-  await app.screenshot("tmp/overlay-r3.png");
 });
 
-test("悬浮窗：十人阵容单行不出窗，多行羁绊撑高窗口不被裁掉", async () => {
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: wideNetwork, height: 1400 });
+test("悬浮窗内容：十人阵容单行不出窗，多行羁绊撑高卡片不被裁掉", async () => {
+  const app = await open("./OverlayContentHarness.tsx", { ...openOptions, network: wideNetwork });
   await app.waitFor("琴女17");
   await app.waitFor("label:狂战士 激活 2");
   await app.waitFor("label:猎人 激活 2");
@@ -396,14 +348,15 @@ test("悬浮窗：十人阵容单行不出窗，多行羁绊撑高窗口不被�
   await app.waitUntil(() => heroNames.every((name) => app.layout(`label:${name}`) !== null));
 
   const tree = app.layoutTree();
-  const preview = findNode(tree, "overlay-preview");
+  const host = findNode(tree, "overlay-host")!;
+  const card = findNode(tree, "overlay-card")!;
   const traits = findNode(tree, "overlay-traits");
-  expect(preview).not.toBeNull();
+  expect(host).not.toBeNull();
   expect(traits).not.toBeNull();
 
   const boxes = heroNames.map((name) => app.layout(`label:${name}`)!);
   expect(boxes.map((box) => Math.round(box.y))).toEqual(Array(10).fill(Math.round(boxes[0]!.y)));
-  expect(boxes[9]!.x + boxes[9]!.width).toBeLessThanOrEqual(preview!.frame.x + preview!.frame.width - 12);
+  expect(boxes[9]!.x + boxes[9]!.width).toBeLessThanOrEqual(host.frame.x + host.frame.width - 12);
 
   const cells = traits!.children ?? [];
   expect(cells).toHaveLength(15);
@@ -412,165 +365,22 @@ test("悬浮窗：十人阵容单行不出窗，多行羁绊撑高窗口不被�
   expect(bottomGap(tree)).toBeGreaterThanOrEqual(12);
   expect(bottomGap(tree)).toBeLessThanOrEqual(15);
   for (const cell of cells) {
-    expect(cell.frame.y + cell.frame.height).toBeLessThanOrEqual(
-      preview!.frame.y + preview!.frame.height - 12 + 1,
-    );
-    expect(cell.frame.x + cell.frame.width).toBeLessThanOrEqual(
-      preview!.frame.x + preview!.frame.width - 12 + 1,
-    );
+    expect(cell.frame.y + cell.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 12 + 1);
+    expect(cell.frame.x + cell.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 12 + 1);
   }
-
-  await app.screenshot("tmp/overlay-r3-wide.png");
-
-  await app.press("label:完整面板");
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
-  await app.waitUntil(() => {
-    const now = app.layoutTree();
-    const box = findNode(now, "overlay-preview");
-    const content = findNode(now, "overlay-card");
-    if (!box || !content) return false;
-    return Math.round(box.frame.height) === Math.round(content.frame.height);
-  });
-  const panelTree = app.layoutTree();
-  const panelPreview = findNode(panelTree, "overlay-preview")!;
-  const panelCard = findNode(panelTree, "overlay-card")!;
-  const panelBoard = findNode(panelTree, "overlay-board")!;
-  expect(panelPreview).not.toBeNull();
-  expect(panelCard.clipped).toBe(false);
-  expect(panelBoard.clipped).toBe(false);
-  expect(panelBoard.frame.x + panelBoard.frame.width).toBeLessThanOrEqual(
-    panelPreview.frame.x + panelPreview.frame.width - 11,
-  );
-  for (const image of typeNodes(panelCard, "image")) {
-    expect(image.frame.x).toBeGreaterThanOrEqual(panelPreview.frame.x + 11);
-    expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(
-      panelPreview.frame.x + panelPreview.frame.width - 11,
-    );
-    expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(
-      panelPreview.frame.y + panelPreview.frame.height - 11,
-    );
-  }
-  expect(findNode(panelTree, "overlay-traits")).not.toBeNull();
+  await app.screenshot("tmp/overlay-r6-content-wide.png");
 });
 
-test("悬浮窗：阵容卡片等宽栅格，卡片头像不越界", async () => {
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: wideNetwork, height: 1400 });
-  await app.waitFor("琴女17");
-  const labels = ["第 1 套 琴女17", "第 2 套 6护卫", "第 3 套 未定级样本"];
-  await app.waitUntil(() => labels.every((label) => app.layout(`label:${label}`) !== null));
-
-  const tree = app.layoutTree();
-  const comps = findNode(tree, "overlay-comps");
-  expect(comps).not.toBeNull();
-  const cards = labels.map((label) => app.layout(`label:${label}`)!);
-  expect(cards.every((card) => card !== null)).toBe(true);
-
-  expect(new Set(cards.map((card) => Math.round(card.width))).size).toBe(1);
-  expect(new Set(cards.map((card) => Math.round(card.height))).size).toBe(1);
-  const previewBox = findNode(tree, "overlay-preview")!;
-  expect(Math.round(cards[0]!.x)).toBeGreaterThanOrEqual(Math.round(previewBox.frame.x + previewBox.frame.width));
-  cards.forEach((card) => {
-    expect(card.x + card.width).toBeLessThanOrEqual(comps!.frame.x + comps!.frame.width + 1);
-    expect(card.x).toBeGreaterThanOrEqual(comps!.frame.x - 1);
+test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分区各区块到位", async () => {
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: richNetwork,
+    height: 1200,
+    storage: { "golden-cc.overlay-style": "panel" },
   });
-
-  const blocks = collect(tree, "overlay-card-heroes");
-  expect(blocks).toHaveLength(cards.length);
-  blocks.forEach((block, index) => {
-    const card = cards[index]!;
-    expect(block.frame.x).toBeGreaterThanOrEqual(card.x);
-    expect(block.frame.x + block.frame.width).toBeLessThanOrEqual(card.x + card.width + 1);
-    expect(block.frame.y + block.frame.height).toBeLessThanOrEqual(card.y + card.height + 1);
-    for (const image of typeNodes(block, "image")) {
-      expect(Math.round(image.frame.width)).toBeLessThanOrEqual(28);
-      expect(image.frame.x).toBeGreaterThanOrEqual(card.x);
-      expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(card.x + card.width + 1);
-      expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(card.y + card.height + 1);
-    }
-  });
-  expect(typeNodes(blocks[0]!, "image")).toHaveLength(10);
-  expect(typeNodes(blocks[1]!, "image")).toHaveLength(1);
-  expect(typeNodes(blocks[2]!, "image")).toHaveLength(1);
-
-  await app.setViewport(1024, 900);
-  await app.waitUntil(() => {
-    const grid = findNode(app.layoutTree(), "overlay-comps");
-    const last = app.layout("label:第 3 套 未定级样本");
-    if (!grid || !last) return false;
-    return Math.round(grid.frame.width) < 1000 && last.x + last.width <= grid.frame.x + grid.frame.width + 1;
-  });
-  const grid = findNode(app.layoutTree(), "overlay-comps")!;
-  const narrow = labels.map((label) => app.layout(`label:${label}`)!);
-  expect(new Set(narrow.map((card) => Math.round(card.width))).size).toBe(1);
-  expect(new Set(narrow.map((card) => Math.round(card.height))).size).toBe(1);
-  for (const card of narrow) {
-    expect(card.x + card.width).toBeLessThanOrEqual(grid.frame.x + grid.frame.width + 1);
-  }
-
-  const narrowTree = app.layoutTree();
-  const narrowRow = findNode(narrowTree, "overlay-body")!;
-  const narrowControls = findNode(narrowTree, "overlay-controls")!;
-  const narrowCol = findNode(narrowTree, "overlay-preview-col")!;
-  const narrowPreview = findNode(narrowTree, "overlay-preview")!;
-  expect(Math.round(narrowCol.frame.y)).toBeGreaterThanOrEqual(Math.round(bottom(narrowControls)));
-  expect(Math.round(narrowRow.frame.y)).toBeGreaterThanOrEqual(Math.round(bottom(narrowControls)));
-  expect(narrowCol.frame.x + narrowCol.frame.width).toBeLessThanOrEqual(narrowRow.frame.x + narrowRow.frame.width + 1);
-  expect(narrowRow.frame.x + narrowRow.frame.width).toBeLessThanOrEqual(1024 - 24 + 1);
-  expect(Math.round(narrowPreview.frame.width)).toBe(520);
-  expect(narrowPreview.clipped).toBe(false);
-  expect(narrowCol.clipped).toBe(false);
-  expect(Math.round(grid.frame.y)).toBeGreaterThanOrEqual(Math.round(bottom(narrowPreview)));
-  const narrowTraits = findNode(narrowTree, "overlay-traits");
-  expect(narrowTraits).not.toBeNull();
-  expect(narrowTraits!.frame.y + narrowTraits!.frame.height).toBeLessThanOrEqual(
-    narrowPreview.frame.y + narrowPreview.frame.height - 11,
-  );
-  expect(narrowTraits!.frame.x + narrowTraits!.frame.width).toBeLessThanOrEqual(
-    narrowPreview.frame.x + narrowPreview.frame.width - 11,
-  );
-  await app.screenshot("tmp/overlay-r5-page.png");
-});
-
-test("悬浮窗：阵容详情请求失败时给短提示而不是一直转圈", async () => {
-  const failing = {
-    ...network,
-    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: { status: 404, body: "not found" },
-  };
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: failing, height: 1400 });
-  await app.waitFor("琴女17");
-  await app.waitFor("加载失败");
-  expect(findNode(app.layoutTree(), "overlay-heroes")).toBeNull();
-});
-
-test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各区块到位并记住样式", async () => {
-  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: richNetwork, height: 1000 });
-  await app.waitFor("琴女17");
-  await app.waitFor("label:爵士乐 激活 3");
-
-  const stripTree = app.layoutTree();
-  expect(findNode(stripTree, "overlay-strip")).not.toBeNull();
-  expect(findNode(stripTree, "overlay-panel")).toBeNull();
-  expect(findNode(stripTree, "overlay-board")).toBeNull();
-  expect(findNode(stripTree, "overlay-tabs")).toBeNull();
-  expect(findNode(stripTree, "overlay-drag")).not.toBeNull();
-  expect(app.texts("id:overlay-stat")).toEqual([]);
-  const stripPreview = findNode(stripTree, "overlay-preview")!;
-  expect(stripPreview).not.toBeNull();
-  expect(Math.round(stripPreview.frame.width)).toBe(520);
-  const controls = findNode(stripTree, "overlay-controls")!;
-  expect(controls).not.toBeNull();
-  const controlsHeight = Math.round(controls.frame.height);
-  await app.screenshot("tmp/overlay-r5-strip.png");
-
-  const detailCalls = () => app.requests().filter((item) => item.url.includes("/comp/150?")).length;
-  const fetched = detailCalls();
-  expect(fetched).toBeGreaterThanOrEqual(1);
-
-  await app.press("label:完整面板");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-tabs") !== null);
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
   await app.waitFor("label:爵士乐 激活 3");
-  expect(detailCalls()).toBe(fetched);
 
   const tree = app.layoutTree();
   expect(findNode(tree, "overlay-strip")).toBeNull();
@@ -582,7 +392,6 @@ test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各�
   expect(findNode(tree, "overlay-dots")!.children.length).toBe(3);
   expect(imagesUnder(tree, "overlay-heroes")).toBeGreaterThanOrEqual(18);
   expect(imagesUnder(tree, "overlay-traits")).toBe(3);
-  expect(Math.round(findNode(tree, "overlay-controls")!.frame.height)).toBe(controlsHeight);
 
   const tabNames = () =>
     (findNode(app.layoutTree(), "overlay-tabs")?.children ?? []).map((node) => node.testID);
@@ -596,35 +405,24 @@ test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各�
 
   const card = findNode(tree, "overlay-card")!;
   const drag = findNode(tree, "overlay-drag")!;
+  const host = findNode(tree, "overlay-host")!;
   expect(card).not.toBeNull();
   expect(drag).not.toBeNull();
   expect(drag.frame.width).toBeGreaterThan(card.frame.width - 26);
   expect(Math.abs(drag.frame.x - (card.frame.x + 12))).toBeLessThanOrEqual(1);
   expect(Math.abs(drag.frame.y - (card.frame.y + 12))).toBeLessThanOrEqual(1);
+  expect(Math.round(host.frame.width)).toBe(780);
 
-  const preview = findNode(tree, "overlay-preview")!;
   const board = findNode(tree, "overlay-board")!;
   const heroes = findNode(tree, "overlay-heroes")!;
   const traits = findNode(tree, "overlay-traits")!;
-  expect(Math.round(preview.frame.width)).toBe(780);
-  await app.waitUntil(() => {
-    const now = app.layoutTree();
-    const box = findNode(now, "overlay-preview");
-    const content = findNode(now, "overlay-card");
-    if (!box || !content) return false;
-    return Math.round(box.frame.height) === Math.round(content.frame.height);
-  });
-  expect(Math.round(preview.frame.height)).toBeGreaterThan(Math.round(stripPreview.frame.height) + 80);
   expect(heroes.frame.y + heroes.frame.height).toBeLessThanOrEqual(board.frame.y + 1);
   expect(board.frame.y + board.frame.height).toBeLessThanOrEqual(traits.frame.y + 1);
-  expect(board.frame.x).toBeGreaterThanOrEqual(preview.frame.x + 11);
-  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(preview.frame.x + preview.frame.width - 11);
+  expect(board.frame.x).toBeGreaterThanOrEqual(card.frame.x + 11);
+  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
   expect(board.clipped).toBe(false);
-  expect(traits.frame.y + traits.frame.height).toBeLessThanOrEqual(
-    preview.frame.y + preview.frame.height - 11,
-  );
-  expect(app.storage()["golden-cc.overlay-style"]).toBe("panel");
-  await app.screenshot("tmp/overlay-r5-panel-quick.png");
+  expect(traits.frame.y + traits.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
+  await app.screenshot("tmp/overlay-r6-content-panel-quick.png");
 
   await app.press("label:装备");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-items") !== null);
@@ -635,7 +433,7 @@ test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各�
   expect(app.texts("id:overlay-priority").join(" ")).not.toContain("反曲之弓");
   expect(findNode(itemsTree, "overlay-carries")!.children.length).toBe(2);
   expect(imagesUnder(itemsTree, "overlay-items")).toBeGreaterThanOrEqual(10);
-  await app.screenshot("tmp/overlay-r5-panel-items.png");
+  await app.screenshot("tmp/overlay-r6-content-panel-items.png");
 
   await app.press("label:变阵");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-groups") !== null);
@@ -644,7 +442,7 @@ test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各�
   expect(findNode(compsTree, "overlay-groups")!.children.length).toBe(1);
   expect(app.texts("id:overlay-win-rate")).toEqual(["79.6%"]);
   expect(imagesUnder(compsTree, "overlay-groups")).toBeGreaterThanOrEqual(2);
-  await app.screenshot("tmp/overlay-r5-panel-comps.png");
+  await app.screenshot("tmp/overlay-r6-content-panel-comps.png");
 
   await app.press("label:条件");
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-dist") !== null);
@@ -656,38 +454,269 @@ test("悬浮窗：完整面板带顶栏统计与分区选项条，切分区各�
   expect(findNode(unitsTree, "overlay-dist")).toBeNull();
   expect(collect(unitsTree, "overlay-unit")).toHaveLength(9);
   expect(app.texts("id:overlay-star")).toEqual(["1★ 5.44"]);
-
-  await app.press("label:紧凑条");
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-strip") !== null);
-  expect(findNode(app.layoutTree(), "overlay-panel")).toBeNull();
-  expect(findNode(app.layoutTree(), "overlay-tabs")).toBeNull();
-  expect(app.texts("id:overlay-stat")).toEqual([]);
-  expect(Math.round(findNode(app.layoutTree(), "overlay-preview")!.frame.width)).toBe(520);
-  expect(app.storage()["golden-cc.overlay-style"]).toBe("strip");
+  await app.screenshot("tmp/overlay-r6-content-panel-units.png");
 });
 
-test("悬浮窗：分区空数据时不出现对应选项", async () => {
+test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片内", async () => {
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: wideNetwork,
+    height: 1200,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
+  await app.waitFor("label:狂战士 激活 2");
+
+  const tree = app.layoutTree();
+  const host = findNode(tree, "overlay-host")!;
+  const card = findNode(tree, "overlay-card")!;
+  const board = findNode(tree, "overlay-board")!;
+  expect(Math.round(host.frame.width)).toBe(780);
+  expect(card.clipped).toBe(false);
+  expect(board.clipped).toBe(false);
+  expect(board.frame.x + board.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+  for (const image of typeNodes(card, "image")) {
+    expect(image.frame.x).toBeGreaterThanOrEqual(card.frame.x + 11);
+    expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
+    expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(card.frame.y + card.frame.height - 11);
+  }
+  expect(findNode(tree, "overlay-traits")).not.toBeNull();
+});
+
+test("悬浮窗内容：分区空数据时不出现对应选项", async () => {
   const sparseDetail = { ...richDetail, conditions: [], placementDistribution: [] };
   const sparseNetwork = {
     ...richNetwork,
     [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: { body: { code: 200, data: sparseDetail } },
     [`GET ${DATAJ}/comp/150/battle-builds?setId=19&gameVersion=19.2d`]: { body: { code: 200, data: [] } },
   };
-  const app = await open("./OverlayHarness.tsx", {
+  const app = await open("./OverlayContentHarness.tsx", {
     ...openOptions,
     network: sparseNetwork,
-    height: 1000,
+    height: 1200,
     storage: { "golden-cc.overlay-style": "panel" },
   });
   await app.waitUntil(() => findNode(app.layoutTree(), "overlay-tabs") !== null);
-  await app.waitUntil(
-    () => (findNode(app.layoutTree(), "overlay-tabs")?.children ?? []).length >= 3,
-  );
+  await app.waitUntil(() => (findNode(app.layoutTree(), "overlay-tabs")?.children ?? []).length >= 3);
   const tabs = (findNode(app.layoutTree(), "overlay-tabs")?.children ?? []).map((node) => node.testID);
   expect(tabs).toEqual(["overlay-tab-quick", "overlay-tab-items", "overlay-tab-units"]);
   expect(app.accessibility("label:变阵")).toBeNull();
   expect(app.accessibility("label:条件")).toBeNull();
   expect(app.texts("id:overlay-ready")).toEqual([]);
+});
+
+test("悬浮窗内容：阵容详情请求失败时给短提示而不是一直转圈", async () => {
+  const failing = {
+    ...network,
+    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: { status: 404, body: "not found" },
+  };
+  const app = await open("./OverlayContentHarness.tsx", { ...openOptions, network: failing });
+  await app.waitFor("琴女17");
+  await app.waitFor("加载失败");
+  expect(findNode(app.layoutTree(), "overlay-heroes")).toBeNull();
+});
+
+test("悬浮窗页面：没有预览，控制条置顶、阵容卡片铺满整行", async () => {
+  const app = await open("./OverlayHarness.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.waitUntil(() => CARD_LABELS.every((label) => app.layout(`label:${label}`) !== null));
+
+  const tree = app.layoutTree();
+  expect(app.texts().join(" ")).not.toContain("预览");
+  expect(findNode(tree, "overlay-preview")).toBeNull();
+  expect(findNode(tree, "overlay-preview-col")).toBeNull();
+  expect(findNode(tree, "overlay-card")).toBeNull();
+  expect(findNode(tree, "overlay-strip")).toBeNull();
+  expect(findNode(tree, "overlay-panel")).toBeNull();
+  expect(findNode(tree, "overlay-host")).toBeNull();
+
+  const controls = findNode(tree, "overlay-controls");
+  const comps = findNode(tree, "overlay-comps");
+  expect(controls).not.toBeNull();
+  expect(comps).not.toBeNull();
+  expect(Math.round(comps!.frame.y)).toBeGreaterThanOrEqual(Math.round(bottom(controls!)));
+  expect(comps!.frame.x).toBeGreaterThanOrEqual(230);
+  expect(comps!.frame.x + comps!.frame.width).toBeGreaterThanOrEqual(1280 - 25);
+
+  const cards = CARD_LABELS.map((label) => app.layout(`label:${label}`)!);
+  expect(new Set(cards.map((card) => Math.round(card.width))).size).toBe(1);
+  expect(new Set(cards.map((card) => Math.round(card.height))).size).toBe(1);
+  expect(new Set(cards.map((card) => Math.round(card.y))).size).toBe(1);
+  expect(Math.round(cards[0]!.width)).toBeGreaterThanOrEqual(330);
+  expect(cards[0]!.y + cards[0]!.height).toBeLessThan(820);
+  for (const card of cards) {
+    expect(card.x).toBeGreaterThanOrEqual(comps!.frame.x - 1);
+    expect(card.x + card.width).toBeLessThanOrEqual(comps!.frame.x + comps!.frame.width + 1);
+  }
+
+  const buttons = namesByRole(app.accessibility(), "button");
+  expect(buttons.filter((name) => name.includes("上一套"))).toEqual(["上一套阵容"]);
+  expect(buttons.filter((name) => name.includes("下一套"))).toEqual(["下一套阵容"]);
+  expect(buttons.some((name) => name.includes("关闭悬浮窗"))).toBe(false);
+
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("琴女17");
+  expect(app.texts().join(" ")).toContain("关闭悬浮窗");
+  expect(app.texts().join(" ")).toContain("对局悬浮窗");
+  await app.screenshot("tmp/overlay-r6-page-strip.png");
+});
+
+test("悬浮窗页面：卡片头像放大到 44 以上、每行 5 个、不越界不被裁", async () => {
+  const app = await open("./OverlayHarness.tsx", { ...openOptions, network: richNetwork });
+  await app.waitFor("琴女17");
+  await app.waitUntil(() => CARD_LABELS.every((label) => app.layout(`label:${label}`) !== null));
+
+  const tree = app.layoutTree();
+  const cards = CARD_LABELS.map((label) => app.layout(`label:${label}`)!);
+  const blocks = collect(tree, "overlay-card-heroes");
+  expect(blocks).toHaveLength(CARD_LABELS.length);
+
+  const images = typeNodes(blocks[0]!, "image");
+  expect(images).toHaveLength(9);
+  for (const image of images) {
+    expect(Math.round(image.frame.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(image.frame.width)).toBeLessThanOrEqual(48);
+    expect(image.frame.x).toBeGreaterThanOrEqual(blocks[0]!.frame.x - 0.5);
+    expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(
+      blocks[0]!.frame.x + blocks[0]!.frame.width + 1,
+    );
+    expect(image.frame.y).toBeGreaterThanOrEqual(blocks[0]!.frame.y - 0.5);
+    expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(
+      blocks[0]!.frame.y + blocks[0]!.frame.height + 1,
+    );
+    expect(image.frame.x).toBeGreaterThanOrEqual(cards[0]!.x);
+    expect(image.frame.x + image.frame.width).toBeLessThanOrEqual(cards[0]!.x + cards[0]!.width + 1);
+    expect(image.frame.y + image.frame.height).toBeLessThanOrEqual(cards[0]!.y + cards[0]!.height + 1);
+  }
+  const rows = [...new Set(images.map((image) => Math.round(image.frame.y)))];
+  expect(rows).toHaveLength(2);
+  const perRow = rows
+    .map((row) => images.filter((image) => Math.round(image.frame.y) === row).length)
+    .sort((left, right) => right - left);
+  expect(perRow).toEqual([5, 4]);
+  for (const block of blocks) {
+    expect(block.frame.x).toBeGreaterThanOrEqual(0);
+    expect(block.clipped).toBe(false);
+  }
+  await app.screenshot("tmp/overlay-r6-page-panel.png");
+
+  await app.setViewport(1024, 900);
+  await app.waitUntil(() => {
+    const grid = findNode(app.layoutTree(), "overlay-comps");
+    const last = app.layout(`label:${CARD_LABELS[2]}`);
+    if (!grid || !last) return false;
+    return Math.round(grid.frame.width) < 1000 && last.x + last.width <= grid.frame.x + grid.frame.width + 1;
+  });
+  const narrowTree = app.layoutTree();
+  const narrowGrid = findNode(narrowTree, "overlay-comps")!;
+  const narrowCards = CARD_LABELS.map((label) => app.layout(`label:${label}`)!);
+  expect(new Set(narrowCards.map((card) => Math.round(card.width))).size).toBe(1);
+  expect(new Set(narrowCards.map((card) => Math.round(card.height))).size).toBe(1);
+  expect(Math.round(narrowCards[0]!.width)).toBeGreaterThanOrEqual(370);
+  expect(Math.round(narrowCards[1]!.y)).toBe(Math.round(narrowCards[0]!.y));
+  expect(Math.round(narrowCards[1]!.x)).toBeGreaterThan(Math.round(narrowCards[0]!.x));
+  expect(Math.round(narrowCards[2]!.y)).toBeGreaterThan(Math.round(narrowCards[0]!.y));
+  for (const card of narrowCards) {
+    expect(card.x + card.width).toBeLessThanOrEqual(narrowGrid.frame.x + narrowGrid.frame.width + 1);
+  }
+  const narrowImages = typeNodes(collect(narrowTree, "overlay-card-heroes")[0]!, "image");
+  expect(narrowImages).toHaveLength(9);
+  const narrowRows = new Set(narrowImages.map((image) => Math.round(image.frame.y)));
+  expect(narrowRows.size).toBe(2);
+  const narrowPerRow = [...narrowRows]
+    .map((row) => narrowImages.filter((image) => Math.round(image.frame.y) === row).length)
+    .sort((left, right) => right - left);
+  expect(narrowPerRow).toEqual([5, 4]);
+  for (const image of narrowImages) {
+    expect(Math.round(image.frame.width)).toBeGreaterThanOrEqual(44);
+  }
+  await app.screenshot("tmp/overlay-r6-card.png");
+});
+
+test("悬浮窗：下一套与上一套轮换阵容", async () => {
+  const app = await open("./OverlayHarness.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.waitUntil(() => app.accessibility("label:下一套阵容")?.disabled === false);
+  expect(app.accessibility(`label:${CARD_LABELS[0]}`)?.selected).toBe(true);
+
+  await app.press("label:下一套阵容");
+  await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[1]}`)?.selected === true);
+  expect(app.accessibility(`label:${CARD_LABELS[0]}`)?.selected).toBe(false);
+  expect(collect(app.layoutTree(), "overlay-card-heroes").length).toBe(3);
+
+  await app.press("label:下一套阵容");
+  await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[2]}`)?.selected === true);
+
+  await app.press("label:下一套阵容");
+  await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[0]}`)?.selected === true);
+
+  await app.press("label:上一套阵容");
+  await app.waitUntil(() => app.accessibility(`label:${CARD_LABELS[2]}`)?.selected === true);
+});
+
+test("悬浮窗：收藏来源显示收藏阵容并可切回强势", async () => {
+  const storage = {
+    "golden-cc.favorites.v1": JSON.stringify({
+      comps: [{ compId: "126", gameVersion: "19.2d", name: "6护卫" }],
+      official: [],
+    }),
+  };
+  const app = await open("./OverlayHarness.tsx", { ...openOptions, storage });
+  await app.waitFor("琴女17");
+  expect(collect(app.layoutTree(), "overlay-card-heroes")).toHaveLength(3);
+
+  await app.press("label:我的收藏");
+  await app.waitUntil(() => collect(app.layoutTree(), "overlay-card-heroes").length === 1);
+  expect(app.accessibility("label:第 1 套 6护卫")).not.toBeNull();
+  expect(app.accessibility("label:第 2 套 6护卫")).toBeNull();
+
+  await app.press("label:强势阵容");
+  await app.waitUntil(() => collect(app.layoutTree(), "overlay-card-heroes").length === 3);
+  expect(app.accessibility(`label:${CARD_LABELS[0]}`)).not.toBeNull();
+});
+
+test("悬浮窗：收藏为空时显示空态", async () => {
+  const app = await open("./OverlayHarness.tsx", openOptions);
+  await app.waitFor("琴女17");
+  await app.press("label:我的收藏");
+  await app.waitFor("还没有收藏阵容");
+  expect(findNode(app.layoutTree(), "overlay-comps")).toBeNull();
+});
+
+test("悬浮窗：样式与位置从存储恢复，切换样式窗口变宽且不动位置", async () => {
+  const app = await open("./OverlayHarness.tsx", {
+    ...openOptions,
+    network: richNetwork,
+    height: 1000,
+    storage: {
+      "golden-cc.overlay-style": "panel",
+      "golden-cc.overlay-origin": JSON.stringify({ x: 160, y: 120 }),
+    },
+  });
+  await app.waitFor("琴女17");
+  await app.waitUntil(() => app.accessibility("label:完整面板")?.pressed === "true");
+  const controlsHeight = Math.round(findNode(app.layoutTree(), "overlay-controls")!.frame.height);
+
+  await app.press("label:悬浮窗开关");
+  const win = app.window("overlay");
+  await app.waitUntil(() => {
+    const state = win.state();
+    return (
+      state !== null &&
+      Math.round(state.bounds.size.width) === 780 &&
+      Math.round(state.bounds.origin.x) === 160 &&
+      Math.round(state.bounds.origin.y) === 120
+    );
+  });
+
+  await app.press("label:紧凑条");
+  await app.waitUntil(() => app.accessibility("label:紧凑条")?.pressed === "true");
+  await app.waitUntil(() => Math.round(win.state()!.bounds.size.width) === 520);
+  const after = win.state()!;
+  expect(Math.round(after.bounds.origin.x)).toBe(160);
+  expect(Math.round(after.bounds.origin.y)).toBe(120);
+  expect(app.storage()["golden-cc.overlay-style"]).toBe("strip");
+  expect(Math.round(findNode(app.layoutTree(), "overlay-controls")!.frame.height)).toBe(controlsHeight);
 });
 
 test("悬浮窗：完整面板高度变化后窗口被拉回屏内", async () => {
@@ -707,42 +736,11 @@ test("悬浮窗：完整面板高度变化后窗口被拉回屏内", async () =>
   expect(Math.round(before.bounds.origin.y)).toBeLessThan(5000);
 
   await app.press("label:完整面板");
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-tabs") !== null);
+  await app.waitUntil(() => Math.round(win.state()!.bounds.size.width) === 780);
   await app.waitUntil(() => Math.round(win.state()!.bounds.origin.x) < Math.round(before.bounds.origin.x));
   const after = win.state()!;
   expect(Math.round(after.bounds.size.width)).toBe(780);
   expect(Math.round(after.bounds.origin.x)).toBeLessThan(Math.round(before.bounds.origin.x));
   expect(Math.round(after.bounds.origin.y)).toBeLessThanOrEqual(Math.round(before.bounds.origin.y));
   expect(Math.round(after.bounds.origin.y)).toBeGreaterThanOrEqual(0);
-});
-
-test("悬浮窗：样式与位置从存储恢复，切换样式不动窗口位置", async () => {
-  const app = await open("./OverlayHarness.tsx", {
-    ...openOptions,
-    network: richNetwork,
-    height: 1000,
-    storage: {
-      "golden-cc.overlay-style": "panel",
-      "golden-cc.overlay-origin": JSON.stringify({ x: 160, y: 120 }),
-    },
-  });
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null);
-  await app.waitFor("琴女17");
-  expect(findNode(app.layoutTree(), "overlay-strip")).toBeNull();
-
-  await app.press("label:悬浮窗开关");
-  const win = app.window("overlay");
-  await app.waitUntil(() => {
-    const state = win.state();
-    return state !== null && Math.round(state.bounds.origin.x) === 160 && Math.round(state.bounds.origin.y) === 120;
-  });
-  const opened = win.state()!;
-  expect(Math.round(opened.bounds.origin.x)).toBe(160);
-  expect(Math.round(opened.bounds.origin.y)).toBe(120);
-
-  await app.press("label:紧凑条");
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-strip") !== null);
-  const after = win.state()!;
-  expect(Math.round(after.bounds.origin.x)).toBe(160);
-  expect(Math.round(after.bounds.origin.y)).toBe(120);
 });

@@ -1,5 +1,5 @@
 import { effect, Image, resource, Scroll, Text, View } from "nsh";
-import { Button, Kbd, KbdGroup, ToggleGroup, ToggleGroupItem } from "nsh-ui";
+import { Button, Kbd, KbdGroup, Spinner, ToggleGroup, ToggleGroupItem } from "nsh-ui";
 import { fetchCompDetail, fetchCompRank } from "../data/dataj";
 import { loadOfficialSeason } from "../data/official";
 import type { OfficialSeason } from "../data/types";
@@ -14,7 +14,6 @@ import {
   overlayHotkeys,
   overlayIndex,
   overlayOn,
-  overlaySize,
   overlaySource,
   overlayStyle,
   overlayWindowOk,
@@ -28,9 +27,9 @@ import {
   stopOverlay,
   type OverlayComp,
 } from "../overlay";
-import { OverlayContent } from "../components/overlay/OverlayContent";
 import { boardUnitsFromComp } from "../components/compView";
 import { HeroPortrait } from "../components/HeroPortrait";
+import { EmptyHint } from "../ui/EmptyHint";
 import { PageEnter } from "../ui/PageEnter";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
@@ -39,10 +38,11 @@ import logo from "../../assets/jcc-logo.png";
 const TOGGLE_CAPS = shortcutCaps(TOGGLE_SHORTCUT);
 const NEXT_CAPS = shortcutCaps(NEXT_SHORTCUT);
 const CARD_HEROES = 10;
+const CARD_HERO_SIZE = 48;
 const CARD_HERO_COLUMNS = 5;
-const CARD_HERO_SIZE = 26;
-const CARD_HERO_HEIGHT = 64;
-const CARD_MIN_WIDTH = 240;
+const CARD_HERO_ROW = Math.round(CARD_HERO_SIZE * 1.1547);
+const CARD_HERO_HEIGHT = CARD_HERO_ROW * 2 + 4;
+const CARD_MIN_WIDTH = 300;
 
 function OverlayCompCard(props: {
   comp: OverlayComp;
@@ -62,6 +62,7 @@ function OverlayCompCard(props: {
     <Button
       variant="ghost"
       size="sm"
+      selected={props.active}
       accessibilityLabel={`第 ${props.position + 1} 套 ${props.comp.name}`}
       onPress={props.onSelect}
       class={`h-auto w-full flex-col items-start justify-start gap-2 rounded-2xl border ${
@@ -74,7 +75,7 @@ function OverlayCompCard(props: {
         class="w-full"
         style={{
           display: "grid",
-          gridTemplateColumns: `repeat(${CARD_HERO_COLUMNS}, 1fr)`,
+          gridTemplateColumns: `repeat(${CARD_HERO_COLUMNS}, minmax(0, 1fr))`,
           columnGap: 4,
           rowGap: 4,
           height: CARD_HERO_HEIGHT,
@@ -145,11 +146,23 @@ export function OverlayPage() {
     );
   };
 
+  const loading = () => overlaySource() === "rank" && rankRes.loading();
+
+  const emptyText = () => (overlaySource() === "favorites" ? "还没有收藏阵容" : "暂无阵容");
+
+  effect(() => {
+    overlayCount.set(comps().length);
+  });
+
+  effect(() => {
+    const count = comps().length;
+    if (count > 0 && overlayIndex() > count - 1) overlayIndex.set(count - 1);
+  });
+
   return (
     <PageEnter>
       <PageHeader title="悬浮窗" eyebrow="工具" />
-      <Scroll class="flex-1" contentClass="gap-4 px-6 pb-6" fadingEdgeLength={12}>
-        <View testID="overlay-controls" class="w-full flex-none">
+      <View testID="overlay-controls" class="w-full flex-none px-6 pb-4">
         <Panel class="w-full flex-row flex-wrap items-center gap-x-3 gap-y-2 p-4">
           <View class="flex-none flex-row items-center gap-2">
             <Image src={logo} accessible={false} class="size-8 flex-none rounded-lg object-contain" />
@@ -234,42 +247,47 @@ export function OverlayPage() {
             <Text class="flex-none text-xs text-muted-foreground">{statusText()}</Text>
           </If>
         </Panel>
-        </View>
-        <View testID="overlay-body" class="w-full flex-row flex-wrap items-start gap-4">
-          <View testID="overlay-preview-col" class="flex-none flex-col gap-2">
-            <Text class="text-xs font-medium leading-4 tracking-wider text-gold">预览</Text>
-            <View
-              testID="overlay-preview"
-              class="flex-none"
-              style={{ width: overlaySize().width, height: overlaySize().height }}
+      </View>
+      <Scroll class="flex-1" contentClass="px-6 pb-6" fadingEdgeLength={12}>
+        <If
+          when={comps().length > 0}
+          else={
+            <If
+              when={loading()}
+              else={
+                <View testID="overlay-empty" class="w-full flex-none">
+                  <EmptyHint text={emptyText()} />
+                </View>
+              }
             >
-              <OverlayContent />
-            </View>
+              <View class="w-full flex-none items-center justify-center py-10">
+                <Spinner size="lg" />
+              </View>
+            </If>
+          }
+        >
+          <View
+            testID="overlay-comps"
+            class="w-full"
+            style={{
+              display: "grid",
+              gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`,
+              gap: 12,
+            }}
+          >
+            <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
+              {(comp, index) => (
+                <OverlayCompCard
+                  comp={comp()}
+                  position={index()}
+                  active={index() === overlayIndex()}
+                  season={season()}
+                  onSelect={() => overlayIndex.set(index())}
+                />
+              )}
+            </Each>
           </View>
-          <If when={comps().length > 0}>
-            <View
-              testID="overlay-comps"
-              class="min-w-[240px] flex-1"
-              style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`,
-                gap: 12,
-              }}
-            >
-              <Each of={comps()} key={(comp, index) => `${comp.compId}-${index}`}>
-                {(comp, index) => (
-                  <OverlayCompCard
-                    comp={comp()}
-                    position={index()}
-                    active={index() === overlayIndex()}
-                    season={season()}
-                    onSelect={() => overlayIndex.set(index())}
-                  />
-                )}
-              </Each>
-            </View>
-          </If>
-        </View>
+        </If>
       </Scroll>
     </PageEnter>
   );
