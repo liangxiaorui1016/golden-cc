@@ -1,0 +1,48 @@
+{
+  "name": "金铲铲助手",
+  "id": "com.liangxiaorui.jccdesktop",
+  "version": "0.3.0",
+  "build": 3,
+  "icon": "assets/jcc-logo.png",
+  "appearance": "system",
+  "theme": "theme-nsh.json",
+  "window": {
+    "title": "金铲铲助手",
+    "titleBar": { "style": "hidden", "height": 40, "controls": "app" },
+    "defaultSize": { "width": 1280, "height": 820 },
+    "minSize": { "width": 1024, "height": 680 }
+  },
+  "dependencies": {
+    "nsh-ui": "^0.2.1"
+  },
+  "capabilities": {
+    "network": {
+      "hosts": [
+        "www.dataj.cc",
+        "jcc.qq.com",
+        "game.gtimg.cn",
+        "apps.game.qq.com",
+        "*.gtimg.cn",
+        "q.qlogo.cn",
+        "mlol.qt.qq.com",
+        "open.weixin.qq.com",
+        "long.open.weixin.qq.com",
+        "api.bilibili.com",
+        "*.hdslb.com",
+        "*.bilivideo.com",
+        "*.biliapi.net",
+        "*.akamaized.net",
+        "*.acgvideo.com"
+      ]
+    },
+    "openUrl": { "schemes": ["https"] },
+    "clipboard": true,
+    "windows": {
+      "kinds": ["normal", "dialog", "panel", "popup", "overlay"],
+      "levels": ["floating"],
+      "max": 2,
+      "overlay": true
+    },
+    "application": true
+  }
+}

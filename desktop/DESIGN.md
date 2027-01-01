@@ -1,5 +1,3 @@
-> **已归档（2027-01-02）**：旧的 NSH（TSX）桌面端 `desktop/` 已从仓库删除，本文件与 [README.md](README.md) 只作留档。新桌面端在 `desktop-mygo/`（Go + MyGo + CrychicUI，v0.1.0），见仓库 [README.md](../../README.md) 与 [MYGO-MIGRATION-REPORT.md](../MYGO-MIGRATION-REPORT.md)。
-
 # 金铲铲助手 · 设计说明
 
 > 目标平台：Windows 桌面（NSH 原生窗口，TSX + nsh-ui）。默认窗口 1280×820，最小窗口 1024×680。  

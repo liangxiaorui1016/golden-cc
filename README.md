@@ -10,7 +10,7 @@
 
 > 不提供逐局原始对局明细；datatft 未接入（探测期间触发过 IP 风控）。数据站都是「公开样本」口径，不等于全服结果。
 
-> 仓库同时包含 `desktop-mygo/`：**金铲铲助手** 原生桌面应用（Go + MyGo v1.0.0-beta.19 + CrychicUI，v0.1.0，自绘窗口标题栏；总览、阵容排行、数据检索、推荐阵容、公告、我的收藏、资料库、登录与我的数据、装备速查、悬浮窗、AI Skills/MCP、版本变动、设置与关于）。构建：`cd desktop-mygo && go tool mygo build -platform windows/amd64`（产出 `build/windows-amd64/` 下的 exe 与 NSIS 安装包）；测试：`cd desktop-mygo && go test ./...`（313 个测试）。旧的 NSH（TSX）桌面端已删除，其设计与说明留档在 [changeLog/legacy-nsh/](changeLog/legacy-nsh/README.md)，迁移过程见 [changeLog/MYGO-MIGRATION-REPORT.md](changeLog/MYGO-MIGRATION-REPORT.md)。
+> 仓库同时包含两个桌面端：`desktop/` 为 **金铲铲助手** NSH 原生桌面应用（v0.3.0，含金铲铲 / 云顶之弈双端切换，详见 [desktop/README.md](desktop/README.md)）；`desktop-mygo/` 为 Go + MyGo（v1.0.0-beta.19）+ CrychicUI 重写版（v0.1.0，位于 `mygo` 分支；构建 `cd desktop-mygo && go tool mygo build -platform windows/amd64`，测试 `go test ./...`，313 个测试），迁移过程见 [changeLog/MYGO-MIGRATION-REPORT.md](changeLog/MYGO-MIGRATION-REPORT.md)。
 
 > 另有独立包 `src/tft_cli`：**云顶之弈（国服）数据 CLI `tft` + MCP `tft-mcp`**（与 jcc 互不 import），详见本文下方「tft-cli」段。
 
