@@ -1,4 +1,4 @@
-import { effect, Image, resource, Text, View } from "nsh";
+import { effect, Image, resource, signal, Text, View } from "nsh";
 import { currentWindow } from "nsh/desktop";
 import { Spinner } from "nsh-ui";
 import {
@@ -22,7 +22,7 @@ import type {
   OfficialSeasonEntry,
 } from "../../data/types";
 import { favorites } from "../../favorites";
-import { formatCompact, formatNumber, formatPercent } from "../../format";
+import { formatNumber, formatPercent } from "../../format";
 import {
   OVERLAY_WINDOW_ID,
   applyOverlayHeight,
@@ -94,6 +94,7 @@ const PRIORITY_SKIP = ["基础装备", "转职纹章"];
 const SYNTHESIS_FIELDS = ["synthesis1", "synthesis2"];
 const CARRY_ROLE_MAIN = "主C";
 const CARRY_ROLE_SUB = "副C";
+const EQUIP_CARRY_LIMIT = 3;
 const LEVELING_ROWS: { level: number; round: string; gold: number }[] = [
   { level: 2, round: "1-3", gold: 0 },
   { level: 3, round: "1-4", gold: 2 },
@@ -143,7 +144,6 @@ interface OverlayRosterRow {
   hero: HeroRef;
   picture?: string;
   marks: string[];
-  gear: string;
 }
 
 interface OverlayHex {
@@ -332,14 +332,24 @@ function starMarks(stat: CompHeroStat | undefined): string[] {
   return rows.map((row) => `${row.starLevel}★ ${formatNumber(row.avgPlacement)}`);
 }
 
-function gearMark(stat: CompHeroStat | undefined): string {
-  const rows = (stat?.equipCountBreakdown ?? []).filter((row) => (row.sampleCount ?? 0) > 0);
-  if (rows.length === 0) return "";
-  const top = rows.reduce(
-    (best, row) => ((row.sampleCount ?? 0) > (best.sampleCount ?? 0) ? row : best),
-    rows[0],
-  );
-  return `${top.equipCount}件`;
+function gearCarries(detail: CompDetail): string[] {
+  const counts = new Map<string, number>();
+  const count = (key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const equip of detail.equips ?? []) {
+    const compHero = String(equip.compHeroId ?? "");
+    if (compHero) count(`c:${compHero}`);
+    else if (equip.heroId) count(`r:${String(equip.heroId)}`);
+  }
+  return detail.heroes
+    .map((hero, index) => ({
+      id: hero.id,
+      index,
+      count: counts.get(`c:${hero.id}`) ?? counts.get(`r:${String(hero.heroId)}`) ?? 0,
+    }))
+    .filter((row) => row.count > 0)
+    .sort((left, right) => right.count - left.count || left.index - right.index)
+    .slice(0, EQUIP_CARRY_LIMIT)
+    .map((row) => row.id);
 }
 
 function conditionHexes(detail: CompDetail | null, season: OfficialSeason | null): OverlayHex[] {
@@ -396,12 +406,6 @@ function groupUnits(group: BattleBuildGroup, season: OfficialSeason | null): Boa
       star: hero.heroStarNum ?? undefined,
     };
   });
-}
-
-function groupBuild(group: BattleBuildGroup) {
-  return (
-    [...(group.builds ?? [])].sort((a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0))[0] ?? null
-  );
 }
 
 function inOverlayWindow(): boolean {
@@ -482,7 +486,7 @@ function TraitCell(props: { trait: OverlayTrait }) {
 
 function StatCell(props: { stat: OverlayStat }) {
   return (
-    <View testID="overlay-stat" class="flex-none items-end gap-0.5">
+    <View testID="overlay-stat" class="w-14 flex-none items-center gap-0.5">
       <Text class="text-xs leading-4 text-muted-foreground">{props.stat.label}</Text>
       <Text class="text-sm font-semibold leading-4 tabular-nums text-gold">{props.stat.value}</Text>
     </View>
@@ -616,12 +620,9 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
 }
 
 function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
-  const build = () => groupBuild(props.group);
   const roster = () => groupUnits(props.group, props.season);
   const units = () => roster().slice(0, QUICK_BUILD_HERO_LIMIT);
   const extra = () => roster().length - units().length;
-  const win = () => finite(build()?.winRate);
-  const sample = () => finite(build()?.sampleCount);
   return (
     <View
       testID="overlay-quick-build"
@@ -635,30 +636,6 @@ function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason |
         >
           {`${props.group.peopleNum} 人成型`}
         </Text>
-        <View
-          testID="overlay-quick-build-meta"
-          class="min-w-0 flex-1 flex-row items-center justify-end gap-1"
-        >
-          <If when={win() !== null}>
-            <Text
-              testID="overlay-quick-win-rate"
-              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
-            >
-              {formatPercent(win())}
-            </Text>
-          </If>
-          <If when={sample() !== null && win() !== null}>
-            <Text class="flex-none text-xs leading-4 text-muted-foreground">·</Text>
-          </If>
-          <If when={sample() !== null}>
-            <Text
-              testID="overlay-quick-build-sample"
-              class="flex-none text-xs leading-4 tabular-nums text-muted-foreground"
-            >
-              {`${formatCompact(sample())} 场`}
-            </Text>
-          </If>
-        </View>
       </View>
       <View
         testID="overlay-quick-build-heroes"
@@ -1115,9 +1092,6 @@ function UnitRow(props: { row: OverlayRosterRow }) {
           </Text>
         )}
       </Each>
-      <If when={props.row.gear}>
-        <Text class="flex-none text-xs tabular-nums text-gold">{props.row.gear}</Text>
-      </If>
     </View>
   );
 }
@@ -1141,35 +1115,78 @@ function UnitsSection(props: { rows: OverlayRosterRow[] }) {
   );
 }
 
-function GroupCard(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
-  const build = () => groupBuild(props.group);
+function GroupCard(props: {
+  group: BattleBuildGroup;
+  season: OfficialSeason | null;
+  zoom: boolean;
+  onZoom: () => void;
+  onCollapse: () => void;
+}) {
   return (
     <View
       testID="overlay-group"
-      class="flex-none flex-col gap-1 rounded-xl border border-border bg-background p-2"
+      role={props.zoom ? undefined : "button"}
       accessibilityLabel={`${props.group.peopleNum} 人变阵`}
+      onPress={props.zoom ? undefined : props.onZoom}
+      class={`flex-none flex-col gap-1 rounded-xl border border-border bg-background p-2 ${
+        props.zoom ? "w-full" : ""
+      }`}
     >
-      <View class="flex-row items-center gap-1.5">
+      <View class="w-full flex-row items-center gap-1.5">
         <Text class="flex-none text-xs font-semibold tabular-nums text-gold">
           {`${props.group.peopleNum} 人`}
         </Text>
-        <Text testID="overlay-win-rate" class="flex-none text-xs tabular-nums text-foreground">
-          {formatPercent(build()?.winRate)}
-        </Text>
-        <Text class="flex-none text-xs tabular-nums text-muted-foreground">
-          {`${formatCompact(build()?.sampleCount)} 场`}
-        </Text>
+        <If when={props.zoom}>
+          <View class="min-w-0 flex-1 flex-row items-center justify-end">
+            <View
+              testID="overlay-group-collapse"
+              role="button"
+              accessibilityLabel="收起"
+              onPress={() => props.onCollapse()}
+              class="flex-none items-center rounded-lg bg-muted px-2 py-1"
+            >
+              <Text class="text-sm font-semibold leading-5 text-foreground">收起</Text>
+            </View>
+          </View>
+        </If>
       </View>
-      <Board units={groupUnits(props.group, props.season)} size={GROUP_BOARD} interactive={false} />
+      <Board
+        units={groupUnits(props.group, props.season)}
+        size={props.zoom ? undefined : GROUP_BOARD}
+        interactive={false}
+      />
     </View>
   );
 }
 
 function CompsSection(props: { groups: BattleBuildGroup[]; season: OfficialSeason | null }) {
+  const zoom = signal<number | null>(null);
+  const keys = () =>
+    props.groups
+      .map((group) => `${group.peopleNum}:${group.builds?.[0]?.buildKey ?? ""}`)
+      .join("|");
+  effect(() => {
+    keys();
+    zoom.set(null);
+  });
+  const shown = () => {
+    const hit = zoom();
+    if (hit === null) return props.groups;
+    const found = props.groups.find((group) => group.peopleNum === hit);
+    return found ? [found] : props.groups;
+  };
   return (
     <View testID="overlay-groups" class="w-full flex-none flex-row flex-wrap items-start gap-2">
-      <Each of={props.groups} key={(group) => group.peopleNum}>
-        {(group) => <GroupCard group={group()} season={props.season} />}
+      <Each of={shown()} key={(group) => group.peopleNum}>
+        {(group) => (
+          <GroupCard
+            group={group()}
+            season={props.season}
+            zoom={zoom() !== null}
+            onZoom={() => zoom.set(group().peopleNum ?? null)}
+            onCollapse={() => zoom.set(null)}
+          />
+        )}
       </Each>
     </View>
   );
@@ -1346,10 +1363,12 @@ export function OverlayContent() {
   const carries = () => {
     const detail = comp();
     if (!detail) return [];
-    const wanted = detail.heroes
+    const flagged = detail.heroes
       .filter((hero) => hero.isCarry || hero.isSubCarry)
       .map((hero) => hero.id);
-    return units().filter((unit) => wanted.includes(unit.key));
+    const wanted = flagged.length > 0 ? flagged : gearCarries(detail);
+    const byKey = new Map(units().map((unit) => [unit.key, unit]));
+    return wanted.map((key) => byKey.get(key)).filter((unit): unit is BoardUnit => unit !== undefined);
   };
 
   const carryCards = () => {
@@ -1358,10 +1377,11 @@ export function OverlayContent() {
       if (hero.isCarry) roles.set(hero.id, CARRY_ROLE_MAIN);
       else if (hero.isSubCarry) roles.set(hero.id, CARRY_ROLE_SUB);
     }
+    const role = (unit: BoardUnit) => roles.get(unit.key) ?? CARRY_ROLE_MAIN;
     const list = carries();
-    const main = list.filter((unit) => roles.get(unit.key) === CARRY_ROLE_MAIN);
-    const sub = list.filter((unit) => roles.get(unit.key) === CARRY_ROLE_SUB);
-    return [...main, ...sub].map((unit) => ({ unit, role: roles.get(unit.key) ?? CARRY_ROLE_MAIN }));
+    const main = list.filter((unit) => role(unit) === CARRY_ROLE_MAIN);
+    const sub = list.filter((unit) => role(unit) === CARRY_ROLE_SUB);
+    return [...main, ...sub].map((unit) => ({ unit, role: role(unit) }));
   };
 
   const roster = () => {
@@ -1373,7 +1393,6 @@ export function OverlayContent() {
       hero,
       picture: compHeroPicture(hero, season()),
       marks: starMarks(stats.find((row) => String(row.heroId) === String(hero.heroId))),
-      gear: gearMark(stats.find((row) => String(row.heroId) === String(hero.heroId))),
     }));
   };
 

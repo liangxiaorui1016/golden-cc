@@ -555,8 +555,9 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(builds.frame.x + builds.frame.width).toBeLessThanOrEqual(left.frame.x + left.frame.width + 1);
   expect(win.frame.y).toBeGreaterThanOrEqual(builds.frame.y + builds.frame.height - 1);
   expect(app.texts("id:overlay-quick-build").join(" ")).toContain("4 人成型");
-  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["79.6%"]);
-  expect(app.texts("id:overlay-quick-build").join(" ")).toContain("103 场");
+  expect(app.texts("id:overlay-quick-build").join(" ")).not.toContain("场");
+  expect(app.texts("id:overlay-quick-build").join(" ")).not.toContain("%");
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual([]);
   expect(imagesUnder(tree, "overlay-quick-builds")).toBe(2);
   expect(priorityRow.children.length).toBe(8);
   expect(app.texts("id:overlay-quick-priority").join(" ")).toContain("×4");
@@ -601,7 +602,10 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   const compsTree = app.layoutTree();
   expect(findNode(compsTree, "overlay-items")).toBeNull();
   expect(findNode(compsTree, "overlay-groups")!.children.length).toBe(1);
-  expect(app.texts("id:overlay-win-rate")).toEqual(["79.6%"]);
+  expect(app.texts("id:overlay-win-rate")).toEqual([]);
+  expect(app.texts("id:overlay-groups").join(" ")).toContain("4 人");
+  expect(app.texts("id:overlay-groups").join(" ")).not.toContain("%");
+  expect(app.texts("id:overlay-groups").join(" ")).not.toContain("场");
   expect(imagesUnder(compsTree, "overlay-groups")).toBeGreaterThanOrEqual(2);
   await app.screenshot("tmp/round7/quick2-comps.png");
 
@@ -617,6 +621,7 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(unitsTree, "overlay-dist")).toBeNull();
   expect(collect(unitsTree, "overlay-unit")).toHaveLength(9);
   expect(app.texts("id:overlay-star")).toEqual(["1★ 5.44"]);
+  expect(app.texts("id:overlay-units").join(" ")).not.toContain("件");
   await app.screenshot("tmp/round7/quick2-units.png");
 });
 
@@ -655,6 +660,15 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
     expect(node.frame.y).toBeGreaterThanOrEqual(core.frame.y - 1);
     expect(node.frame.y + node.frame.height).toBeLessThanOrEqual(core.frame.y + core.frame.height + 1);
   }
+  expect(new Set(statNodes.map((node) => Math.round(node.frame.width))).size).toBe(1);
+  for (const node of statNodes) {
+    const center = node.frame.x + node.frame.width / 2;
+    const cells = (node.children ?? []).filter((child) => child.type === "text");
+    expect(cells).toHaveLength(2);
+    for (const cell of cells) {
+      expect(Math.abs(cell.frame.x + cell.frame.width / 2 - center)).toBeLessThanOrEqual(1);
+    }
+  }
   expect(stats.frame.x + stats.frame.width).toBeLessThanOrEqual(card.frame.x + card.frame.width - 11);
 
   const coreCells = findNode(tree, "overlay-heroes")!.children ?? [];
@@ -674,13 +688,14 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   const buildTexts = app.texts("id:overlay-quick-build");
   expect(buildTexts).toHaveLength(4);
   expect(buildTexts[0]).toContain("10 人成型");
-  expect(buildTexts[0]).toContain("156 场");
-  expect(buildTexts[0]).not.toContain("%");
   expect(buildTexts[1]).toContain("6 人成型");
-  expect(buildTexts[1]).toContain("64 场");
-  expect(buildTexts[1]).toContain("82.8%");
-  for (const text of buildTexts) expect(text).not.toContain("均排");
-  expect(app.texts("id:overlay-quick-win-rate")).toEqual(["82.8%", "90.2%", "76.2%"]);
+  for (const text of buildTexts) {
+    expect(text).not.toContain("场");
+    expect(text).not.toContain("%");
+    expect(text).not.toContain("均排");
+  }
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual([]);
+  expect(app.texts("id:overlay-quick-build-sample")).toEqual([]);
   expect(app.texts().join(" ")).not.toContain("—");
 
   const buildPeople = collect(tree, "overlay-quick-build-people");
@@ -688,22 +703,7 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   for (const node of buildPeople) {
     expect(Math.abs(node.frame.x - left.frame.x)).toBeLessThanOrEqual(0.5);
   }
-  const buildMeta = collect(tree, "overlay-quick-build-meta");
-  expect(buildMeta).toHaveLength(4);
-  const metaRight = left.frame.x + left.frame.width;
-  for (let index = 0; index < buildMeta.length; index += 1) {
-    expect(Math.abs(buildMeta[index]!.frame.x + buildMeta[index]!.frame.width - metaRight)).toBeLessThanOrEqual(1);
-    expect(Math.abs(buildMeta[index]!.frame.y - buildPeople[index]!.frame.y)).toBeLessThanOrEqual(0.5);
-    expect(buildMeta[index]!.frame.x).toBeGreaterThanOrEqual(
-      buildPeople[index]!.frame.x + buildPeople[index]!.frame.width,
-    );
-  }
-  expect(app.texts("id:overlay-quick-build-sample")).toEqual([
-    "156 场",
-    "64 场",
-    "133 场",
-    "143 场",
-  ]);
+  expect(collect(tree, "overlay-quick-build-meta")).toHaveLength(0);
   const buildRows = collect(tree, "overlay-quick-build-heroes");
   expect(buildRows.map((row) => (row.children ?? []).length)).toEqual([10, 6, 5, 4]);
   for (const row of buildRows) {
@@ -907,7 +907,7 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   await app.screenshot("tmp/round7/quick5-dark.png");
 });
 
-test("悬浮窗内容：只有主C时出一张主C卡，主C副C都没有时整块不渲染", async () => {
+test("悬浮窗内容：只有主C时出一张主C卡", async () => {
   const soloDetail = {
     ...realDetail,
     heroes: realDetail.heroes.map((hero) => ({
@@ -940,32 +940,161 @@ test("悬浮窗内容：只有主C时出一张主C卡，主C副C都没有时整�
   );
 });
 
-test("悬浮窗内容：主C与副C旗标都没有时主C块不渲染、装备块占满右栏", async () => {
-  const noCarryDetail = {
+test("悬浮窗内容：无旗标阵容按装备件数出主C块（卡密95）", async () => {
+  const kamiDetail = {
     ...realDetail,
-    heroes: realDetail.heroes.map((hero) => ({ ...hero, isCarry: false, isSubCarry: false })),
+    name: "卡密95",
+    heroes: [
+      { id: "9301", heroId: "7553", heroName: "崔斯特", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 5, heroStarNum: 2, position: "4,3" },
+      { id: "9302", heroId: "5563", heroName: "史密奇", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 4, heroStarNum: 2, position: "4,5" },
+      { id: "9303", heroId: "2563", heroName: "约里克", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 2, heroStarNum: 3, position: "1,2" },
+      { id: "9304", heroId: "3557", heroName: "梅尔", heroType: 0, isCarry: false, isSubCarry: false, isCore: false, price: 3, heroStarNum: 2, position: "3,5" },
+    ],
+    equips: [
+      { heroId: "7553", equipId: "2025", compHeroId: "9301" },
+      { heroId: "7553", equipId: "2034", compHeroId: "9301" },
+      { heroId: "7553", equipId: "2028", compHeroId: "9301" },
+      { heroId: "5563", equipId: "2010", compHeroId: "9302" },
+      { heroId: "5563", equipId: "2012", compHeroId: "9302" },
+      { heroId: "5563", equipId: "2006", compHeroId: "9302" },
+      { heroId: "2563", equipId: "2022", compHeroId: "9303" },
+      { heroId: "2563", equipId: "2024", compHeroId: "9303" },
+      { heroId: "2563", equipId: "2038", compHeroId: "9303" },
+      { heroId: "3557", equipId: "2025", compHeroId: "9304" },
+      { heroId: "3557", equipId: "2038", compHeroId: "9304" },
+    ],
   };
-  const noCarryNetwork = {
+  const kamiNetwork = {
     ...realNetwork,
     [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: {
-      body: { code: 200, data: noCarryDetail },
+      body: { code: 200, data: kamiDetail },
     },
   };
   const app = await open("./OverlayContentHarness.tsx", {
     ...openOptions,
-    network: noCarryNetwork,
+    network: kamiNetwork,
     height: 1400,
     storage: { "golden-cc.overlay-style": "panel" },
   });
-  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-priority") !== null);
+  await app.waitFor("琴女17");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-carries") !== null);
+  const tree = app.layoutTree();
+  expect(findNode(tree, "overlay-quick-carries-title")).not.toBeNull();
+  const carries = collect(tree, "overlay-quick-carry");
+  expect(carries).toHaveLength(3);
+  expect(app.texts("id:overlay-quick-carry-role")).toEqual(["主C", "主C", "主C"]);
+  expect(app.accessibility("label:崔斯特 主C")).not.toBeNull();
+  expect(app.accessibility("label:史密奇 主C")).not.toBeNull();
+  expect(app.accessibility("label:约里克 主C")).not.toBeNull();
+  expect(app.accessibility("label:梅尔 主C")).toBeNull();
+  expect(app.texts("id:overlay-quick-carries").join(" ")).not.toContain("梅尔");
+});
+
+test("悬浮窗内容：旗标与装备记录都没有时主C块不渲染", async () => {
+  const bareDetail = {
+    ...realDetail,
+    heroes: realDetail.heroes.map((hero) => ({ ...hero, isCarry: false, isSubCarry: false })),
+    equips: [],
+  };
+  const bareNetwork = {
+    ...realNetwork,
+    [`GET ${DATAJ}/comp/150?setId=19&gameVersion=19.2d`]: {
+      body: { code: 200, data: bareDetail },
+    },
+  };
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: bareNetwork,
+    height: 1400,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-lower") !== null);
   await app.waitFor("label:爵士乐 激活 4");
   const tree = app.layoutTree();
-  const right = findNode(tree, "overlay-quick-right")!;
   expect(findNode(tree, "overlay-quick-carries-block")).toBeNull();
+  expect(findNode(tree, "overlay-quick-priority")).toBeNull();
   expect(collect(tree, "overlay-quick-carry")).toHaveLength(0);
-  expect(app.texts().join(" ")).not.toContain("主C");
-  const priorityBlock = findNode(tree, "overlay-quick-priority")!;
-  expect(Math.abs(priorityBlock.frame.width - right.frame.width)).toBeLessThanOrEqual(1);
+  expect(app.texts("id:overlay-quick").join(" ")).not.toContain("主C");
+});
+
+test("悬浮窗内容：速览变阵行、变阵分区与英雄分区都不带场次胜率与装备件数", async () => {
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: realNetwork,
+    height: 1400,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-builds") !== null);
+  await app.waitFor("label:爵士乐 激活 4");
+  const buildText = app.texts("id:overlay-quick-build").join(" ");
+  expect(buildText).toContain("人成型");
+  expect(buildText).not.toContain("场");
+  expect(buildText).not.toContain("%");
+  expect(buildText).not.toContain("·");
+  expect(app.texts("id:overlay-quick-win-rate")).toEqual([]);
+  expect(app.texts("id:overlay-quick-build-sample")).toEqual([]);
+
+  await app.press("label:变阵");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-groups") !== null);
+  const compsText = app.texts("id:overlay-groups").join(" ");
+  expect(compsText).toContain("10 人");
+  expect(compsText).not.toContain("%");
+  expect(compsText).not.toContain("场");
+  expect(collect(app.layoutTree(), "overlay-win-rate")).toHaveLength(0);
+
+  await app.press("label:英雄");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-units") !== null);
+  const unitsText = app.texts("id:overlay-units").join(" ");
+  expect(unitsText.length).toBeGreaterThan(0);
+  expect(unitsText).not.toContain("件");
+  expect(app.texts("id:overlay-star").length).toBeGreaterThanOrEqual(1);
+});
+
+test("悬浮窗内容：变阵卡片点开放大占满面板宽，收起回列表，切分区重置", async () => {
+  const app = await open("./OverlayContentHarness.tsx", {
+    ...openOptions,
+    network: realNetwork,
+    height: 1400,
+    storage: { "golden-cc.overlay-style": "panel" },
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick-builds") !== null);
+  await app.waitFor("label:爵士乐 激活 4");
+
+  await app.press("label:变阵");
+  await app.waitUntil(() => collect(app.layoutTree(), "overlay-group").length === 4);
+  const listTree = app.layoutTree();
+  const grid = findNode(listTree, "overlay-groups")!;
+  const small = collect(listTree, "overlay-group");
+  const smallWidth = small[0]!.frame.width;
+  const smallBoard = small[0]!.children[1]!;
+  expect(smallWidth).toBeLessThan(grid.frame.width / 2);
+  expect(app.accessibility("label:收起")).toBeNull();
+
+  await app.press("label:10 人变阵");
+  await app.waitUntil(() => app.accessibility("label:收起") !== null);
+  const zoomTree = app.layoutTree();
+  const zoomed = collect(zoomTree, "overlay-group");
+  expect(zoomed).toHaveLength(1);
+  expect(Math.abs(zoomed[0]!.frame.width - findNode(zoomTree, "overlay-groups")!.frame.width)).toBeLessThanOrEqual(1);
+  expect(zoomed[0]!.frame.width).toBeGreaterThan(smallWidth * 2);
+  expect(zoomed[0]!.children[1]!.frame.width).toBeGreaterThan(smallBoard.frame.width * 2);
+  expect(app.texts("id:overlay-group-collapse")).toEqual(["收起"]);
+
+  await app.press("label:收起");
+  await app.waitUntil(() => collect(app.layoutTree(), "overlay-group").length === 4);
+  expect(app.accessibility("label:收起")).toBeNull();
+  expect(
+    Math.abs(collect(app.layoutTree(), "overlay-group")[0]!.frame.width - smallWidth),
+  ).toBeLessThanOrEqual(1);
+
+  await app.press("label:10 人变阵");
+  await app.waitUntil(() => app.accessibility("label:收起") !== null);
+  await app.press("label:速览");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-quick") !== null);
+  await app.press("label:变阵");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-groups") !== null);
+  expect(collect(app.layoutTree(), "overlay-group")).toHaveLength(4);
+  expect(app.accessibility("label:收起")).toBeNull();
 });
 
 test("悬浮窗内容：完整面板 780 宽下棋盘与官方图片都在卡片内", async () => {
