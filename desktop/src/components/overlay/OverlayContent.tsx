@@ -319,11 +319,18 @@ function priorityBasics(season: OfficialSeason | null, equips: EquipRef[]): Prio
 
 function starMarks(stat: CompHeroStat | undefined): string[] {
   const rows = (stat?.starBreakdown ?? [])
-    .filter((row) => typeof row.avgPlacement === "number" && Number.isFinite(row.avgPlacement))
     .filter((row) => (row.playRate ?? 0) >= STAR_PLAY_RATE || row.starLevel === 1)
-    .sort((a, b) => a.starLevel - b.starLevel)
+    .sort((a, b) => a.starLevel - b.starLevel);
+  const placed = rows
+    .filter((row) => typeof row.avgPlacement === "number" && Number.isFinite(row.avgPlacement))
     .slice(0, 3);
-  return rows.map((row) => `${row.starLevel}★ ${formatNumber(row.avgPlacement)}`);
+  if (placed.length > 0) {
+    return placed.map((row) => `${row.starLevel}★ ${formatNumber(row.avgPlacement)}`);
+  }
+  const best = rows
+    .filter((row) => typeof row.playRate === "number" && Number.isFinite(row.playRate))
+    .sort((a, b) => (b.playRate ?? 0) - (a.playRate ?? 0))[0];
+  return best ? [`${best.starLevel}★ ${formatPercent(best.playRate)}`] : [];
 }
 
 function gearCarries(detail: CompDetail): string[] {

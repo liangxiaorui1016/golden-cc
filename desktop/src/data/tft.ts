@@ -242,6 +242,31 @@ function trackInflight<K, V>(map: Map<K, Promise<V>>, key: K, task: Promise<V>):
   return task;
 }
 
+function sharedTask<K, V>(map: Map<K, Promise<V>>, key: K, run: () => Promise<V>): Promise<V> {
+  const running = map.get(key);
+  if (running) return running;
+  return trackInflight(map, key, run());
+}
+
+function abortableTask<T>(task: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return task;
+  if (signal.aborted) return Promise.reject(new Error("请求已取消"));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new Error("请求已取消"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    void task.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 const proxyCache = new Map<string, TimedEntry<unknown>>();
 const proxyInflight = new Map<string, Promise<unknown>>();
 
@@ -259,18 +284,17 @@ async function cachedProxy(
   versionId: string = TFT_VERSION_ID,
   signal?: AbortSignal,
 ): Promise<unknown> {
+  if (signal?.aborted) throw new Error("请求已取消");
   const key = `${versionId}|${alias}|${proxyQueryOf(params)}`;
   const hit = proxyCache.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.value;
-  const running = proxyInflight.get(key);
-  if (running) return running;
-  const task = (async () => {
-    const value = await tftProxy(alias, params, versionId, signal);
+  const task = sharedTask(proxyInflight, key, async () => {
+    const value = await tftProxy(alias, params, versionId);
     proxyCache.set(key, { at: Date.now(), value });
     trimCache(proxyCache, TFT_CACHE_LIMIT);
     return value;
-  })();
-  return trackInflight(proxyInflight, key, task);
+  });
+  return abortableTask(task, signal);
 }
 
 function isoDate(date: Date): string {
@@ -469,17 +493,16 @@ function rowsOfPayload(payload: unknown): Record<string, unknown>[] {
 }
 
 async function staticRowsOf(kind: StaticKind, signal?: AbortSignal): Promise<Record<string, unknown>[]> {
+  if (signal?.aborted) throw new Error("请求已取消");
   const hit = staticRows.get(kind);
   if (hit && Date.now() - hit.at < TFT_STATIC_TTL) return hit.value;
-  const running = staticInflight.get(kind);
-  if (running) return running;
-  const task = (async () => {
-    const payload = await fetchJson<unknown>(STATIC_URLS[kind], { signal });
+  const task = sharedTask(staticInflight, kind, async () => {
+    const payload = await fetchJson<unknown>(STATIC_URLS[kind]);
     const rows = rowsOfPayload(payload);
     staticRows.set(kind, { at: Date.now(), value: rows });
     return rows;
-  })();
-  return trackInflight(staticInflight, kind, task);
+  });
+  return abortableTask(task, signal);
 }
 
 function alphaKey(value: unknown): string {
@@ -623,16 +646,15 @@ function buildHexIndex(rows: Record<string, unknown>[]): Map<string, Record<stri
 }
 
 async function tftStaticIndex(signal?: AbortSignal): Promise<StaticIndex> {
+  if (signal?.aborted) throw new Error("请求已取消");
   if (staticIndex && Date.now() - staticIndex.at < TFT_STATIC_TTL) return staticIndex.value;
-  const running = staticIndexInflight.get("index");
-  if (running) return running;
-  const task = (async () => {
+  const task = sharedTask(staticIndexInflight, "index", async () => {
     const [chess, equips, hexes, jobs, races] = await Promise.all([
-      staticRowsOf("chess", signal),
-      staticRowsOf("equips", signal),
-      staticRowsOf("hexes", signal),
-      staticRowsOf("jobs", signal),
-      staticRowsOf("races", signal),
+      staticRowsOf("chess"),
+      staticRowsOf("equips"),
+      staticRowsOf("hexes"),
+      staticRowsOf("jobs"),
+      staticRowsOf("races"),
     ]);
     const index: StaticIndex = {
       hero: buildHeroIndex(chess),
@@ -642,8 +664,8 @@ async function tftStaticIndex(signal?: AbortSignal): Promise<StaticIndex> {
     };
     staticIndex = { at: Date.now(), value: index };
     return index;
-  })();
-  return trackInflight(staticIndexInflight, "index", task);
+  });
+  return abortableTask(task, signal);
 }
 
 function lookupRow(
@@ -1082,6 +1104,7 @@ function collectEquipRow(
   avgPlacement: number | null,
   top4Rate: number | null,
   topRate: number | null,
+  playRate: number | null = null,
 ): void {
   if (!equipId) return;
   let bucket = buckets.get(equipId);
@@ -1096,6 +1119,7 @@ function collectEquipRow(
     ["avgPlacement", avgPlacement],
     ["top4Rate", top4Rate],
     ["topRate", topRate],
+    ["playRate", playRate],
   ] as [string, number | null][]) {
     if (value === null) continue;
     const entry = bucket.weighted.get(field) ?? { total: 0, weight: 0 };
@@ -1123,6 +1147,7 @@ function detailEquips(
           asFloat(row.avg_rank, 3),
           asPercent(row.top_4_rate),
           asPercent(row.top_1_rate),
+          asPercent(row.use_rate),
         );
       }
     }
@@ -1136,6 +1161,7 @@ function detailEquips(
         asFloat(equip.avg_rank, 3),
         null,
         null,
+        asPercent(equip.use_rate),
       );
     }
   }
@@ -1151,7 +1177,7 @@ function detailEquips(
       topRate: null,
     };
     if (info?.picture) stat.picture = info.picture;
-    for (const field of ["avgPlacement", "top4Rate", "topRate"] as const) {
+    for (const field of ["playRate", "avgPlacement", "top4Rate", "topRate"] as const) {
       const entry = bucket.weighted.get(field);
       stat[field] = entry && entry.weight > 0 ? round(entry.total / entry.weight, 4) : null;
     }

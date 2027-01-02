@@ -136,7 +136,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
 
       <If when={detail.error()}>
         {(error) => (
-          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4 w-auto">
             <AlertTitle>阵容详情加载失败</AlertTitle>
             <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>

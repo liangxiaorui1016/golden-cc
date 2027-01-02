@@ -1,5 +1,5 @@
 /** 英雄/装备/海克斯/羁绊资料库：真实图片 + 虚拟化数据表、搜索、排序与独立状态；装备/海克斯/羁绊支持悬浮预览与详情。 */
-import { computed, effect, linkedSignal, List, resource, signal, Text, View, type JSX } from "nsh";
+import { computed, effect, linkedSignal, List, resource, signal, Text, untracked, View, type JSX } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -340,8 +340,13 @@ export function StatsPage(props: { kind: StatsKind }) {
     }
   });
 
+  const augmentStamp = signal(untracked(() => augment().stamp));
   effect(() => {
-    if (augment().stamp > 0) data.refetch();
+    const stamp = augment().stamp;
+    if (stamp > untracked(augmentStamp)) {
+      augmentStamp.set(stamp);
+      data.refetch();
+    }
   });
 
   const selectedRow = computed(() => {
@@ -446,7 +451,7 @@ export function StatsPage(props: { kind: StatsKind }) {
 
         <If when={data.error()}>
           {(error) => (
-            <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
+            <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4 w-auto">
               <AlertTitle>{meta().noun}数据加载失败</AlertTitle>
               <AlertDescription>{errorText(error())}</AlertDescription>
               <AlertAction>
