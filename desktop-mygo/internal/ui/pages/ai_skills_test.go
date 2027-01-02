@@ -1,7 +1,7 @@
 package pages
 
 import (
-	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -10,6 +10,35 @@ import (
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
+
+type testAiKV struct {
+	mu    sync.Mutex
+	items map[string]string
+}
+
+func newTestAiKV() *testAiKV {
+	return &testAiKV{items: map[string]string{}}
+}
+
+func (k *testAiKV) Get(key string) (string, bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	value, ok := k.items[key]
+	return value, ok
+}
+
+func (k *testAiKV) Set(key, value string) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.items[key] = value
+	return nil
+}
+
+func aiTestApp(kv *testAiKV) *app.App {
+	a := app.New()
+	a.SetAiStore(app.NewAiStore(kv))
+	return a
+}
 
 func waitSeasonLoaded(t *testing.T, tester *ui.Tester) {
 	t.Helper()
@@ -29,7 +58,8 @@ func waitSeasonLoaded(t *testing.T, tester *ui.Tester) {
 func aiSkillsTester(t *testing.T) (*ui.Tester, *app.App) {
 	t.Helper()
 	useLaneFNetwork(t, equipQuickRoutes())
-	a := app.New()
+	t.Cleanup(data.ResetCompTrendCache)
+	a := aiTestApp(newTestAiKV())
 	tester := pageTester(t, func() {
 		AiSkills(a)
 	})
@@ -38,58 +68,84 @@ func aiSkillsTester(t *testing.T) (*ui.Tester, *app.App) {
 	return tester, a
 }
 
-func TestAiSkillsCardsAndCopy(t *testing.T) {
-	tester, _ := aiSkillsTester(t)
-	waitText(t, tester, "点一下卡片，把提示词复制给 AI。")
-	waitText(t, tester, "先在 MCP 页接入数据，再复制提示词发送。")
+func TestAiSkillsCardsOpenSkillPage(t *testing.T) {
+	tester, a := aiSkillsTester(t)
+	for _, gone := range []string{
+		"点开卡片，用 AI 直接分析；也可以设成每天定时分析。",
+		"AI 分析在设置页配置模型后可用。",
+		"去设置",
+	} {
+		if tester.HasText(gone) {
+			t.Errorf("技能列表页不该再写 %q", gone)
+		}
+	}
 	for _, name := range []string{"版本强势阵容", "装备分配", "海克斯选择", "过渡与节奏", "手牌反查", "对局复盘"} {
 		waitText(t, tester, name)
 	}
 	waitText(t, tester, "主C / 副C / 前排装备优先级")
-	if err := tester.Click("复制版本强势阵容提示词"); err != nil {
+	if err := tester.Click("进入装备分配技能页"); err != nil {
 		t.Fatalf("点技能卡片：%v", err)
 	}
-	waitText(t, tester, "已复制提示词")
-	if got := tester.Clipboard(); got != data.AiSkills[0].Prompt {
-		t.Errorf("剪贴板内容不符：%q", got)
+	if got := a.Current(); got.Name != app.NavAiSkill || got.SkillID != "equip-plan" {
+		t.Fatalf("路由 = %+v，want skill equip-plan", got)
 	}
-	if err := tester.Click("复制海克斯选择提示词"); err != nil {
+	if got := a.ActiveNav(); got != "ai-skills" {
+		t.Errorf("侧栏高亮应留在 ai-skills，实际 %q", got)
+	}
+	if tester.HasText("已复制提示词") {
+		t.Errorf("不该再复制提示词")
+	}
+	if err := tester.Click("进入手牌反查技能页"); err != nil {
 		t.Fatalf("点另一张卡片：%v", err)
 	}
-	waitText(t, tester, "已复制提示词")
-	if got := tester.Clipboard(); got != data.AiSkills[2].Prompt {
-		t.Errorf("剪贴板内容不符：%q", got)
+	if got := a.Current().SkillID; got != "reverse-comp" {
+		t.Fatalf("技能 id = %q，want reverse-comp", got)
 	}
 	if word := hasAnyText(tester, bannedWords()); word != "" {
 		t.Errorf("出现禁用词 %q", word)
 	}
 }
 
-func TestAiSkillsHoverPreviewAndMcpShortcut(t *testing.T) {
+func TestAiSkillsHoverPreview(t *testing.T) {
 	tester, a := aiSkillsTester(t)
-	if err := tester.Hover("复制版本强势阵容提示词"); err != nil {
+	if err := tester.Hover("进入版本强势阵容技能页"); err != nil {
 		t.Fatalf("悬停技能卡片：%v", err)
 	}
 	tester.Frame()
 	tester.Advance(300 * time.Millisecond)
-	waitText(t, tester, "点击卡片复制提示词")
 	waitText(t, tester, "核心英雄、主C装备、成型人口")
-	if err := tester.Click("去 MCP"); err != nil {
-		t.Fatalf("点去 MCP：%v", err)
+	if tester.HasText("点击卡片进入技能页") {
+		t.Errorf("悬停卡不该再写点击说明")
 	}
-	if current := a.Current(); current.Name != app.NavAiMcp {
-		t.Errorf("路由 = %+v", current)
+	if err := tester.Click("进入装备分配技能页"); err != nil {
+		t.Fatalf("点技能卡片：%v", err)
+	}
+	if got := a.Current(); got.Name != app.NavAiSkill || got.SkillID != "equip-plan" {
+		t.Fatalf("路由 = %+v，want skill equip-plan", got)
 	}
 }
 
-func TestAiSkillsCopyFailureToast(t *testing.T) {
-	tester, _ := aiSkillsTester(t)
-	tester.FailClipboard(errors.New("clipboard refused"))
-	if err := tester.Click("复制对局复盘提示词"); err != nil {
-		t.Fatalf("点技能卡片：%v", err)
+func TestAiSkillsCardShowsScheduleAndLastRun(t *testing.T) {
+	useLaneFNetwork(t, equipQuickRoutes())
+	kv := newTestAiKV()
+	a := aiTestApp(kv)
+	store := a.Ai()
+	if err := store.SaveSkillState("pacing", app.AiSkillState{
+		ScheduleOn:   true,
+		ScheduleTime: "07:30",
+		Results: []app.AiRunResult{{
+			At:      "2027-01-02 08:00",
+			Model:   "deepseek-chat",
+			Text:    "先稳血量",
+			Summary: "先稳血量",
+		}},
+	}); err != nil {
+		t.Fatalf("准备技能状态失败：%v", err)
 	}
-	waitText(t, tester, "复制失败，请手动选择提示词")
-	if got := tester.Clipboard(); got == data.AiSkills[5].Prompt {
-		t.Errorf("失败时不该写进剪贴板")
-	}
+	tester := pageTester(t, func() {
+		AiSkills(a)
+	})
+	waitText(t, tester, "AI Skills")
+	waitSeasonLoaded(t, tester)
+	waitText(t, tester, "每天 07:30 · 上次分析 01-02 08:00")
 }

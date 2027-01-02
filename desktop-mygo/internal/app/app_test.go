@@ -7,14 +7,14 @@ import (
 )
 
 var routeNames = []RouteName{
-	NavHome, NavComps, NavComp, NavExplorer, NavOfficial, NavOfficialDetail, NavHexDetail,
+	NavHome, NavComps, NavTrend, NavComp, NavExplorer, NavOfficial, NavOfficialDetail, NavHexDetail,
 	NavNews, NavNewsDetail, NavChanges, NavFavorites, NavProfile, NavStats,
-	NavAiSkills, NavAiMcp, NavAbout, NavSettings, NavEquipQuick, NavOverlay,
+	NavAiSkills, NavAiSkill, NavAiMcp, NavAbout, NavSettings, NavEquipQuick, NavOverlay,
 }
 
 func TestRouteNames(t *testing.T) {
-	if len(routeNames) != 19 {
-		t.Fatalf("routes = %d, want 19", len(routeNames))
+	if len(routeNames) != 21 {
+		t.Fatalf("routes = %d, want 21", len(routeNames))
 	}
 	seen := map[RouteName]bool{}
 	for _, n := range routeNames {
@@ -49,8 +49,8 @@ func TestNavGroupsRoundTrip(t *testing.T) {
 			t.Errorf("nav %q -> route %v -> key %q", e.ID, r.Name, got)
 		}
 	}
-	if len(entries) != 18 {
-		t.Errorf("nav entries = %d, want 18", len(entries))
+	if len(entries) != 19 {
+		t.Errorf("nav entries = %d, want 19", len(entries))
 	}
 }
 
@@ -80,10 +80,12 @@ func TestGoSetsRoute(t *testing.T) {
 		{func() { a.EquipQuick() }, NavEquipQuick, "equip-quick", ""},
 		{func() { a.Overlay() }, NavOverlay, "overlay", ""},
 		{func() { a.AiSkills() }, NavAiSkills, "ai-skills", ""},
+		{func() { a.OpenAiSkill("equip-plan") }, NavAiSkill, "ai-skills", ""},
 		{func() { a.AiMcp() }, NavAiMcp, "ai-mcp", ""},
 		{func() { a.Settings() }, NavSettings, "settings", ""},
 		{func() { a.About() }, NavAbout, "about", ""},
 		{func() { a.Comps() }, NavComps, "comps", ""},
+		{func() { a.Trend() }, NavTrend, "trend", ""},
 	}
 	for _, c := range cases {
 		c.go_()
@@ -101,6 +103,61 @@ func TestGoSetsRoute(t *testing.T) {
 		a.GoNav(k)
 		if want := RouteForNav(k); a.Current() != want {
 			t.Errorf("GoNav %q = %v, want %v", k, a.Current(), want)
+		}
+	}
+}
+
+func TestOpenCompRecordsBack(t *testing.T) {
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	a := New()
+	a.Trend()
+	a.OpenComp("c1", "19.2d", "天选骑士")
+	if got := a.Current().Back; got != "trend" {
+		t.Fatalf("back = %q, want %q", got, "trend")
+	}
+	a.OpenComp("c2", "19.2d", "原地重进")
+	if got := a.Current().Back; got != "trend" {
+		t.Fatalf("reopen back = %q, want %q", got, "trend")
+	}
+	a.Back()
+	if got := a.Current().Name; got != NavTrend {
+		t.Fatalf("route = %v, want %v", got, NavTrend)
+	}
+	a.Explorer()
+	a.OpenComp("c3", "19.2d", "数据检索来源")
+	a.Back()
+	if got := a.Current().Name; got != NavExplorer {
+		t.Fatalf("route = %v, want %v", got, NavExplorer)
+	}
+	a.Comps()
+	a.OpenComp("c4", "19.2d", "阵容排行来源")
+	if got := a.Current().Back; got != "comps" {
+		t.Fatalf("back = %q, want %q", got, "comps")
+	}
+	a.Back()
+	if got := a.Current().Name; got != NavComps {
+		t.Fatalf("route = %v, want %v", got, NavComps)
+	}
+	a.Go(Route{Name: NavComp, CompID: "c5"})
+	a.Back()
+	if got := a.Current().Name; got != NavComps {
+		t.Fatalf("empty back route = %v, want %v", got, NavComps)
+	}
+}
+
+func TestNavLabel(t *testing.T) {
+	cases := map[string]string{
+		"comps":     "阵容排行",
+		"trend":     "阵容趋势",
+		"home":      "总览",
+		"explorer":  "数据检索",
+		"favorites": "我的收藏",
+		"":          "阵容排行",
+		"unknown":   "阵容排行",
+	}
+	for key, want := range cases {
+		if got := NavLabel(key); got != want {
+			t.Errorf("NavLabel %q = %q, want %q", key, got, want)
 		}
 	}
 }

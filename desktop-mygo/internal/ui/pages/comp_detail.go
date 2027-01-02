@@ -29,6 +29,7 @@ const (
 	compDetailCopyLabel = "复制阵容码"
 	compDetailCopyOK    = "已复制阵容码"
 	compDetailCopyEmpty = "复制失败，请手动选择阵容码"
+	compDetailBackPre   = "返回"
 
 	compDetailFavoriteLabel   = "收藏"
 	compDetailUnfavoriteLabel = "取消收藏"
@@ -117,7 +118,7 @@ type compFavorite struct {
 	Toggle    func()
 }
 
-func compDetailHeader(state compDetailKey, title string, onBack func(), onCopy func(), favorite compFavorite) ui.Element {
+func compDetailHeader(state compDetailKey, title string, backLabel string, onBack func(), onCopy func(), favorite compFavorite) ui.Element {
 	name := title
 	meta := compDetailWaiting
 	code := ""
@@ -142,7 +143,7 @@ func compDetailHeader(state compDetailKey, title string, onBack func(), onCopy f
 		s.BorderWidth(s.Pad(0, 0, 1, 0)),
 		s.BorderColor(s.Palette.Border),
 	)).Children(func() {
-		button.IconButton("返回阵容排行", "chevron-left", onBack)
+		button.IconButton(backLabel, "chevron-left", onBack)
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
 				ui.Text(name).Style(s.Of(
@@ -754,6 +755,8 @@ func CompDetail(a *app.App) ui.Element {
 	compID := route.CompID
 	gameVersion := route.GameVersion
 	title := route.Title
+	backLabel := compDetailBackPre + app.NavLabel(route.Back)
+	back := func() { a.Back() }
 	detail := newResource(func(ctx context.Context) (data.CompDetail, error) {
 		return data.FetchCompDetail(ctx, compID, gameVersion, data.DefaultSetID, false)
 	})
@@ -833,7 +836,7 @@ func CompDetail(a *app.App) ui.Element {
 	}
 	return components.PageEnter(func() {
 		ui.DynamicOn(state, func(current compDetailKey) {
-			compDetailHeader(current, title, a.Comps, copyCode, favorite)
+			compDetailHeader(current, title, backLabel, back, copyCode, favorite)
 		})
 		ui.DynamicOn(func() compDetailKey { return state() }, func(current compDetailKey) {
 			compDetailState(current, copyCode, detail.reload, season, heroes, hexes, equips, builds, trend)

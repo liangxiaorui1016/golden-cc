@@ -1,0 +1,207 @@
+package data
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"sync"
+)
+
+const (
+	TrendMetricTop4  = "top4"
+	TrendMetricPick  = "pick"
+	TrendMetricPlace = "place"
+)
+
+const (
+	trendWindowDays      = 3
+	trendMinWindowPoints = 6
+	compTrendWorkers     = 6
+)
+
+type CompTrend struct {
+	Comp   CompSummary  `json:"comp"`
+	Points []TrendPoint `json:"points"`
+}
+
+type CompTrendsResult struct {
+	SetID       int         `json:"setId"`
+	GameVersion string      `json:"gameVersion"`
+	Comps       []CompTrend `json:"comps"`
+	Failed      int         `json:"failed"`
+}
+
+type TrendRow struct {
+	Comp      CompSummary
+	Delta     float64
+	HasDelta  bool
+	Current   float64
+	Top4      float64
+	Pick      float64
+	Placement float64
+	Points    []TrendPoint
+}
+
+var trendsInflight = newInflightGroup[CompTrendsResult]()
+
+func FetchCompTrends(ctx context.Context, setId int, force bool) (CompTrendsResult, error) {
+	key := fmt.Sprintf("trends:%d", setId)
+	return trendsInflight.do(key, func() (CompTrendsResult, error) {
+		rank, err := FetchCompRank(ctx, setId, force)
+		if err != nil {
+			return CompTrendsResult{}, err
+		}
+		collected := make([][]TrendPoint, len(rank.Comps))
+		limit := make(chan struct{}, compTrendWorkers)
+		var group sync.WaitGroup
+		var mu sync.Mutex
+		failed := 0
+		for index, comp := range rank.Comps {
+			group.Add(1)
+			limit <- struct{}{}
+			go func(index int, comp CompSummary) {
+				defer group.Done()
+				defer func() { <-limit }()
+				piece, err := FetchCompTrend(ctx, string(comp.CompID), force)
+				if err != nil {
+					mu.Lock()
+					failed++
+					mu.Unlock()
+					return
+				}
+				collected[index] = piece.Trend
+			}(index, comp)
+		}
+		group.Wait()
+		result := CompTrendsResult{
+			SetID:       rank.SetID,
+			GameVersion: rank.GameVersion,
+			Comps:       make([]CompTrend, len(rank.Comps)),
+		}
+		for index, comp := range rank.Comps {
+			points := collected[index]
+			if points == nil {
+				points = []TrendPoint{}
+			}
+			result.Comps[index] = CompTrend{Comp: comp, Points: points}
+		}
+		result.Failed = failed
+		return result, nil
+	})
+}
+
+func trendSortedPoints(points []TrendPoint) []TrendPoint {
+	out := make([]TrendPoint, len(points))
+	copy(out, points)
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].Date < out[j].Date
+	})
+	return out
+}
+
+func trendPointMetric(point TrendPoint, metric string) (float64, bool) {
+	switch metric {
+	case TrendMetricPick:
+		if !point.PlayRate.Valid {
+			return 0, false
+		}
+		return point.PlayRate.Value * 100, true
+	case TrendMetricPlace:
+		if !point.AvgPlacement.Valid {
+			return 0, false
+		}
+		return point.AvgPlacement.Value, true
+	}
+	if !point.Top4Rate.Valid {
+		return 0, false
+	}
+	return point.Top4Rate.Value, true
+}
+
+func trendMean(points []TrendPoint, metric string) (float64, bool) {
+	total := 0.0
+	count := 0
+	for _, point := range points {
+		value, ok := trendPointMetric(point, metric)
+		if !ok {
+			continue
+		}
+		total += value
+		count++
+	}
+	if count == 0 {
+		return 0, false
+	}
+	return total / float64(count), true
+}
+
+func trendWindows(points []TrendPoint) ([]TrendPoint, []TrendPoint) {
+	size := len(points)
+	if size >= trendMinWindowPoints {
+		return points[:trendWindowDays], points[size-trendWindowDays:]
+	}
+	if size >= 2 {
+		return points[:1], points[size-1:]
+	}
+	if size == 1 {
+		return nil, points
+	}
+	return nil, nil
+}
+
+func RankTrends(res CompTrendsResult, metric string) []TrendRow {
+	rows := make([]TrendRow, 0, len(res.Comps))
+	for _, comp := range res.Comps {
+		points := trendSortedPoints(comp.Points)
+		if len(points) == 0 {
+			continue
+		}
+		head, tail := trendWindows(points)
+		row := TrendRow{Comp: comp.Comp, Points: points}
+		if current, ok := trendMean(tail, metric); ok {
+			row.Current = round2(current)
+		}
+		if top4, ok := trendMean(tail, TrendMetricTop4); ok {
+			row.Top4 = round2(top4)
+		}
+		if pick, ok := trendMean(tail, TrendMetricPick); ok {
+			row.Pick = round2(pick)
+		}
+		if placement, ok := trendMean(tail, TrendMetricPlace); ok {
+			row.Placement = round2(placement)
+		}
+		if len(head) > 0 && len(tail) > 0 {
+			headMean, headOK := trendMean(head, metric)
+			tailMean, tailOK := trendMean(tail, metric)
+			if headOK && tailOK {
+				delta := tailMean - headMean
+				if metric == TrendMetricPlace {
+					delta = headMean - tailMean
+				}
+				row.Delta = round2(delta)
+				row.HasDelta = true
+			}
+		}
+		rows = append(rows, row)
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		left := rows[i]
+		right := rows[j]
+		if left.HasDelta != right.HasDelta {
+			return left.HasDelta
+		}
+		if left.HasDelta && left.Delta != right.Delta {
+			return left.Delta > right.Delta
+		}
+		return left.Comp.Name < right.Comp.Name
+	})
+	return rows
+}
+
+func ResetCompTrendCache() {
+	rankCache = newOrderCache[CompRankResult](compCacheTTL, 20)
+	pieceCache = newOrderCache[any](compCacheTTL, 200)
+	versionMu.Lock()
+	versionCache = nil
+	versionMu.Unlock()
+}

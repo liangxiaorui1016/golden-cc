@@ -14,6 +14,7 @@ type RouteName string
 const (
 	NavHome           RouteName = "home"
 	NavComps          RouteName = "comps"
+	NavTrend          RouteName = "trend"
 	NavComp           RouteName = "comp"
 	NavExplorer       RouteName = "explorer"
 	NavOfficial       RouteName = "official"
@@ -26,6 +27,7 @@ const (
 	NavProfile        RouteName = "profile"
 	NavStats          RouteName = "stats"
 	NavAiSkills       RouteName = "ai-skills"
+	NavAiSkill        RouteName = "ai-skill"
 	NavAiMcp          RouteName = "ai-mcp"
 	NavAbout          RouteName = "about"
 	NavSettings       RouteName = "settings"
@@ -40,8 +42,10 @@ type Route struct {
 	LineupID    string
 	HexID       string
 	DocID       string
+	SkillID     string
 	Kind        StatsKind
 	Title       string
+	Back        string
 }
 
 type NavEntry struct {
@@ -59,6 +63,7 @@ var NavGroups = []NavGroup{
 	{Title: "主页", Entries: []NavEntry{{ID: "home", Label: "总览", Icon: "layout-dashboard"}}},
 	{Title: "阵容", Entries: []NavEntry{
 		{ID: "comps", Label: "阵容排行", Icon: "file"},
+		{ID: "trend", Label: "阵容趋势", Icon: "activity"},
 		{ID: "explorer", Label: "数据检索", Icon: "search"},
 		{ID: "official", Label: "推荐阵容", Icon: "archive"},
 	}},
@@ -95,6 +100,15 @@ func NavEntries() []NavEntry {
 	return all
 }
 
+func NavLabel(key string) string {
+	for _, entry := range NavEntries() {
+		if entry.ID == key {
+			return entry.Label
+		}
+	}
+	return "阵容排行"
+}
+
 func NavKey(r Route) string {
 	switch r.Name {
 	case NavComps, NavComp:
@@ -107,6 +121,8 @@ func NavKey(r Route) string {
 		return "news"
 	case NavStats:
 		return "stats:" + string(r.Kind)
+	case NavAiSkill:
+		return "ai-skills"
 	}
 	return string(r.Name)
 }
@@ -117,6 +133,8 @@ func RouteForNav(key string) Route {
 		return Route{Name: NavHome}
 	case "comps":
 		return Route{Name: NavComps}
+	case "trend":
+		return Route{Name: NavTrend}
 	case "explorer":
 		return Route{Name: NavExplorer}
 	case "official":

@@ -2,8 +2,8 @@ package pages
 
 import (
 	"context"
+	"strings"
 
-	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/icon"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -16,39 +16,43 @@ import (
 const (
 	aiSkillsTitle     = "AI Skills"
 	aiSkillsEyebrow   = "AI · 技能"
-	aiSkillsSubtitle  = "点一下卡片，把提示词复制给 AI。"
-	aiSkillsGuide     = "先在 MCP 页接入数据，再复制提示词发送。"
-	aiSkillsGoMcp     = "去 MCP"
-	aiSkillsCopied    = "已复制提示词"
-	aiSkillsCopyFail  = "复制失败，请手动选择提示词"
-	aiSkillsHoverHint = "点击卡片复制提示词"
-	aiSkillsLabelPre  = "复制"
-	aiSkillsLabelTail = "提示词"
-	aiSkillsLogoSize  = 36
+	aiSkillsLabelPre  = "进入"
+	aiSkillsLabelTail = "技能页"
+	aiSkillsEvery     = "每天 "
+	aiSkillsLastRun   = "上次分析 "
+	aiSkillsStatusGap = " · "
 	aiSkillsArtSize   = 56
-	aiSkillsCardMin    = 300
-	aiSkillsHoverWidth = 384
+	aiSkillsCardMin   = 300
+	aiSkillsHoverW    = 384
 	aiSkillsGap       = 16
 	aiSkillsRadius    = 16
-	aiSkillsGuideGap  = 12
-	aiSkillsGuidePad  = 12
+	aiSkillsStampLen  = 16
+	aiSkillsStampFrom = 5
 )
 
 func aiSkillCardLabel(skill data.AiSkill) string {
 	return aiSkillsLabelPre + skill.Name + aiSkillsLabelTail
 }
 
-func aiSkillCopy(skill data.AiSkill) {
-	ui.Current().WriteClipboardThen(skill.Prompt, func(err error) {
-		if err != nil {
-			ui.Current().Toast(aiSkillsCopyFail)
-			return
-		}
-		ui.Current().Toast(aiSkillsCopied)
-	})
+func aiSkillStampShort(at string) string {
+	if len(at) >= aiSkillsStampLen {
+		return at[aiSkillsStampFrom:aiSkillsStampLen]
+	}
+	return at
 }
 
-func aiSkillCard(skill data.AiSkill, season *data.OfficialSeason) ui.Element {
+func aiSkillStatusText(state app.AiSkillState) string {
+	parts := make([]string, 0, 2)
+	if state.ScheduleOn {
+		parts = append(parts, aiSkillsEvery+state.ScheduleTime)
+	}
+	if len(state.Results) > 0 && strings.TrimSpace(state.Results[0].At) != "" {
+		parts = append(parts, aiSkillsLastRun+aiSkillStampShort(state.Results[0].At))
+	}
+	return strings.Join(parts, aiSkillsStatusGap)
+}
+
+func aiSkillCard(a *app.App, skill data.AiSkill, season *data.OfficialSeason) ui.Element {
 	anchor := ui.Row().Style(s.Of(
 		s.Grow(1),
 		s.MinWidth(aiSkillsCardMin),
@@ -59,9 +63,10 @@ func aiSkillCard(skill data.AiSkill, season *data.OfficialSeason) ui.Element {
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Surface),
+		s.Cursor(s.CursorPointer),
 		s.Hover(s.BorderColor(app.Tokens.Gold.Alpha(0.5)), s.Background(s.Palette.SurfaceHover)),
 	)).Label(aiSkillCardLabel(skill)).OnClick(func() {
-		aiSkillCopy(skill)
+		a.OpenAiSkill(skill.ID)
 	}).Children(func() {
 		components.AiArtIcon(components.AiArtIconProps{Art: skill.Art, Season: season, Size: aiSkillsArtSize})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -76,15 +81,28 @@ func aiSkillCard(skill data.AiSkill, season *data.OfficialSeason) ui.Element {
 				s.TextColor(s.Palette.TextMuted),
 				s.SingleLine(true),
 			))
+			ui.DynamicOn(func() string {
+				_ = a.Ai().Version().Get()
+				return aiSkillStatusText(a.Ai().SkillState(skill.ID))
+			}, func(status string) {
+				if status == "" {
+					return
+				}
+				ui.Text(status).Style(s.Of(
+					s.FontSize(11),
+					s.TextColor(s.Palette.TextMuted),
+					s.SingleLine(true),
+				))
+			})
 		})
-		ui.Icon(icon.Must("copy")).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(s.Palette.TextMuted)))
+		ui.Icon(icon.Must("chevron-right")).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(s.Palette.TextMuted)))
 	})
 	return components.HoverCard(components.HoverCardProps{
-		Label:  aiSkillsHoverHint,
+		Label:  skill.Name,
 		Anchor: anchor,
 		Side:   ui.SideTop,
 		Align:  s.Start,
-		Width:  aiSkillsHoverWidth,
+		Width:  aiSkillsHoverW,
 		Content: func() {
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 				ui.Text(skill.Name).Style(s.Of(
@@ -98,32 +116,7 @@ func aiSkillCard(skill data.AiSkill, season *data.OfficialSeason) ui.Element {
 					s.LineHeight(1.6),
 					s.TextColor(s.Palette.TextMuted),
 				))
-				ui.Text(aiSkillsHoverHint).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
 			})
-		},
-	})
-}
-
-func aiSkillsGuidePanel(a *app.App) ui.Element {
-	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{
-			s.Direction(s.Horizontal),
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Align(s.Center),
-			s.Gap(aiSkillsGuideGap),
-			s.Padding(aiSkillsGuidePad),
-		},
-		Children: func() {
-			aboutLogo(aiSkillsLogoSize)
-			ui.Text(aiSkillsGuide).Style(s.Of(
-				s.Grow(1),
-				s.MinWidth(0),
-				s.FontSize(15),
-				s.LineHeight(1.6),
-				s.TextColor(s.Palette.TextMuted),
-			))
-			button.Outline(aiSkillsGoMcp, a.AiMcp).Label(aiSkillsGoMcp)
 		},
 	})
 }
@@ -134,10 +127,10 @@ func AiSkills(a *app.App) ui.Element {
 	})
 	skills := data.AiSkills
 	return components.PageEnter(func() {
+		a.Ai().Attach(ui.Current())
 		components.PageHeader(components.Head{
-			Title:    aiSkillsTitle,
-			Eyebrow:  aiSkillsEyebrow,
-			Subtitle: aiSkillsSubtitle,
+			Title:   aiSkillsTitle,
+			Eyebrow: aiSkillsEyebrow,
 		})
 		ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
 			ui.Column().Style(s.Of(
@@ -145,11 +138,11 @@ func AiSkills(a *app.App) ui.Element {
 				s.Gap(aiSkillsGap),
 				s.Padding(0, 24, 24, 24),
 			)).Children(func() {
-				aiSkillsGuidePanel(a)
 				ui.DynamicOn(func() *data.OfficialSeason { return deref(season.loaded()) }, func(current *data.OfficialSeason) {
 					ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(aiSkillsGap))).Children(func() {
 						for _, skill := range skills {
-							aiSkillCard(skill, current)
+							item := skill
+							aiSkillCard(a, item, current)
 						}
 					})
 				})

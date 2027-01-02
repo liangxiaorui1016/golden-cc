@@ -184,3 +184,35 @@ func TestCompDetailBackToComps(t *testing.T) {
 		t.Errorf("route = %v, want %v", got, app.NavComps)
 	}
 }
+
+func TestCompDetailBackToOrigin(t *testing.T) {
+	cases := []struct {
+		name  string
+		open  func(*app.App)
+		label string
+		want  app.RouteName
+	}{
+		{"trend", (*app.App).Trend, "返回阵容趋势", app.NavTrend},
+		{"explorer", (*app.App).Explorer, "返回数据检索", app.NavExplorer},
+		{"home", (*app.App).Home, "返回总览", app.NavHome},
+		{"comps", (*app.App).Comps, "返回阵容排行", app.NavComps},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			useNetwork(t, fixtureRoutes())
+			a := app.New()
+			c.open(a)
+			tester := pageTester(t, func() {
+				a.OpenComp("150", fixtureVersion, "琴女17")
+				CompDetail(a)
+			})
+			waitText(t, tester, "站位棋盘")
+			if err := tester.Click(c.label); err != nil {
+				t.Fatalf("back click: %v", err)
+			}
+			if got := a.Current().Name; got != c.want {
+				t.Errorf("route = %v, want %v", got, c.want)
+			}
+		})
+	}
+}

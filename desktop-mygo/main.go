@@ -148,6 +148,8 @@ func main() {
 	shell.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	overlayui.SetLogoAsset(assetBytes("assets/jcc-logo.png"))
 	a := app.New()
+	a.SetAiStore(app.NewAiStore(prefKV{}))
+	a.Ai().StartScheduler()
 	ov := app.Overlay()
 	a.SetAppearanceHook(func(dark bool) {
 		if dark {

@@ -23,6 +23,7 @@ func TestNavPages(t *testing.T) {
 	}{
 		{"总览", "home", app.NavHome, "总览", "金铲铲国服 · 当前版本"},
 		{"阵容排行", "comps", app.NavComps, "阵容排行", "金铲铲国服 · 当前版本"},
+		{"阵容趋势", "trend", app.NavTrend, "阵容趋势", "金铲铲国服 · 当前版本"},
 		{"数据检索", "explorer", app.NavExplorer, "数据检索", "按手牌反查阵容"},
 		{"推荐阵容", "official", app.NavOfficial, "推荐阵容", "金铲铲国服"},
 		{"英雄", "stats:hero", app.NavStats, "英雄", "资料库 · 棋子"},

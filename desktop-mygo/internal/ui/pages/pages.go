@@ -12,6 +12,8 @@ func Route(a *app.App, r app.Route) ui.Element {
 		return Home(a)
 	case app.NavComp:
 		return CompDetail(a)
+	case app.NavTrend:
+		return CompTrendPage(a)
 	case app.NavExplorer:
 		return Explorer(a)
 	case app.NavOfficial:
@@ -34,6 +36,8 @@ func Route(a *app.App, r app.Route) ui.Element {
 		return Stats(a)
 	case app.NavAiSkills:
 		return AiSkills(a)
+	case app.NavAiSkill:
+		return AiSkillPage(a)
 	case app.NavAiMcp:
 		return AiMcp(a)
 	case app.NavAbout:

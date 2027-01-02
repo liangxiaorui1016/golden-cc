@@ -12,6 +12,7 @@ type App struct {
 	nav          *ui.Signal[string]
 	dark         *ui.Signal[bool]
 	collapsed    *ui.Signal[bool]
+	ai           *AiStore
 	onAppearance func(dark bool)
 }
 
@@ -24,6 +25,7 @@ func New() *App {
 		nav:       ui.NewSignal(NavKey(r)),
 		dark:      ui.NewSignal(dark),
 		collapsed: ui.NewSignal(false),
+		ai:        NewAiStore(nil),
 	}
 }
 
@@ -72,8 +74,24 @@ func (a *App) Comps() {
 	a.Go(Route{Name: NavComps})
 }
 
+func (a *App) Trend() {
+	a.Go(Route{Name: NavTrend})
+}
+
 func (a *App) OpenComp(compID, gameVersion, title string) {
-	a.Go(Route{Name: NavComp, CompID: compID, GameVersion: gameVersion, Title: title})
+	origin := a.ActiveNav()
+	if current := a.Current(); current.Name == NavComp {
+		origin = current.Back
+	}
+	a.Go(Route{Name: NavComp, CompID: compID, GameVersion: gameVersion, Title: title, Back: origin})
+}
+
+func (a *App) Back() {
+	if back := a.Current().Back; back != "" {
+		a.GoNav(back)
+		return
+	}
+	a.Comps()
 }
 
 func (a *App) Explorer() {
@@ -118,6 +136,24 @@ func (a *App) Stats(kind StatsKind) {
 
 func (a *App) AiSkills() {
 	a.Go(Route{Name: NavAiSkills})
+}
+
+func (a *App) OpenAiSkill(id string) {
+	a.Go(Route{Name: NavAiSkill, SkillID: id})
+}
+
+func (a *App) Ai() *AiStore {
+	if a.ai == nil {
+		a.ai = NewAiStore(nil)
+	}
+	return a.ai
+}
+
+func (a *App) SetAiStore(store *AiStore) {
+	if store == nil {
+		return
+	}
+	a.ai = store
 }
 
 func (a *App) AiMcp() {
