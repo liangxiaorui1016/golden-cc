@@ -55,6 +55,39 @@ func TestOfficialLineupDetailStagesAndCopy(t *testing.T) {
 	}
 }
 
+func TestOfficialLineupDetailCodeSitsUnderStage(t *testing.T) {
+	useOfficialNetwork(t, officialRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenOfficial("9001", "推荐阵容")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, "当前 9 级 · 2 名英雄")
+	waitText(t, tester, "CODE-A")
+	tester.Frame()
+	stage, ok := tester.Find(officialDetailStage)
+	if !ok {
+		t.Fatalf("找不到阶段站位面板")
+	}
+	code, ok := tester.Find(officialDetailCodeHead)
+	if !ok {
+		t.Fatalf("找不到阵容码面板")
+	}
+	hexPanel, ok := tester.Find(platformHexLabel() + officialHexTitleTail)
+	if !ok {
+		t.Fatalf("找不到%s面板", platformHexLabel()+officialHexTitleTail)
+	}
+	if code.X != stage.X {
+		t.Errorf("阵容码应在左栏与阶段站位同列：阶段 %+v，阵容码 %+v", stage, code)
+	}
+	if code.Y <= stage.Y {
+		t.Errorf("阵容码应在阶段站位下方：阶段 %+v，阵容码 %+v", stage, code)
+	}
+	if hexPanel.X <= code.X || hexPanel.Y >= code.Y {
+		t.Errorf("海克斯推荐应在右栏顶部：阶段 %+v，阵容码 %+v，海克斯 %+v", stage, code, hexPanel)
+	}
+}
+
 func TestOfficialLineupDetailFavoritesToggle(t *testing.T) {
 	store := app.UseFavorites(newFavoritePageKV())
 	useOfficialNetwork(t, officialRoutes())
@@ -108,6 +141,31 @@ func TestOfficialLineupDetailGuideExpand(t *testing.T) {
 	}
 	waitText(t, tester, "中期再换成金克丝当主C输出。")
 	waitText(t, tester, "收起")
+}
+
+const officialEmptyStagePayload = `{"time":"2026-12-29 15:27:37","lineup_list":[
+ {"id":"9100","author":"官方","rel_time":"2026-12-28 10:20:00","like":"3","mode_type":"1","channel":"11",
+  "detail":"{\"line_name\":\"空站位阵容\",\"shareCode\":\"CODE-B\"}"}]}`
+
+func TestOfficialLineupDetailEmptyStageHintMentionsCode(t *testing.T) {
+	routes := officialRoutes()
+	routes[officialLineupURL] = stubReply{body: officialEmptyStagePayload}
+	useOfficialNetwork(t, routes)
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenOfficial("9100", "空站位阵容")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, officialDetailNoStage)
+	waitText(t, tester, officialNoStageWithCode+"海克斯推荐。")
+	waitText(t, tester, officialDetailCodeHead)
+	waitText(t, tester, "CODE-B")
+	waitText(t, tester, officialDetailCodeHint)
+	waitText(t, tester, officialDetailGuide)
+	for _, title := range []string{officialDetailEarly, officialDetailTime, officialDetailPlace, "海克斯与装备"} {
+		waitText(t, tester, title)
+	}
+	waitText(t, tester, officialDetailEmptyText)
 }
 
 func TestOfficialLineupDetailMissingLineup(t *testing.T) {

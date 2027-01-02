@@ -59,6 +59,7 @@ const (
 	officialDetailSideW      = 288
 	officialSummaryMax       = 48
 	officialDetailCardMin    = 320
+	officialDetailStageMin   = 420
 	officialDetailBodySize   = 15
 	officialDetailSmallSize  = 14
 	officialDetailLineH      = 1.6
@@ -80,10 +81,12 @@ const (
 )
 
 const (
-	officialHexTitleTail = "推荐"
-	officialHexEquipTail = "与装备"
-	officialNoStageTail  = "推荐与阵容码。"
-	officialHexSeePrefix = "查看"
+	officialHexTitleTail       = "推荐"
+	officialHexEquipTail       = "与装备"
+	officialHexSeePrefix       = "查看"
+	officialNoStageHintTail    = "推荐。"
+	officialNoStageWithCode    = "这套阵容还没有提供分阶段站位，可以先看下方的阵容码与右侧的"
+	officialNoStageWithoutCode = "这套阵容还没有提供分阶段站位，可以先看右侧的"
 )
 
 type officialFavorite struct {
@@ -316,6 +319,7 @@ func officialHexPreview(hexID string, season *data.OfficialSeason) func() {
 	picture := components.OfficialHexIcon(season, hexID)
 	level := officialHexLevel(data.HexEntry(season, hexID, name))
 	description := data.HexDescription(data.HexEntry(season, hexID, name))
+	showDesc := description != "" || !platformTft()
 	if description == "" {
 		description = officialDetailHexEmpty
 	} else {
@@ -339,12 +343,14 @@ func officialHexPreview(hexID string, season *data.OfficialSeason) func() {
 					))
 				})
 			})
-			ui.Text(description).Style(s.Of(
-				s.Width(s.Fill),
-				s.FontSize(12),
-				s.LineHeight(officialDetailLineH),
-				s.TextColor(s.Palette.TextMuted),
-			))
+			if showDesc {
+				ui.Text(description).Style(s.Of(
+					s.Width(s.Fill),
+					s.FontSize(12),
+					s.LineHeight(officialDetailLineH),
+					s.TextColor(s.Palette.TextMuted),
+				))
+			}
 			ui.Text(officialDetailHexMore).Style(s.Of(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
@@ -406,7 +412,7 @@ func officialHexGroup(title string, ids []string, season *data.OfficialSeason) u
 	})
 }
 
-func officialStageRegion(levels []components.LineupLevel, season *data.OfficialSeason, level *ui.Signal[string]) {
+func officialStageRegion(levels []components.LineupLevel, season *data.OfficialSeason, level *ui.Signal[string], emptyHint string) {
 	ui.DynamicOn(func() string {
 		if level == nil {
 			return ""
@@ -414,16 +420,16 @@ func officialStageRegion(levels []components.LineupLevel, season *data.OfficialS
 		return level.Get()
 	}, func(selected string) {
 		label := officialLevelLabel(officialAvailableLevels(levels), selected)
-		officialStagePanel(levels, label, season, level)
+		officialStagePanel(levels, label, season, level, emptyHint)
 	})
 }
 
-func officialStagePanel(levels []components.LineupLevel, label string, season *data.OfficialSeason, level *ui.Signal[string]) ui.Element {
+func officialStagePanel(levels []components.LineupLevel, label string, season *data.OfficialSeason, level *ui.Signal[string], emptyHint string) ui.Element {
 	available := officialAvailableLevels(levels)
 	labels := officialLevelLabels(available)
 	units := officialDetailSource(available, label, season)
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.MinWidth(420), s.Grow(1), s.Gap(12), s.Padding(16)},
+		Extra: []s.Attr{s.Gap(12), s.Padding(16)},
 		Children: func() {
 			components.SectionHeader(components.SectionHeaderProps{
 				Title: officialDetailStage,
@@ -438,7 +444,7 @@ func officialStagePanel(levels []components.LineupLevel, label string, season *d
 				components.EmptyHint(components.EmptyHintProps{
 					Text: officialDetailNoStage,
 					Action: func() {
-						ui.Text(platformHexLabel() + officialNoStageTail).Style(s.Of(
+						ui.Text(emptyHint).Style(s.Of(
 							s.FontSize(12),
 							s.TextColor(s.Palette.TextMuted),
 						))
@@ -455,46 +461,87 @@ func officialStagePanel(levels []components.LineupLevel, label string, season *d
 	})
 }
 
-func officialGuideSection(lineup data.OfficialLineup, season *data.OfficialSeason) ui.Element {
+type officialStrategySection struct {
+	Title string
+	Text  string
+}
+
+func officialStrategyTexts(texts []string) []string {
+	kept := make([]string, 0, len(texts))
+	for _, text := range texts {
+		if strings.TrimSpace(text) != "" {
+			kept = append(kept, text)
+		}
+	}
+	return kept
+}
+
+func officialStrategySections(lineup data.OfficialLineup) []officialStrategySection {
 	detail := lineup.Detail
-	place := []string{}
-	for _, text := range []string{detail.LocationInfo, detail.EnemyInfo} {
-		if strings.TrimSpace(text) != "" {
-			place = append(place, text)
-		}
+	place := officialStrategyTexts([]string{detail.LocationInfo, detail.EnemyInfo})
+	hexEquip := officialStrategyTexts([]string{detail.HexInfo, detail.EquipmentInfo})
+	sections := []officialStrategySection{
+		{officialDetailEarly, detail.EarlyInfo},
+		{officialDetailTime, detail.DTime},
+		{officialDetailPlace, strings.Join(place, "\n\n")},
+		{platformHexLabel() + officialHexEquipTail, strings.Join(hexEquip, "\n\n")},
 	}
-	hexEquip := []string{}
-	for _, text := range []string{detail.HexInfo, detail.EquipmentInfo} {
-		if strings.TrimSpace(text) != "" {
-			hexEquip = append(hexEquip, text)
-		}
+	if !platformTft() {
+		return sections
 	}
+	kept := make([]officialStrategySection, 0, len(sections))
+	for _, section := range sections {
+		if strings.TrimSpace(section.Text) == "" {
+			continue
+		}
+		kept = append(kept, section)
+	}
+	return kept
+}
+
+func officialGuideSection(sections []officialStrategySection) ui.Element {
 	return ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 		components.SectionHeader(components.SectionHeaderProps{Title: officialDetailGuide})
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16), s.Align(s.Start))).Children(func() {
-			officialStrategyCard(officialDetailEarly, detail.EarlyInfo)
-			officialStrategyCard(officialDetailTime, detail.DTime)
-			officialStrategyCard(officialDetailPlace, strings.Join(place, "\n\n"))
-			officialStrategyCard(platformHexLabel()+officialHexEquipTail, strings.Join(hexEquip, "\n\n"))
+			for _, section := range sections {
+				officialStrategyCard(section.Title, section.Text)
+			}
 		})
 	})
 }
 
+func officialDetailMeta(lineup *data.OfficialLineup) string {
+	if lineup == nil {
+		return officialDetailWaiting
+	}
+	tft := platformTft()
+	parts := make([]string, 0, 3)
+	if stamp := components.TimeShort(lineup.RelTime); stamp != "—" || !tft {
+		parts = append(parts, stamp)
+	}
+	if tft && lineup.Author != "" {
+		parts = append(parts, lineup.Author)
+	}
+	like := lineup.Like.Float()
+	if !tft || like > 0 {
+		parts = append(parts, officialLikePrefix+components.FormatInt(&like))
+	}
+	return strings.Join(parts, " · ")
+}
+
 func officialDetailHeader(lineup *data.OfficialLineup, title string, back func(), copy func(), favorite officialFavorite) ui.Element {
 	name := title
-	meta := officialDetailWaiting
 	code := ""
 	if lineup != nil {
 		if lineup.Name != "" {
 			name = lineup.Name
 		}
-		like := lineup.Like.Float()
-		meta = components.TimeShort(lineup.RelTime) + " · " + officialLikePrefix + components.FormatInt(&like)
 		code = lineup.ShareCode
 	}
 	if name == "" {
 		name = officialDetailBack
 	}
+	meta := officialDetailMeta(lineup)
 	return ui.Row().Style(s.Of(
 		s.Width(s.Fill),
 		s.NoShrink(true),
@@ -512,7 +559,9 @@ func officialDetailHeader(lineup *data.OfficialLineup, title string, back func()
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 			))
-			ui.Text(meta).Style(s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted)))
+			if meta != "" {
+				ui.Text(meta).Style(s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted)))
+			}
 		})
 		if code != "" {
 			ui.Row().Style(s.Of(s.NoShrink(true))).Children(func() {
@@ -525,50 +574,90 @@ func officialDetailHeader(lineup *data.OfficialLineup, title string, back func()
 	})
 }
 
+func officialDetailShowCode(lineup data.OfficialLineup) bool {
+	if !platformTft() {
+		return true
+	}
+	return strings.TrimSpace(lineup.ShareCode) != ""
+}
+
+func officialNoStageHint(lineup data.OfficialLineup) string {
+	head := officialNoStageWithoutCode
+	if officialDetailShowCode(lineup) {
+		head = officialNoStageWithCode
+	}
+	return head + platformHexLabel() + officialNoStageHintTail
+}
+
+func officialCodePanel(lineup data.OfficialLineup, copy func()) ui.Element {
+	return components.Panel(components.PanelProps{
+		Extra: []s.Attr{s.Gap(8), s.Padding(16)},
+		Children: func() {
+			components.SectionHeader(components.SectionHeaderProps{
+				Title:  officialDetailCodeHead,
+				Action: func() { button.Outline(officialDetailCopyShort, copy) },
+			})
+			ui.Box().Style(s.Of(
+				s.Width(s.Fill),
+				s.Padding(8, 12),
+				s.Radius(10),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Background(s.Palette.Background),
+			)).Children(func() {
+				ui.Text(officialLineupCode(lineup)).Style(s.Of(
+					s.FontSize(14),
+					s.TextColor(s.Palette.Text),
+				))
+			})
+			ui.Text(officialDetailCodeHint).Style(s.Of(
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+			))
+		},
+	})
+}
+
+func officialHexVisible(ids []string) bool {
+	return len(ids) > 0 || !platformTft()
+}
+
+func officialHexPanel(lineup data.OfficialLineup, season *data.OfficialSeason) ui.Element {
+	recommended := components.LineupHexIDs(lineup)
+	replaceable := components.LineupReplaceHexIDs(lineup)
+	return components.Panel(components.PanelProps{
+		Extra: []s.Attr{s.Gap(12), s.Padding(16)},
+		Children: func() {
+			components.SectionHeader(components.SectionHeaderProps{Title: platformHexLabel() + officialHexTitleTail})
+			if officialHexVisible(recommended) {
+				officialHexGroup(officialDetailHexRecomm, recommended, season)
+			}
+			if officialHexVisible(replaceable) {
+				officialHexGroup(officialDetailHexSwap, replaceable, season)
+			}
+		},
+	})
+}
+
 func officialDetailBody(lineup data.OfficialLineup, season *data.OfficialSeason, level *ui.Signal[string], copy func()) {
 	levels := components.LineupLevels(lineup)
+	emptyHint := officialNoStageHint(lineup)
 	ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(16, 24, 24, 24))).Children(func() {
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16), s.Align(s.Start))).Children(func() {
-				officialStageRegion(levels, season, level)
+				ui.Column().Style(s.Of(s.MinWidth(officialDetailStageMin), s.Grow(1), s.Gap(16))).Children(func() {
+					officialStageRegion(levels, season, level, emptyHint)
+					if officialDetailShowCode(lineup) {
+						officialCodePanel(lineup, copy)
+					}
+				})
 				ui.Column().Style(s.Of(s.Width(officialDetailSideW), s.NoShrink(true), s.Gap(16))).Children(func() {
-					components.Panel(components.PanelProps{
-						Extra: []s.Attr{s.Gap(12), s.Padding(16)},
-						Children: func() {
-							components.SectionHeader(components.SectionHeaderProps{Title: platformHexLabel() + officialHexTitleTail})
-							officialHexGroup(officialDetailHexRecomm, components.LineupHexIDs(lineup), season)
-							officialHexGroup(officialDetailHexSwap, components.LineupReplaceHexIDs(lineup), season)
-						},
-					})
-					components.Panel(components.PanelProps{
-						Extra: []s.Attr{s.Gap(8), s.Padding(16)},
-						Children: func() {
-							components.SectionHeader(components.SectionHeaderProps{
-								Title:  officialDetailCodeHead,
-								Action: func() { button.Outline(officialDetailCopyShort, copy) },
-							})
-							ui.Box().Style(s.Of(
-								s.Width(s.Fill),
-								s.Padding(8, 12),
-								s.Radius(10),
-								s.BorderWidth(1),
-								s.BorderColor(s.Palette.Border),
-								s.Background(s.Palette.Background),
-							)).Children(func() {
-								ui.Text(officialLineupCode(lineup)).Style(s.Of(
-									s.FontSize(14),
-									s.TextColor(s.Palette.Text),
-								))
-							})
-							ui.Text(officialDetailCodeHint).Style(s.Of(
-								s.FontSize(12),
-								s.TextColor(s.Palette.TextMuted),
-							))
-						},
-					})
+					officialHexPanel(lineup, season)
 				})
 			})
-			officialGuideSection(lineup, season)
+			if sections := officialStrategySections(lineup); len(sections) > 0 {
+				officialGuideSection(sections)
+			}
 		})
 	})
 }

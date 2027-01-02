@@ -81,6 +81,12 @@ const tftFixtureLineups = `{"time":"2026-12-20 10:00:00","lineup_list":[
 {"id":"10","detail":"` + tftFixtureLineupDetail + `","lineupauthor_data":{"name":"作者A"},"rel_time":"2026-12-19","like":123,"mode_type":"2","channel":"tft","quality":"精品"},
 {"id":"11","detail":{"line_name":"【护卫95】","hero_location":[{"hero_id":"100602","location":"4,2"}]},"lineupauthor_data":{"name":"作者B"},"like":"88"}]}`
 
+const tftFixtureBareLineups = `{"time":"2026-12-20 10:00:00","lineup_list":[
+{"id":"21","detail":{"line_name":"【裸阵容】","line_tag":"运营"},"lineupauthor_data":{"name":"作者C"},"quality":"精品"}]}`
+
+const tftFixtureRichLineups = `{"time":"2026-12-20 10:00:00","lineup_list":[
+{"id":"22","like":7,"rel_time":"2026-12-19 08:00:00","detail":{"line_name":"【带攻略阵容】","hexbuff":{"recomm":"2001"},"early_info":"前期用加里奥打工。","hero_location":[{"hero_id":"100593","location":"1,3"}]},"lineupauthor_data":{"name":"作者D"}}]}`
+
 const tftFixtureNewsList = `{"data":{"total":2,"items":[
 {"iDocID":"7001","sTitle":"云顶之弈 16.24 版本更新公告","sAuthor":"云顶之弈","sCreated":"2026-12-20 10:00:00","sIdxTime":"2026-12-20 10:00:00"},
 {"iDocID":"7002","sTitle":"云顶之弈活动公告","sAuthor":"云顶之弈","sCreated":"2026-12-18 10:00:00","sIdxTime":"2026-12-18 10:00:00"}]}}`
@@ -440,6 +446,58 @@ func TestTftOfficialLineupDetailShowsCloudLineup(t *testing.T) {
 	waitText(t, tester, "烬")
 	if tester.HasText("没有找到这套阵容") {
 		t.Errorf("云顶官方阵容详情未命中, texts %q", tester.Texts())
+	}
+}
+
+func TestTftOfficialLineupDetailHidesEmptyBlocks(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setFile("/lineup", tftFixtureBareLineups)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenOfficial("21", "【裸阵容】")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, "【裸阵容】")
+	waitText(t, tester, "作者C")
+	waitText(t, tester, officialDetailNoStage)
+	waitText(t, tester, officialNoStageWithoutCode+"强化符文推荐。")
+	waitText(t, tester, "强化符文推荐")
+	if tester.HasText(officialDetailCodeHead) {
+		t.Errorf("云顶无阵容码仍显示阵容码面板, texts %q", tester.Texts())
+	}
+	if tester.HasText(officialDetailGuide) {
+		t.Errorf("云顶运营攻略全空仍显示区块, texts %q", tester.Texts())
+	}
+	if tester.HasExactText(officialDetailNone) {
+		t.Errorf("云顶空强化符文分组仍显示「%s」, texts %q", officialDetailNone, tester.Texts())
+	}
+}
+
+func TestTftOfficialLineupDetailKeepsFilledBlocks(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setFile("/lineup", tftFixtureRichLineups)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenOfficial("22", "【带攻略阵容】")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, "【带攻略阵容】")
+	waitText(t, tester, "2026-12-19 08:00 · 作者D · 赞 7")
+	waitText(t, tester, "强化符文推荐")
+	waitText(t, tester, "推荐")
+	waitText(t, tester, "升级咯")
+	waitText(t, tester, "当前 9 级 · 1 名英雄")
+	waitText(t, tester, officialDetailGuide)
+	waitText(t, tester, officialDetailEarly)
+	waitText(t, tester, "前期用加里奥打工。")
+	if tester.HasText(officialDetailCodeHead) {
+		t.Errorf("云顶详情仍显示阵容码面板, texts %q", tester.Texts())
+	}
+	if tester.HasText(officialDetailTime) {
+		t.Errorf("云顶空运营节奏卡仍显示, texts %q", tester.Texts())
+	}
+	if tester.HasExactText(officialDetailEmptyText) {
+		t.Errorf("云顶空攻略卡仍显示「%s」, texts %q", officialDetailEmptyText, tester.Texts())
 	}
 }
 
