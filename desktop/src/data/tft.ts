@@ -156,7 +156,11 @@ function sleep(ms: number): Promise<void> {
 let lastProxyAt = 0;
 let proxyQueue: Promise<unknown> = Promise.resolve();
 
-function throttled<T>(task: () => Promise<T>): Promise<T> {
+function throttled<T>(task: () => Promise<T>, burst = false): Promise<T> {
+  if (burst) {
+    lastProxyAt = Date.now();
+    return task();
+  }
   const run = proxyQueue.then(async () => {
     const wait = TFT_MIN_INTERVAL_MS - (Date.now() - lastProxyAt);
     if (wait > 0) await sleep(wait);
@@ -182,6 +186,7 @@ export async function tftProxy(
   reqParams: Record<string, string>,
   versionId: string = TFT_VERSION_ID,
   signal?: AbortSignal,
+  burst = false,
 ): Promise<unknown> {
   const body = JSON.stringify({
     req_alias: alias,
@@ -189,19 +194,21 @@ export async function tftProxy(
     version_id: versionId,
     req_params: reqParams,
   });
-  const payload = await throttled(() =>
-    fetchJson<ProxyEnvelope>(TFT_PROXY_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/plain, */*",
-        Origin: TFT_ORIGIN,
-        Referer: TFT_REFERER,
-        "User-Agent": TFT_USER_AGENT,
-      },
-      body,
-      signal,
-    }),
+  const payload = await throttled(
+    () =>
+      fetchJson<ProxyEnvelope>(TFT_PROXY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/plain, */*",
+          Origin: TFT_ORIGIN,
+          Referer: TFT_REFERER,
+          "User-Agent": TFT_USER_AGENT,
+        },
+        body,
+        signal,
+      }),
+    burst,
   );
   if (!isRecord(payload)) throw new TftError("掌盟统计接口响应格式异常");
   const code = asNumber(payload.result);
@@ -283,13 +290,14 @@ async function cachedProxy(
   ttl: number,
   versionId: string = TFT_VERSION_ID,
   signal?: AbortSignal,
+  burst = false,
 ): Promise<unknown> {
   if (signal?.aborted) throw new Error("请求已取消");
   const key = `${versionId}|${alias}|${proxyQueryOf(params)}`;
   const hit = proxyCache.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.value;
   const task = sharedTask(proxyInflight, key, async () => {
-    const value = await tftProxy(alias, params, versionId);
+    const value = await tftProxy(alias, params, versionId, undefined, burst);
     proxyCache.set(key, { at: Date.now(), value });
     trimCache(proxyCache, TFT_CACHE_LIMIT);
     return value;
@@ -1374,6 +1382,7 @@ export function tftDetailRequestOf(input: string | TftDetailParams): TftDetailRe
 export async function tftCompDetail(
   input: string | TftDetailParams,
   signal?: AbortSignal,
+  burst = false,
 ): Promise<TftCompDetailResult> {
   const request = tftDetailRequestOf(input);
   const compId = tftParamsKey(request);
@@ -1383,7 +1392,7 @@ export async function tftCompDetail(
   }
   const query = detailQuery(request);
   const [data, index] = await Promise.all([
-    cachedProxy(TFT_ALIAS.allDetail, query, TFT_STAT_TTL, TFT_VERSION_ID, signal),
+    cachedProxy(TFT_ALIAS.allDetail, query, TFT_STAT_TTL, TFT_VERSION_ID, signal, burst),
     tftStaticIndex(signal),
   ]);
   const payload = record(data);
@@ -1526,12 +1535,13 @@ export function tftPositionCells(result: TftCompPositionResult): Record<string, 
 export async function tftCompPosition(
   input: string | TftDetailParams,
   signal?: AbortSignal,
+  burst = false,
 ): Promise<TftCompPositionResult> {
   const request = tftDetailRequestOf(input);
   const compId = tftParamsKey(request);
   const query = detailQuery(request);
   const [data, index] = await Promise.all([
-    cachedProxy(TFT_ALIAS.position, query, TFT_STAT_TTL, TFT_VERSION_ID, signal),
+    cachedProxy(TFT_ALIAS.position, query, TFT_STAT_TTL, TFT_VERSION_ID, signal, burst),
     tftStaticIndex(signal),
   ]);
   const payload = record(data);

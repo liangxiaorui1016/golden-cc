@@ -252,7 +252,7 @@ export async function platformCompDetail(
   if (activePlatform() === "jcc") {
     return ok(await fetchCompDetail(compId, gameVersion, DEFAULT_SET_ID, signal, force));
   }
-  const result = requireTftDetail(await tftCompDetail(compId, signal));
+  const result = requireTftDetail(await tftCompDetail(compId, signal, true));
   return ok(result.detail);
 }
 
@@ -266,7 +266,7 @@ export async function platformCompPiece<K extends PieceKind>(
   if (activePlatform() === "jcc") {
     return ok(await fetchCompPiece(compId, piece, gameVersion, DEFAULT_SET_ID, signal, force));
   }
-  const pieces: TftCompPieces = requireTftDetail(await tftCompDetail(compId, signal)).pieces;
+  const pieces: TftCompPieces = requireTftDetail(await tftCompDetail(compId, signal, true)).pieces;
   return ok(pieces[piece as keyof TftCompPieces] as unknown as PieceResultMap[K]);
 }
 
@@ -277,7 +277,7 @@ export async function platformCompPosition(
   if (activePlatform() === "jcc") {
     return unsupported("金铲铲的站位随阵容详情返回，没有独立站位接口");
   }
-  return ok(await tftCompPosition(compId, signal));
+  return ok(await tftCompPosition(compId, signal, true));
 }
 
 export async function platformCompPositionData(
@@ -297,7 +297,7 @@ export async function platformCompDetailFull(
   if (activePlatform() === "jcc") {
     return ok(await fetchCompDetail(compId, gameVersion, DEFAULT_SET_ID, signal, force));
   }
-  return ok(requireTftDetail(await tftCompDetail(compId, signal)));
+  return ok(requireTftDetail(await tftCompDetail(compId, signal, true)));
 }
 
 export async function platformStats<K extends StatsKind>(
