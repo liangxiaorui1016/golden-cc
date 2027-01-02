@@ -300,11 +300,11 @@ func TestGroupUnitsUsesBestBuild(t *testing.T) {
 			}},
 		},
 	}
-	units := GroupUnits(group, season)
+	units := GroupUnits(group, season, nil)
 	if len(units) != 2 {
 		t.Fatalf("units = %+v", units)
 	}
-	if units[0].Key != "7553-0" || units[0].Name != "娑娜" || units[0].Price != 5 || units[0].Star != 2 {
+	if units[0].Key != "7553-0" || units[0].ID != "7553" || units[0].Name != "娑娜" || units[0].Price != 5 || units[0].Star != 2 {
 		t.Errorf("first unit = %+v", units[0])
 	}
 	if units[0].Picture == "" {
@@ -313,7 +313,7 @@ func TestGroupUnitsUsesBestBuild(t *testing.T) {
 	if units[1].Name != "盖伦" || units[1].Price != 4 {
 		t.Errorf("second unit = %+v", units[1])
 	}
-	if empty := GroupUnits(data.BattleBuildGroup{PeopleNum: 4}, season); len(empty) != 0 {
+	if empty := GroupUnits(data.BattleBuildGroup{PeopleNum: 4}, season, nil); len(empty) != 0 {
 		t.Errorf("empty group units = %+v", empty)
 	}
 }

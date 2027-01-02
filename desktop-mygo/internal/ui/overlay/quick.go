@@ -92,7 +92,7 @@ func quickBuilds(groups []data.BattleBuildGroup, season *data.OfficialSeason) {
 }
 
 func buildSummary(group data.BattleBuildGroup, season *data.OfficialSeason) {
-	roster := overlay.GroupUnits(group, season)
+	roster := overlay.GroupUnits(group, season, nil)
 	units := roster
 	if len(units) > buildLimit {
 		units = units[:buildLimit]

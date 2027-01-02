@@ -113,7 +113,106 @@ var (
 	fetchHeroes = data.FetchCompHeroes
 	fetchBuilds = data.FetchCompBattleBuilds
 	loadSeason  = data.LoadOfficialSeason
+
+	fetchTftRank = func(ctx context.Context) (data.PlatformCompRankResult, error) {
+		return data.PlatformCompRank(ctx, data.PlatformQuery{})
+	}
+	fetchTftDetail = func(ctx context.Context, request data.PlatformDetailRequest) (data.PlatformCompDetailResult, error) {
+		return data.PlatformCompDetail(ctx, data.PlatformQuery{}, request)
+	}
+	fetchTftPosition = func(ctx context.Context, params string) (data.TftCompPositionResult, error) {
+		return data.PlatformCompPosition(ctx, data.PlatformQuery{}, params)
+	}
+	fetchTftSeason = func(ctx context.Context) (*data.OfficialSeason, error) {
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
+	}
 )
+
+func overlayTft() bool {
+	return data.CurrentPlatform() == data.PlatformTft
+}
+
+func overlayRankResult(ctx context.Context) (data.CompRankResult, error) {
+	if !overlayTft() {
+		return fetchRank(ctx, data.DefaultSetID, false)
+	}
+	result, err := fetchTftRank(ctx)
+	if err != nil {
+		return data.CompRankResult{}, err
+	}
+	comps := make([]data.CompSummary, 0, len(result.Comps))
+	for _, comp := range result.Comps {
+		comps = append(comps, comp.CompSummary)
+	}
+	return data.CompRankResult{SetID: result.SetID, GameVersion: result.Version, Comps: comps}, nil
+}
+
+func overlaySeasonResult(ctx context.Context) (*data.OfficialSeason, error) {
+	if !overlayTft() {
+		return loadSeason(ctx, false)
+	}
+	return fetchTftSeason(ctx)
+}
+
+func overlayDetailRequest(compID string, gameVersion string) data.PlatformDetailRequest {
+	return data.PlatformDetailRequest{
+		CompID:      compID,
+		GameVersion: gameVersion,
+		Params:      data.TftParseParamsKey(compID).TftDetailParams,
+	}
+}
+
+func overlayDetail(ctx context.Context, compID string, gameVersion string) (data.CompDetail, error) {
+	if !overlayTft() {
+		return fetchDetail(ctx, compID, gameVersion, data.DefaultSetID, false)
+	}
+	result, err := fetchTftDetail(ctx, overlayDetailRequest(compID, gameVersion))
+	if err != nil {
+		return data.CompDetail{}, err
+	}
+	return result.Detail, nil
+}
+
+func overlayEquips(ctx context.Context, compID string, gameVersion string) (data.CompEquipsPiece, error) {
+	if !overlayTft() {
+		return fetchEquips(ctx, compID, gameVersion, false)
+	}
+	result, err := fetchTftDetail(ctx, overlayDetailRequest(compID, gameVersion))
+	if err != nil {
+		return data.CompEquipsPiece{}, err
+	}
+	return result.Pieces.Equips, nil
+}
+
+func overlayHeroes(ctx context.Context, compID string, gameVersion string) (data.CompHeroesPiece, error) {
+	if !overlayTft() {
+		return fetchHeroes(ctx, compID, gameVersion, false)
+	}
+	result, err := fetchTftDetail(ctx, overlayDetailRequest(compID, gameVersion))
+	if err != nil {
+		return data.CompHeroesPiece{}, err
+	}
+	return result.Pieces.Heroes, nil
+}
+
+func overlayBuilds(ctx context.Context, compID string, gameVersion string) ([]data.BattleBuildGroup, error) {
+	if !overlayTft() {
+		return fetchBuilds(ctx, compID, gameVersion, false)
+	}
+	result, err := fetchTftDetail(ctx, overlayDetailRequest(compID, gameVersion))
+	if err != nil {
+		return nil, err
+	}
+	return result.Pieces.BattleBuilds, nil
+}
+
+func overlayPositionCells(ctx context.Context, compID string) (map[string]string, error) {
+	result, err := fetchTftPosition(ctx, compID)
+	if err != nil {
+		return nil, err
+	}
+	return data.TftPositionCells(result), nil
+}
 
 var (
 	logoMu     sync.RWMutex
@@ -225,14 +324,15 @@ type liveKey struct {
 }
 
 type cardState struct {
-	Key    liveKey
-	Tab    app.OverlayTab
-	Season *data.OfficialSeason
-	Detail *data.CompDetail
-	Failed bool
-	Equips *data.CompEquipsPiece
-	Heroes *data.CompHeroesPiece
-	Builds *[]data.BattleBuildGroup
+	Key       liveKey
+	Tab       app.OverlayTab
+	Season    *data.OfficialSeason
+	Detail    *data.CompDetail
+	Failed    bool
+	Equips    *data.CompEquipsPiece
+	Heroes    *data.CompHeroesPiece
+	Builds    *[]data.BattleBuildGroup
+	Positions *map[string]string
 }
 
 func View() ui.Element {
@@ -267,10 +367,10 @@ func currentComp(list []app.OverlayComp, index int) app.OverlayComp {
 
 func overlayLive(ov *app.OverlayState) {
 	rank := newResource(func(ctx context.Context) (data.CompRankResult, error) {
-		return fetchRank(ctx, data.DefaultSetID, false)
+		return overlayRankResult(ctx)
 	})
 	season := newResource(func(ctx context.Context) (seasonBox, error) {
-		loaded, err := loadSeason(ctx, false)
+		loaded, err := overlaySeasonResult(ctx)
 		return seasonBox{season: loaded}, err
 	})
 	comps := func() []app.OverlayComp {
@@ -314,20 +414,26 @@ func overlayComp(ov *app.OverlayState, key liveKey, season *resource[seasonBox])
 	var equips *resource[data.CompEquipsPiece]
 	var heroes *resource[data.CompHeroesPiece]
 	var builds *resource[[]data.BattleBuildGroup]
+	var position *resource[map[string]string]
 	if key.Count > 0 {
 		detail = newResource(func(ctx context.Context) (data.CompDetail, error) {
-			return fetchDetail(ctx, key.CompID, key.GameVersion, data.DefaultSetID, false)
+			return overlayDetail(ctx, key.CompID, key.GameVersion)
+		})
+	}
+	if key.Count > 0 && overlayTft() {
+		position = newResource(func(ctx context.Context) (map[string]string, error) {
+			return overlayPositionCells(ctx, key.CompID)
 		})
 	}
 	if key.Count > 0 && key.Style == app.OverlayStylePanel {
 		equips = newResource(func(ctx context.Context) (data.CompEquipsPiece, error) {
-			return fetchEquips(ctx, key.CompID, key.GameVersion, false)
+			return overlayEquips(ctx, key.CompID, key.GameVersion)
 		})
 		heroes = newResource(func(ctx context.Context) (data.CompHeroesPiece, error) {
-			return fetchHeroes(ctx, key.CompID, key.GameVersion, false)
+			return overlayHeroes(ctx, key.CompID, key.GameVersion)
 		})
 		builds = newResource(func(ctx context.Context) ([]data.BattleBuildGroup, error) {
-			return fetchBuilds(ctx, key.CompID, key.GameVersion, false)
+			return overlayBuilds(ctx, key.CompID, key.GameVersion)
 		})
 	}
 	ui.DynamicOn(func() cardState {
@@ -343,10 +449,18 @@ func overlayComp(ov *app.OverlayState, key liveKey, season *resource[seasonBox])
 		state.Equips = equips.loaded()
 		state.Heroes = heroes.loaded()
 		state.Builds = builds.loaded()
+		state.Positions = position.loaded()
 		return state
 	}, func(state cardState) {
 		renderCard(ov, state)
 	})
+}
+
+func positionCells(state cardState) map[string]string {
+	if state.Positions == nil {
+		return nil
+	}
+	return *state.Positions
 }
 
 func derefSeason(box *seasonBox) *data.OfficialSeason {

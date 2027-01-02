@@ -113,6 +113,96 @@ func TestBoardUnitsFromOfficial(t *testing.T) {
 	}
 }
 
+func TestBoardUnitsFromOfficialNormalizesTftLocation(t *testing.T) {
+	data.SetPlatformSource(nil)
+	jcc := BoardUnitsFromOfficial([]data.OfficialLineupUnit{{HeroID: "17553", Location: "5,2"}}, nil)
+	if len(jcc) != 1 || jcc[0].Position != "5,2" {
+		t.Fatalf("金铲铲官方站位不该改写：%+v", jcc)
+	}
+	useTftPlatform(t)
+	units := BoardUnitsFromOfficial([]data.OfficialLineupUnit{
+		{HeroID: "100593", Location: "1,3"},
+		{HeroID: "100602", Location: "5,2"},
+		{HeroID: "100639", Location: " 3 ; 6 "},
+		{HeroID: "100611"},
+	}, nil)
+	if len(units) != 4 {
+		t.Fatalf("units = %d", len(units))
+	}
+	if units[0].Position != "1,3" || units[2].Position != "3,6" {
+		t.Errorf("云顶官方站位未保留合法坐标：%+v %+v", units[0], units[2])
+	}
+	if units[1].Position != "" || units[3].Position != "" {
+		t.Errorf("云顶官方越界坐标应丢弃：%+v %+v", units[1], units[3])
+	}
+}
+
+func TestWithBoardPositionsKeepsJccBoard(t *testing.T) {
+	data.SetPlatformSource(nil)
+	units := []BoardUnit{
+		{Key: "a", ID: "17553", Position: "2,3"},
+		{Key: "b", ID: "15563"},
+	}
+	cells := map[string]string{"15563": "1,1"}
+	got := WithBoardPositions(units, cells)
+	if len(got) != 2 || got[0].Position != "2,3" || got[1].Position != "" {
+		t.Fatalf("金铲铲不该补默认阵型：%+v", got)
+	}
+}
+
+func TestWithBoardPositionsFillsTftFormation(t *testing.T) {
+	useTftPlatform(t)
+	units := []BoardUnit{
+		{Key: "a", ID: "100593"},
+		{Key: "b", ID: "100602"},
+		{Key: "c", ID: "100639"},
+		{Key: "d", ID: "100611"},
+		{Key: "e", ID: "100646"},
+	}
+	cells := map[string]string{"100593": "2,5", "100602": "3,7", "100639": "1,1"}
+	got := WithBoardPositions(units, cells)
+	want := []string{"2,5", "3,7", "1,1", "1,2", "1,3"}
+	for index, position := range want {
+		if got[index].Position != position {
+			t.Fatalf("unit %d position = %q, want %q (%+v)", index, got[index].Position, position, got)
+		}
+	}
+	if units[0].Position != "" {
+		t.Errorf("WithBoardPositions must not mutate its input")
+	}
+}
+
+func TestWithBoardPositionsSkipsTakenCells(t *testing.T) {
+	useTftPlatform(t)
+	units := []BoardUnit{
+		{Key: "a", ID: "100593", Position: "2,5"},
+		{Key: "b", ID: "100602"},
+		{Key: "c", ID: "100639"},
+	}
+	cells := map[string]string{"100602": "2,5", "100639": "2,5"}
+	got := WithBoardPositions(units, cells)
+	want := []string{"2,5", "1,1", "1,2"}
+	for index, position := range want {
+		if got[index].Position != position {
+			t.Fatalf("unit %d position = %q, want %q", index, got[index].Position, position)
+		}
+	}
+}
+
+func TestWithBoardPositionsIgnoresUnitsWithoutID(t *testing.T) {
+	useTftPlatform(t)
+	got := WithBoardPositions([]BoardUnit{{Key: "a"}, {Key: "b"}}, map[string]string{"": "1,1"})
+	if len(got) != 2 || got[0].Position != "1,1" || got[1].Position != "1,2" {
+		t.Fatalf("空 ID 应按顺序补位：%+v", got)
+	}
+}
+
+func useTftPlatform(t *testing.T) {
+	t.Helper()
+	data.SetPlatformSource(func() data.Platform { return data.PlatformTft })
+	t.Cleanup(func() { data.SetPlatformSource(nil) })
+}
+
 func TestLineupViews(t *testing.T) {
 	lineup := data.OfficialLineup{
 		ID:   "l1",

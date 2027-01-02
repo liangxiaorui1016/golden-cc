@@ -410,7 +410,7 @@ func ReadyLabel(groups []data.BattleBuildGroup) string {
 	return fmt.Sprintf("%d 人成型", int(best))
 }
 
-func GroupUnits(group data.BattleBuildGroup, season *data.OfficialSeason) []components.BoardUnit {
+func GroupUnits(group data.BattleBuildGroup, season *data.OfficialSeason, positions map[string]string) []components.BoardUnit {
 	if len(group.Builds) == 0 {
 		return nil
 	}
@@ -442,6 +442,7 @@ func GroupUnits(group data.BattleBuildGroup, season *data.OfficialSeason) []comp
 		}
 		out = append(out, components.BoardUnit{
 			Key:      fmt.Sprintf("%s-%d", string(hero.HeroID), index),
+			ID:       string(hero.HeroID),
 			Position: hero.Position,
 			Name:     name,
 			Picture:  picture,
@@ -449,7 +450,7 @@ func GroupUnits(group data.BattleBuildGroup, season *data.OfficialSeason) []comp
 			Star:     int(hero.HeroStarNum.Float()),
 		})
 	}
-	return out
+	return components.WithBoardPositions(out, positions)
 }
 
 func Traits(detail *data.CompDetail, season *data.OfficialSeason) []Trait {

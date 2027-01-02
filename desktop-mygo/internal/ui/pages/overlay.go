@@ -462,11 +462,11 @@ func overlayGrid(ov *app.OverlayState, key overlayListKey) {
 	details := newResource(func(ctx context.Context) (map[string]data.CompDetail, error) {
 		out := make(map[string]data.CompDetail, len(snapshot))
 		for _, item := range snapshot {
-			detail, err := data.FetchCompDetail(ctx, item.CompID, item.GameVersion, data.DefaultSetID, false)
-			if err != nil {
+			loaded, err := compDetailFetch(ctx, item.CompID, item.GameVersion)
+			if err != nil || loaded.Detail == nil {
 				continue
 			}
-			out[overlayDetailKey(item)] = detail
+			out[overlayDetailKey(item)] = *loaded.Detail
 		}
 		return out, nil
 	})
@@ -525,10 +525,18 @@ func Overlay(a *app.App) ui.Element {
 		}
 	})
 	rank := newResource(func(ctx context.Context) (data.CompRankResult, error) {
-		return data.FetchCompRank(ctx, data.DefaultSetID, false)
+		result, err := data.PlatformCompRank(ctx, data.PlatformQuery{})
+		if err != nil {
+			return data.CompRankResult{}, err
+		}
+		legacy := platformRank(result)
+		if legacy.GameVersion == "" {
+			legacy.GameVersion = result.Version
+		}
+		return legacy, nil
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	comps := func() []app.OverlayComp {
 		var rankList []app.OverlayComp

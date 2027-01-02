@@ -15,29 +15,31 @@ import (
 )
 
 type panelProps struct {
-	units    []components.BoardUnit
-	traits   []overlay.Trait
-	stats    []overlay.Stat
-	marks    []overlay.Mark
-	season   *data.OfficialSeason
-	tabs     []app.OverlayTab
-	tab      app.OverlayTab
-	priority []data.CompEquipStat
-	basics   []overlay.PriorityBasic
-	carries  []components.BoardUnit
-	cards    []overlay.Carry
-	rows     []rosterRow
-	groups   []data.BattleBuildGroup
-	hexes    []overlay.Hex
-	dist     []data.PlaceDistEntry
-	samples  *float64
+	units     []components.BoardUnit
+	positions map[string]string
+	traits    []overlay.Trait
+	stats     []overlay.Stat
+	marks     []overlay.Mark
+	season    *data.OfficialSeason
+	tabs      []app.OverlayTab
+	tab       app.OverlayTab
+	priority  []data.CompEquipStat
+	basics    []overlay.PriorityBasic
+	carries   []components.BoardUnit
+	cards     []overlay.Carry
+	rows      []rosterRow
+	groups    []data.BattleBuildGroup
+	hexes     []overlay.Hex
+	dist      []data.PlaceDistEntry
+	samples   *float64
 }
 
 func renderCard(ov *app.OverlayState, state cardState) {
 	panel := state.Key.Style == app.OverlayStylePanel
 	detail := state.Detail
 	season := state.Season
-	props := panelProps{season: season, tab: app.OverlayTabQuick}
+	positions := positionCells(state)
+	props := panelProps{season: season, tab: app.OverlayTabQuick, positions: positions}
 	var units []components.BoardUnit
 	var traits []overlay.Trait
 	var marks []overlay.Mark
@@ -47,7 +49,7 @@ func renderCard(ov *app.OverlayState, state cardState) {
 	var hexes []overlay.Hex
 	var dist []data.PlaceDistEntry
 	if detail != nil {
-		units = components.BoardUnitsFromComp(*detail, season)
+		units = components.WithBoardPositions(components.BoardUnitsFromComp(*detail, season), positions)
 		traits = overlay.Traits(detail, season)
 		marks = overlay.Marks(detail, traits, season)
 		hexes = overlay.ConditionHexes(detail, season)
@@ -118,7 +120,7 @@ func panelBody(ov *app.OverlayState, props panelProps) {
 	case app.OverlayTabUnits:
 		unitsSection(props.rows)
 	case app.OverlayTabComps:
-		compsSection(props.groups, props.season)
+		compsSection(props.groups, props.season, props.positions)
 	case app.OverlayTabConditions:
 		conditionsSection(props.hexes, props.dist, props.samples)
 	default:

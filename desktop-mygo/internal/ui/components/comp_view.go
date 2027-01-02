@@ -174,6 +174,54 @@ func BoardUnitsFromComp(comp data.CompDetail, season *data.OfficialSeason) []Boa
 	return out
 }
 
+func WithBoardPositions(units []BoardUnit, cells map[string]string) []BoardUnit {
+	if data.CurrentPlatform() != data.PlatformTft {
+		return units
+	}
+	placed := make([]BoardUnit, len(units))
+	copy(placed, units)
+	taken := map[string]bool{}
+	for _, unit := range placed {
+		if unit.Position != "" {
+			taken[unit.Position] = true
+		}
+	}
+	for index := range placed {
+		if placed[index].Position != "" || placed[index].ID == "" {
+			continue
+		}
+		cell := cells[placed[index].ID]
+		if cell == "" || taken[cell] {
+			continue
+		}
+		placed[index].Position = cell
+		taken[cell] = true
+	}
+	free := make([]string, 0, len(boardRows)*len(boardCols))
+	for _, row := range boardRows {
+		for _, col := range boardCols {
+			cell := strconv.Itoa(row) + "," + strconv.Itoa(col)
+			if !taken[cell] {
+				free = append(free, cell)
+			}
+		}
+	}
+	slot := 0
+	for index := range placed {
+		if placed[index].Position != "" {
+			continue
+		}
+		if slot >= len(free) {
+			break
+		}
+		cell := free[slot]
+		slot++
+		placed[index].Position = cell
+		taken[cell] = true
+	}
+	return placed
+}
+
 func BoardUnitsFromOfficial(units []data.OfficialLineupUnit, season *data.OfficialSeason) []BoardUnit {
 	out := make([]BoardUnit, 0, len(units))
 	for index, unit := range units {
@@ -192,10 +240,14 @@ func BoardUnitsFromOfficial(units []data.OfficialLineupUnit, season *data.Offici
 		if unit.IDInLineup.Valid {
 			key = strconv.FormatFloat(unit.IDInLineup.Value, 'f', -1, 64)
 		}
+		position := unit.Location
+		if data.CurrentPlatform() == data.PlatformTft {
+			position = data.TftLocationCell(unit.Location)
+		}
 		out = append(out, BoardUnit{
 			Key:      key + "-" + strconv.Itoa(index),
 			ID:       id,
-			Position: unit.Location,
+			Position: position,
 			Name:     firstNonEmpty(entry.Name(), "英雄 "+id),
 			Picture:  firstNonEmpty(entry.Picture(), entry.Icon()),
 			Price:    int(entry.Num("price")),

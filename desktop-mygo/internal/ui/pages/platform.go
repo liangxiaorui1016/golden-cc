@@ -61,7 +61,7 @@ func platformWired(r app.Route) bool {
 	switch r.Name {
 	case app.NavHome, app.NavComps, app.NavComp, app.NavExplorer,
 		app.NavOfficial, app.NavOfficialDetail, app.NavNews, app.NavNewsDetail,
-		app.NavStats, app.NavHexDetail, app.NavEquipQuick:
+		app.NavStats, app.NavHexDetail, app.NavEquipQuick, app.NavOverlay:
 		return true
 	}
 	return false

@@ -229,6 +229,13 @@ func PlatformCompDetail(ctx context.Context, query PlatformQuery, request Platfo
 	}, nil
 }
 
+func PlatformCompPosition(ctx context.Context, query PlatformQuery, params string) (TftCompPositionResult, error) {
+	if query.resolved() != PlatformTft {
+		return TftCompPositionResult{}, nil
+	}
+	return TftCompPosition(ctx, TftDetailRequestOf(TftParseParamsKey(params).TftDetailParams))
+}
+
 func PlatformHeroStats(ctx context.Context, query PlatformQuery) ([]HeroStatsRow, error) {
 	if query.resolved() == PlatformTft {
 		return TftHeroStats(ctx, query.window())

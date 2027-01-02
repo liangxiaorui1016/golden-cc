@@ -239,7 +239,7 @@ func TestPlatformPendingSkipsWiredRoutes(t *testing.T) {
 		{Name: app.NavExplorer}, {Name: app.NavOfficial}, {Name: app.NavOfficialDetail},
 		{Name: app.NavNews}, {Name: app.NavNewsDetail}, {Name: app.NavHexDetail},
 		{Name: app.NavStats, Kind: app.StatsHero}, {Name: app.NavStats, Kind: app.StatsHex},
-		{Name: app.NavEquipQuick}, {Name: app.NavFavorites},
+		{Name: app.NavEquipQuick}, {Name: app.NavFavorites}, {Name: app.NavOverlay},
 	}
 	for _, route := range wired {
 		if PlatformPending(app.PlatformTft, route) {
@@ -249,7 +249,7 @@ func TestPlatformPendingSkipsWiredRoutes(t *testing.T) {
 			t.Errorf("金铲铲页面 %v 不该占位", route.Name)
 		}
 	}
-	pending := []app.Route{{Name: app.NavTrend}, {Name: app.NavOverlay}, {Name: app.NavChanges}, {Name: app.NavProfile}}
+	pending := []app.Route{{Name: app.NavTrend}, {Name: app.NavChanges}, {Name: app.NavProfile}}
 	for _, route := range pending {
 		if !PlatformPending(app.PlatformTft, route) {
 			t.Errorf("未接入的页面 %v 应保持占位", route.Name)

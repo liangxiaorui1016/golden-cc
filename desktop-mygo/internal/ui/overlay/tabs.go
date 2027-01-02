@@ -195,14 +195,14 @@ func unitRow(row rosterRow) {
 	})
 }
 
-func compsSection(groups []data.BattleBuildGroup, season *data.OfficialSeason) {
+func compsSection(groups []data.BattleBuildGroup, season *data.OfficialSeason, positions map[string]string) {
 	zoom := ui.NewSignal(-1.0)
 	ui.Box().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
 		ui.DynamicOn(zoom.Get, func(hit float64) {
 			if hit >= 0 {
 				for _, group := range groups {
 					if group.PeopleNum == hit {
-						groupCard(group, season, true, nil, func() { zoom.Set(-1) })
+						groupCard(group, season, positions, true, nil, func() { zoom.Set(-1) })
 						return
 					}
 				}
@@ -219,14 +219,14 @@ func compsSection(groups []data.BattleBuildGroup, season *data.OfficialSeason) {
 			)).Children(func() {
 				for _, group := range groups {
 					item := group
-					groupCard(item, season, false, func() { zoom.Set(item.PeopleNum) }, nil)
+					groupCard(item, season, positions, false, func() { zoom.Set(item.PeopleNum) }, nil)
 				}
 			})
 		})
 	})
 }
 
-func groupCard(group data.BattleBuildGroup, season *data.OfficialSeason, zoom bool, onZoom func(), onCollapse func()) {
+func groupCard(group data.BattleBuildGroup, season *data.OfficialSeason, positions map[string]string, zoom bool, onZoom func(), onCollapse func()) {
 	attrs := []s.Attr{
 		s.NoShrink(true),
 		s.Gap(groupCardGap),
@@ -240,7 +240,7 @@ func groupCard(group data.BattleBuildGroup, season *data.OfficialSeason, zoom bo
 		ui.Column().Style(s.Of(append(attrs, s.Width(s.Fill))...)).Label(groupLabel(group)).Children(func() {
 			groupHead(group, true, onCollapse)
 			components.Board(components.BoardProps{
-				Units:  overlay.GroupUnits(group, season),
+				Units:  overlay.GroupUnits(group, season, positions),
 				Season: season,
 				Width:  groupInner,
 				Plain:  true,
@@ -254,7 +254,7 @@ func groupCard(group data.BattleBuildGroup, season *data.OfficialSeason, zoom bo
 		Children(func() {
 			groupHead(group, false, nil)
 			components.Board(components.BoardProps{
-				Units:  overlay.GroupUnits(group, season),
+				Units:  overlay.GroupUnits(group, season, positions),
 				Season: season,
 				Size:   groupBoard,
 				Plain:  true,

@@ -381,3 +381,39 @@ func TestPlatformNewsRouting(t *testing.T) {
 		t.Fatalf("金铲铲公告详情路由错误：%v %+v", err, jccDetail)
 	}
 }
+
+func TestPlatformCompPositionRouting(t *testing.T) {
+	stubJccHooks(t)
+	stub := newTftStub(t)
+	stub.setAlias("tft_lineup_position", tftPositionEnvelope)
+	ctx := context.Background()
+	params := "100593,100602|10516,2|100602|10560,2"
+
+	SetPlatformSource(func() Platform { return PlatformJcc })
+	empty, err := PlatformCompPosition(ctx, PlatformQuery{}, params)
+	if err != nil {
+		t.Fatalf("金铲铲站位不该报错：%v", err)
+	}
+	if len(empty.Positions) != 0 || len(empty.FinalPositions) != 0 || len(empty.Excessive) != 0 {
+		t.Fatalf("金铲铲没有站位接口：%+v", empty)
+	}
+	if calls := stub.proxyParams("tft_lineup_position"); len(calls) != 0 {
+		t.Fatalf("金铲铲不该请求站位接口：%v", calls)
+	}
+
+	SetPlatformSource(func() Platform { return PlatformTft })
+	result, err := PlatformCompPosition(ctx, PlatformQuery{}, params)
+	if err != nil {
+		t.Fatalf("云顶站位失败：%v", err)
+	}
+	if calls := stub.proxyParams("tft_lineup_position"); len(calls) != 1 {
+		t.Fatalf("云顶应请求一次站位接口：%v", calls)
+	}
+	if got := stub.lastProxyParams("tft_lineup_position")["time_type"]; got != "d_grouping_v3" {
+		t.Fatalf("站位查询参数错误：%q", got)
+	}
+	cells := TftPositionCells(result)
+	if len(cells) != 3 || cells["100593"] != "2,5" || cells["100639"] != "3,7" || cells["100611"] != "2,2" {
+		t.Fatalf("站位坐标分配错误：%v", cells)
+	}
+}
