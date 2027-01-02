@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/ELY-Open-Source/CrychicUI/sound"
 	"github.com/egoist/mygo"
 	_ "github.com/egoist/mygo/plugins/automation"
 	"github.com/egoist/mygo/plugins/preferences"
@@ -140,6 +141,7 @@ func overlayView() {
 }
 
 func main() {
+	sound.SetEnabled(false)
 	components.SetTraitTierAssets(traitTierAssets())
 	pages.SetMechanicArtAssets(mechanicAssets())
 	data.SetStorage(prefKV{})
