@@ -17,6 +17,7 @@ import {
   type StatDetailKind,
   type StatDetailRow,
 } from "../data/statInfo";
+import { activePlatform, platformHexQuality } from "../data/platform";
 import { formatNumber, formatPercent } from "../format";
 import { GameIcon } from "./GameIcon";
 import { TraitIcon } from "./TraitIcon";
@@ -51,8 +52,7 @@ export function StatsPreview(props: {
       return typeof type === "string" && type ? type : "装备";
     }
     if (kind() === "hex") {
-      const level = hexInfo()?.["level"];
-      return level !== undefined && level !== "" ? `强化等级 ${level}` : "海克斯";
+      return platformHexQuality(season(), hex().hexId, hex().rarity, hex().name);
     }
     const nums = traitRows()[0]?.["numList"];
     return typeof nums === "string" && nums ? `激活档位 ${nums.split("|").join(" / ")}` : "羁绊";
@@ -81,9 +81,11 @@ export function StatsPreview(props: {
           <Text class="truncate text-xs text-muted-foreground">{meta()}</Text>
         </View>
       </View>
-      <Text class="w-full text-xs leading-relaxed text-muted-foreground">
-        {shortenText(description(), 72) || "暂无说明"}
-      </Text>
+      <If when={!!shortenText(description(), 72) || kind() !== "hex" || activePlatform() === "jcc"}>
+        <Text class="w-full text-xs leading-relaxed text-muted-foreground">
+          {shortenText(description(), 72) || "暂无说明"}
+        </Text>
+      </If>
       <View class="flex-row items-center gap-2 border-t border-border pt-2">
         <MiniMetric label="均排" value={formatNumber(row().avgPlacement)} />
         <MiniMetric label="前四" value={formatPercent(row().top4Rate)} />

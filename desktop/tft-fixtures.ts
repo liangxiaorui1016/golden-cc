@@ -194,3 +194,55 @@ export const tftNewsDetailFallbackPayload: unknown = {
     },
   ],
 };
+
+export const tftHexBoardPayload: unknown = {
+  data: [
+    {
+      id: "175732",
+      hexId: "96055",
+      type: "3",
+      name: "金蛋",
+      imgUrl: "https://game.gtimg.cn/images/lol/act/img/tft/hex/da_goldenegg.png",
+      augments: "DA_GoldenEgg",
+      isShow: "1",
+      description: "获得1个大金蛋，需要11个回合来孵化。",
+    },
+    {
+      id: "175515",
+      hexId: "95837",
+      type: "2",
+      name: "高级贷款",
+      imgUrl: "https://game.gtimg.cn/images/lol/act/img/tft/hex/da_advancedloan.png",
+      augments: "DA_AdvancedLoan",
+      isShow: "1",
+      description: "获得24金币。你的下一个强化符文阶位降低一级。",
+    },
+    {
+      id: "175999",
+      hexId: "95999",
+      type: "1",
+      name: "零样本符文",
+      imgUrl: "https://game.gtimg.cn/images/lol/act/img/tft/hex/da_zerosample.png",
+      augments: "DA_ZeroSample",
+      isShow: "1",
+      description: "测试用的空样本强化符文。",
+    },
+  ],
+};
+
+export const tftAugmentOverviewBase: unknown = [
+  { avg_level: "8.611", avg_rank: "4.2", top1_cnt: "40000", top4_cnt: "200000", total_games: "400000" },
+];
+
+export const tftAugmentOverviewRows: Record<string, unknown> = {
+  DA_GoldenEgg: [
+    { avg_level: "8.5", avg_rank: "4.2", top1_cnt: "400", top4_cnt: "2000", total_games: "4000" },
+  ],
+  DA_AdvancedLoan: [
+    { avg_level: "8.9", avg_rank: "3.289", top1_cnt: "759", top4_cnt: "2902", total_games: "5348" },
+  ],
+};
+
+export const tftAugmentOverviewZero: unknown = [
+  { avg_level: "0", avg_rank: "0", top1_cnt: "0", top4_cnt: "0", total_games: "0" },
+];

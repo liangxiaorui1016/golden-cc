@@ -14,6 +14,8 @@ import {
   tftDetailData,
   tftEquipPayload,
   tftEquipRows,
+  tftAugmentOverviewRows,
+  tftAugmentOverviewZero,
   tftExplorerEmptyRows,
   tftExplorerRows,
   tftGroupData,
@@ -147,7 +149,14 @@ function proxyRoute(past: boolean): (request: StubRequest) => StubResponse {
     if (alias === "tft_hero_rank") return { body: { result: 0, data: tftHeroRows } };
     if (alias === "tft_equip_rank") return { body: { result: 0, data: tftEquipRows } };
     if (alias === "tft_trait_rank") return { body: { result: 0, data: tftTraitRows } };
-    if (alias === "tft_match_overview") return { body: { result: 0, data: tftOverviewData } };
+    if (alias === "tft_match_overview") {
+      const filters = String(params["filterOptions"] ?? "");
+      if (filters.length === 0) return { body: { result: 0, data: tftOverviewData } };
+      const match = /"key":"([^"]+)"/.exec(filters);
+      const key = match ? match[1] : "";
+      const picked = tftAugmentOverviewRows[key];
+      return { body: { result: 0, data: picked ?? tftAugmentOverviewZero } };
+    }
     if (alias === "tft_lineup_group_list") return { body: { result: 0, data: tftGroupData } };
     if (alias === "tft_augment_rank") return { body: { result: 101, msg: "白名单未放开" } };
     return { error: `未预置的 req_alias：${alias}` };

@@ -160,9 +160,9 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("rank.tag:8级D牌");
   expect(text).toContain("rank.tier:A");
   expect(text).toContain("rank.avg:2.652");
-  expect(text).toContain("rank.top4:0.8798");
-  expect(text).toContain("rank.top1:0.2497");
-  expect(text).toContain("rank.pick:0.005");
+  expect(text).toContain("rank.top4:87.98");
+  expect(text).toContain("rank.top1:24.97");
+  expect(text).toContain("rank.pick:0.5");
   expect(text).toContain("rank.sample:1706");
   expect(text).toContain("rank.mode:tft");
   expect(text).toContain("rank.heroes:加里奥,烬,奎桑提,卢锡安,梅尔,内瑟斯,史密奇,锤石,弗拉基米尔");
@@ -177,8 +177,8 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("detail.heroes:烬,弗拉基米尔,锤石,史密奇,梅尔,奎桑提,加里奥,卢锡安,内瑟斯");
   expect(text).toContain("detail.carry:烬");
   expect(text).toContain("detail.traits:古典乐,爵士乐,法师,护卫,主唱,舞者,安可,心之钢,R&B");
-  expect(text).toContain("detail.top4:0.9092");
-  expect(text).toContain("detail.top1:0.2988");
+  expect(text).toContain("detail.top4:90.92");
+  expect(text).toContain("detail.top1:29.88");
   expect(text).toContain("detail.avg:2.5");
   expect(text).toContain("detail.sample:12071");
   expect(text).toContain("detail.dist:null");
@@ -188,7 +188,7 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("detail.equipnames:舞者纹章,DA_GuinsoosRagebladeRadiant");
   expect(text).toContain("detail.equipplay:null");
   expect(text).toContain("detail.kheroes:烬,锤石");
-  expect(text).toContain("detail.stars:1=0.0552,2=0.9161,3=0.0305");
+  expect(text).toContain("detail.stars:1=5.52,2=91.61,3=3.05");
   expect(text).toContain("detail.builds:9:1");
   expect(text).toContain("detail.buildheroes:9");
   expect(text).toContain("detail.trend:0");
@@ -201,19 +201,19 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
 
   expect(text).toContain("hero.count:3");
   expect(text).toContain("hero.name:蕾欧娜,奎桑提,加里奥");
-  expect(text).toContain("hero.first:蕾欧娜:DA_Leona19:0.383:4.061:0.578");
+  expect(text).toContain("hero.first:蕾欧娜:DA_Leona19:38.3:4.061:57.8");
   expect(text).toContain("hero.price:4");
   expect(text).toContain("hero.picture:set");
   expect(text).toContain("equip.count:2");
   expect(text).toContain("equip.name:石像鬼石板甲,鬼索的狂暴之刃");
-  expect(text).toContain("equip.first:DA_GargoyleStoneplate:0.739:0.6991");
+  expect(text).toContain("equip.first:DA_GargoyleStoneplate:73.9:69.91");
   expect(text).toContain("trait.count:3");
   expect(text).toContain("trait.name:主唱,护卫,心之钢");
-  expect(text).toContain("trait.first:DA_Frontman19:DA_Frontman19,2:0.5498");
+  expect(text).toContain("trait.first:DA_Frontman19:DA_Frontman19,2:54.98");
 
   expect(text).toContain("overview.total:340115");
-  expect(text).toContain("overview.top4:0.5424");
-  expect(text).toContain("overview.top1:0.144");
+  expect(text).toContain("overview.top4:54.24");
+  expect(text).toContain("overview.top1:14.4");
   expect(text).toContain("overview.avg:4.285");
   expect(text).toContain("overview.level:8.612");
   expect(text).toContain("overview.rank:8:1=48971");

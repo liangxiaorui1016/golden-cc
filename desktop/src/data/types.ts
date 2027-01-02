@@ -248,6 +248,8 @@ export interface HexCompRow {
 export interface HexStatsRow {
   hexId: number | string;
   name: string;
+  augmentId?: string;
+  rarity?: number;
   icon?: string | null;
   sampleCount?: number | null;
   playRate?: number | null;

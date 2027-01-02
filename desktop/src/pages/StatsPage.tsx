@@ -18,10 +18,12 @@ import {
   Select,
   type SelectItem,
 } from "nsh-ui";
-import { activePlatform, platformSeasonData, platformStatsData, platformStatsRowKey } from "../data/platform";
+import { activePlatform, platformAugmentBoard, platformAugmentTask, platformHexQuality, platformSeasonData, platformStatsData, platformStatsRowKey } from "../data/platform";
 import { prefetchArtwork, statsArtworkUrls } from "../data/artwork";
 import { traitTierEntries, type StatDetailKind, type StatDetailRow } from "../data/statInfo";
 import { errorText } from "../ui/errorText";
+import { Panel, SectionHeader } from "../ui/Panel";
+import { MeterBar } from "../ui/StatStrip";
 import type {
   EquipStatsRow,
   HeroStatsRow,
@@ -113,6 +115,12 @@ function StatsIdentity(props: {
     const slot = props.iconSlot;
     return slot ? slot(content) : content;
   };
+  const hexMeta = () => {
+    const rounds = hex().rounds?.join(" / ") ?? "";
+    if (rounds) return rounds;
+    if (activePlatform() === "tft") return platformHexQuality(props.season, hex().hexId, hex().rarity, hex().name);
+    return "阶段未知";
+  };
   const traitThresholds = () => {
     const entries = traitTierEntries(props.season, trait().traitId, trait().name);
     const first = entries[0];
@@ -152,10 +160,8 @@ function StatsIdentity(props: {
         <If when={props.kind === "hero"}>
           <Text class="text-xs text-muted-foreground">{(hero().price ?? "—")} 费</Text>
         </If>
-        <If when={props.kind === "hex"}>
-          <Text class="truncate text-xs text-muted-foreground">
-            {hex().rounds?.join(" / ") || "阶段未知"}
-          </Text>
+        <If when={props.kind === "hex" && !!hexMeta()}>
+          <Text class="truncate text-xs text-muted-foreground">{hexMeta()}</Text>
         </If>
         <If when={props.kind === "trait" && !!traitThresholds()}>
           <Text class="truncate text-xs text-muted-foreground">{`激活 ${traitThresholds()}`}</Text>
@@ -305,6 +311,11 @@ export function StatsPage(props: { kind: StatsKind }) {
     kind();
     return null;
   });
+  const tftHex = () => activePlatform() === "tft" && kind() === "hex";
+  const augment = () => platformAugmentTask();
+  const startAugment = () => {
+    void platformAugmentBoard().catch(() => undefined);
+  };
 
   const rows = computed(() => {
     const current = kind();
@@ -327,6 +338,10 @@ export function StatsPage(props: { kind: StatsKind }) {
     if (current.length > 0) {
       prefetchArtwork(statsArtworkUrls(current.slice(0, 80)), { priority: "high" });
     }
+  });
+
+  effect(() => {
+    if (augment().stamp > 0) data.refetch();
   });
 
   const selectedRow = computed(() => {
@@ -353,6 +368,15 @@ export function StatsPage(props: { kind: StatsKind }) {
 
   const clear = () => query.set("");
 
+  const showAugment = () =>
+    tftHex() && !loading() && !data.error() && (data() ?? []).length === 0;
+
+  const augmentPercent = () => {
+    const task = augment();
+    if (task.total <= 0) return 0;
+    return (task.done / task.total) * 100;
+  };
+
   return (
     <PageEnter>
       <If when={selectedRow()}>
@@ -373,38 +397,52 @@ export function StatsPage(props: { kind: StatsKind }) {
           subtitle={subtitle()}
           meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
           actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={data.state() === "refreshing"}
-              onPress={() => data.refetch()}
-            >
-              刷新
-            </Button>
+            <View class="flex-row items-center gap-2">
+              <If when={tftHex() && (data() ?? []).length > 0}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={augment().running}
+                  onPress={startAugment}
+                >
+                  重新统计
+                </Button>
+              </If>
+              <Button
+                variant="ghost"
+                size="sm"
+                loading={data.state() === "refreshing"}
+                onPress={() => data.refetch()}
+              >
+                刷新
+              </Button>
+            </View>
           }
         />
 
-        <View class="px-6 pb-4">
-          <View class="flex-row flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
-            <View class="min-w-48 flex-1">
-              <Input
+        <If when={!showAugment()}>
+          <View class="px-6 pb-4">
+            <View class="flex-row flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3">
+              <View class="min-w-48 flex-1">
+                <Input
+                  size="sm"
+                  placeholder={meta().placeholder}
+                  accessibilityLabel={`搜索${meta().noun}`}
+                  value={query()}
+                  onChange={({ value }) => query.set(value)}
+                />
+              </View>
+              <Select
+                class="w-48"
                 size="sm"
-                placeholder={meta().placeholder}
-                accessibilityLabel={`搜索${meta().noun}`}
-                value={query()}
-                onChange={({ value }) => query.set(value)}
+                items={SORT_OPTIONS}
+                value={sortKey()}
+                onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
+                accessibilityLabel="排序方式"
               />
             </View>
-            <Select
-              class="w-48"
-              size="sm"
-              items={SORT_OPTIONS}
-              value={sortKey()}
-              onChange={({ value }) => sortKey.set(value ?? "avgPlacement")}
-              accessibilityLabel="排序方式"
-            />
           </View>
-        </View>
+        </If>
 
         <If when={data.error()}>
           {(error) => (
@@ -422,7 +460,35 @@ export function StatsPage(props: { kind: StatsKind }) {
           <LoadingRows />
         </If>
 
-        <If when={!loading() && !data.error() && !!data()}>
+        <If when={showAugment()}>
+          <Panel class="mx-6 mb-6 gap-3 p-5">
+            <SectionHeader title="强化符文排行" accent="bg-chart-3" />
+            <If when={augment().running}>
+              <Text class="text-sm leading-6 text-muted-foreground">
+                {`正在统计 ${augment().done}/${augment().total} 个强化符文，首次约 9 分钟。可以先去其它页面，回到这里会接着显示进度，统计完成自动出榜。`}
+              </Text>
+              <MeterBar value={augmentPercent()} tone="bg-chart-3" />
+            </If>
+            <If when={!augment().running}>
+              <Text class="text-sm leading-6 text-muted-foreground">
+                云顶没有现成的强化符文排行接口，需要按当前版本逐个统计每个强化符文的对局数据，首次约 9 分钟。结果按版本和日期记在本机，24 小时内再次打开可直接查看。
+              </Text>
+              <View class="flex-row items-center gap-2">
+                <Button size="sm" onPress={startAugment}>
+                  开始统计
+                </Button>
+              </View>
+            </If>
+            <If when={!!augment().error}>
+              <View class="gap-1">
+                <Text class="text-sm font-medium text-down">统计中断</Text>
+                <Text class="text-sm text-muted-foreground">{errorText(augment().error)}</Text>
+              </View>
+            </If>
+          </Panel>
+        </If>
+
+        <If when={!loading() && !data.error() && !!data() && !showAugment()}>
           <If
             when={rows().length > 0}
             else={

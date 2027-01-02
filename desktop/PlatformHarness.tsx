@@ -46,12 +46,12 @@ function featuresText(): string {
 async function probeUnsupported() {
   outcomeLine("changes", await platformChanges());
   outcomeLine("hexComps", await platformHexComps(3008));
-  outcomeLine("statsHex", await platformStats("hex"));
   outcomeLine("videos", await platformVideos("hero", "烬"));
   push("probe:done");
 }
 
 async function probeTftEntries() {
+  outcomeLine("statsHex", await platformStats("hex"));
   outcomeLine("explorer", await platformExplorer({ heroes: [], equips: [], traits: [], hexes: [] }));
   outcomeLine("news", await platformNews());
   outcomeLine("newsDetail", await platformNewsDetail("1"));

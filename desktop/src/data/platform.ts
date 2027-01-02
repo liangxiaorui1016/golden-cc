@@ -68,6 +68,10 @@ import { currentRoute, goComps, onPlatformChange, platform, setStatsKindFallback
 import {
   TftError,
   resetTftCaches,
+  tftAugmentBoard,
+  tftAugmentCache,
+  tftAugmentRarityLabel,
+  tftAugmentTask,
   tftCompDetail,
   tftCompPosition,
   tftCompRank,
@@ -90,6 +94,8 @@ import {
   tftSeasonTraitPicture,
   tftTraitStats,
   tftVersions,
+  type TftAugmentBoard,
+  type TftAugmentTask,
   type TftCompDetailResult,
   type TftCompPieces,
   type TftCompPositionResult,
@@ -192,7 +198,7 @@ export const PLATFORM_FEATURES: Record<Platform, Record<PlatformFeature, boolean
     statsHero: true,
     statsEquip: true,
     statsTrait: true,
-    statsHex: false,
+    statsHex: true,
     explorer: true,
     officialLineups: true,
     changes: false,
@@ -294,7 +300,7 @@ export async function platformStats<K extends StatsKind>(
     return ok(await fetchStats(kind, signal));
   }
   if (kind === "hex") {
-    return unsupported("云顶海克斯排行（tft_augment_rank）访问受限（result=101），该入口在云顶模式隐藏");
+    return ok((await tftAugmentCache()) as unknown as StatsRowMap[K][]);
   }
   const rows =
     kind === "hero"
@@ -329,7 +335,7 @@ export async function platformHexComps(
   if (activePlatform() === "jcc") {
     return ok(await fetchHexComps(hexId, signal, DEFAULT_SET_ID));
   }
-  return unsupported("云顶没有海克斯阵容统计（tft_augment_rank 访问受限），该入口在云顶模式隐藏");
+  return unsupported("云顶没有海克斯推荐英雄统计");
 }
 
 export async function platformExplorer(
@@ -462,6 +468,29 @@ export function platformHexImage(season: OfficialSeason | null, hexId: string | 
   if (!season) return undefined;
   if (activePlatform() === "jcc") return hexPicture(season, hexId);
   return tftSeasonHexPicture(season, hexId);
+}
+
+export function platformHexQuality(
+  season: OfficialSeason | null,
+  hexId: string | number | null | undefined,
+  rarity?: unknown,
+  name?: string,
+): string {
+  if (activePlatform() === "jcc") {
+    const entry = platformHexEntry(season, hexId, name);
+    const level = entry ? entry["level"] : undefined;
+    return level !== undefined && level !== "" ? `强化等级 ${level}` : "海克斯";
+  }
+  const direct = tftAugmentRarityLabel(rarity);
+  if (direct) return direct;
+  const entry = platformHexEntry(season, hexId, name);
+  return tftAugmentRarityLabel(entry ? entry["level"] : null) || "强化符文";
+}
+
+export const platformAugmentTask = tftAugmentTask;
+
+export function platformAugmentBoard(signal?: AbortSignal): Promise<TftAugmentBoard> {
+  return tftAugmentBoard(signal);
 }
 
 export function platformEntryName(

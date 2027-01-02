@@ -12,6 +12,7 @@ import {
 } from "nsh-ui";
 import {
   activePlatform,
+  platformAugmentTask,
   platformCompRankData,
   platformNewsData,
   platformOverview,
@@ -297,6 +298,13 @@ export function Home() {
 
   const season = (): OfficialSeason | null => seasonRes() ?? null;
 
+  const showHexPanel = () =>
+    platformSupports("statsHex") && (activePlatform() === "jcc" || (statsRes()?.hex ?? []).length > 0);
+
+  effect(() => {
+    if (platformAugmentTask().stamp > 0) statsRes.refetch();
+  });
+
   effect(() => {
     const currentSeason = season();
     const urls: string[] = [];
@@ -491,7 +499,7 @@ export function Home() {
             <View class="flex-row flex-wrap gap-4">
               <TopPanel title="英雄" kind="hero" rows={statsRes()?.hero as AnyRow[] | undefined} season={season()} onMore={() => goStats("hero")} />
               <TopPanel title="装备" kind="equip" rows={statsRes()?.equip as AnyRow[] | undefined} season={season()} onMore={() => goStats("equip")} />
-              <If when={platformSupports("statsHex")}>
+              <If when={showHexPanel()}>
                 <TopPanel title="海克斯" kind="hex" rows={statsRes()?.hex as AnyRow[] | undefined} season={season()} onMore={() => goStats("hex")} />
               </If>
               <TopPanel title="羁绊" kind="trait" rows={statsRes()?.trait as AnyRow[] | undefined} season={season()} onMore={() => goStats("trait")} />
