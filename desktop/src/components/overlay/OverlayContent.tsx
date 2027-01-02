@@ -7,6 +7,7 @@ import {
   platformCompDetailData,
   platformCompEquipsData,
   platformCompHeroesData,
+  platformCompPositionData,
   platformCompRankData,
   platformEquipEntry,
   platformEquipImage,
@@ -18,6 +19,7 @@ import {
   platformTraitMatches,
   platformTraitRow,
 } from "../../data/platform";
+import { tftPositionCells } from "../../data/tft";
 import { traitTierEntries, traitTiers } from "../../data/statInfo";
 import type {
   BattleBuildGroup,
@@ -37,18 +39,24 @@ import {
   applyOverlayHeight,
   favoriteComps,
   overlayComps,
-  overlayCount,
   overlayIndex,
   overlaySource,
   overlayStyle,
   overlayTab,
   rankComps,
   setOverlayTab,
+  syncOverlayComps,
   type OverlayTab,
 } from "../../overlay";
 import { EmptyHint } from "../../ui/EmptyHint";
 import { Board, type BoardUnit } from "../Board";
-import { boardUnitsFromComp, compHeroPicture, compTraitPicture, heroSort } from "../compView";
+import {
+  boardUnitsFromComp,
+  compHeroPicture,
+  compTraitPicture,
+  heroSort,
+  withBoardPositions,
+} from "../compView";
 import { DistributionBars } from "../DistributionBars";
 import { GameIcon } from "../GameIcon";
 import { HeroPortrait } from "../HeroPortrait";
@@ -390,16 +398,21 @@ function buildHeroEntry(
   return hero.heroBaseId === undefined ? undefined : platformHeroEntry(season, hero.heroBaseId);
 }
 
-function groupUnits(group: BattleBuildGroup, season: OfficialSeason | null): BoardUnit[] {
+function groupUnits(
+  group: BattleBuildGroup,
+  season: OfficialSeason | null,
+  positions: Record<string, string>,
+): BoardUnit[] {
   const best = [...(group.builds ?? [])].sort(
     (a, b) => (b.sampleCount ?? 0) - (a.sampleCount ?? 0),
   )[0];
   if (!best) return [];
-  return (best.heroes ?? []).map((hero, index) => {
+  const units: BoardUnit[] = (best.heroes ?? []).map((hero, index) => {
     const entry = buildHeroEntry(season, hero);
     const price = Number(entry?.price ?? 0);
     return {
       key: `${hero.heroId}-${index}`,
+      id: String(hero.heroId),
       position: hero.position,
       name: entry?.name ?? String(hero.heroId),
       picture: entry?.picture || entry?.icon,
@@ -407,6 +420,7 @@ function groupUnits(group: BattleBuildGroup, season: OfficialSeason | null): Boa
       star: hero.heroStarNum ?? undefined,
     };
   });
+  return withBoardPositions(units, positions);
 }
 
 function inOverlayWindow(): boolean {
@@ -621,7 +635,7 @@ function PanelTabs(props: { tabs: OverlayTab[]; active: OverlayTab }) {
 }
 
 function BuildSummary(props: { group: BattleBuildGroup; season: OfficialSeason | null }) {
-  const roster = () => groupUnits(props.group, props.season);
+  const roster = () => groupUnits(props.group, props.season, {});
   const units = () => roster().slice(0, QUICK_BUILD_HERO_LIMIT);
   const extra = () => roster().length - units().length;
   return (
@@ -1119,6 +1133,7 @@ function UnitsSection(props: { rows: OverlayRosterRow[] }) {
 function GroupCard(props: {
   group: BattleBuildGroup;
   season: OfficialSeason | null;
+  positions: Record<string, string>;
   zoom: boolean;
   onZoom: () => void;
   onCollapse: () => void;
@@ -1152,7 +1167,7 @@ function GroupCard(props: {
         </If>
       </View>
       <Board
-        units={groupUnits(props.group, props.season)}
+        units={groupUnits(props.group, props.season, props.positions)}
         size={props.zoom ? undefined : GROUP_BOARD}
         interactive={false}
       />
@@ -1160,7 +1175,11 @@ function GroupCard(props: {
   );
 }
 
-function CompsSection(props: { groups: BattleBuildGroup[]; season: OfficialSeason | null }) {
+function CompsSection(props: {
+  groups: BattleBuildGroup[];
+  season: OfficialSeason | null;
+  positions: Record<string, string>;
+}) {
   const zoom = signal<number | null>(null);
   const keys = () =>
     props.groups
@@ -1183,6 +1202,7 @@ function CompsSection(props: { groups: BattleBuildGroup[]; season: OfficialSeaso
           <GroupCard
             group={group()}
             season={props.season}
+            positions={props.positions}
             zoom={zoom() !== null}
             onZoom={() => zoom.set(group().peopleNum ?? null)}
             onCollapse={() => zoom.set(null)}
@@ -1253,6 +1273,7 @@ function OverlayPanel(props: {
   carryCards: QuickCarry[];
   roster: OverlayRosterRow[];
   groups: BattleBuildGroup[];
+  positions: Record<string, string>;
   hexes: OverlayHex[];
   dist: CompDetail["placementDistribution"];
   sampleCount: number | null | undefined;
@@ -1279,7 +1300,7 @@ function OverlayPanel(props: {
         <UnitsSection rows={props.roster} />
       </If>
       <If when={props.tab === "comps"}>
-        <CompsSection groups={props.groups} season={props.season} />
+        <CompsSection groups={props.groups} season={props.season} positions={props.positions} />
       </If>
       <If when={props.tab === "conditions"}>
         <ConditionsSection hexes={props.hexes} dist={props.dist} sampleCount={props.sampleCount} />
@@ -1347,11 +1368,21 @@ export function OverlayContent() {
     return platformCompBattleBuildsData(target.compId, target.gameVersion, info.signal);
   });
 
+  const positionRes = resource(pieceKey, (value, info) => {
+    const target = splitDetailKey(value);
+    return platformCompPositionData(target.compId, info.signal);
+  });
+
   const comp = () => detailRes() ?? null;
+
+  const positions = () => {
+    const result = positionRes();
+    return result ? tftPositionCells(result) : {};
+  };
 
   const units = () => {
     const detail = comp();
-    return detail ? boardUnitsFromComp(detail, season()) : [];
+    return detail ? withBoardPositions(boardUnitsFromComp(detail, season()), positions()) : [];
   };
 
   const traits = () => overlayTraits(comp(), season());
@@ -1422,12 +1453,7 @@ export function OverlayContent() {
   const emptyText = () => (overlaySource() === "favorites" ? "还没有收藏阵容" : "暂无阵容");
 
   effect(() => {
-    overlayCount.set(total());
-  });
-
-  effect(() => {
-    const count = total();
-    if (count > 0 && overlayIndex() > count - 1) overlayIndex.set(count - 1);
+    syncOverlayComps(list());
   });
 
   effect(() => {
@@ -1498,6 +1524,7 @@ export function OverlayContent() {
               carryCards={carryCards()}
               roster={roster()}
               groups={groups()}
+              positions={positions()}
               hexes={hexes()}
               dist={dist()}
               sampleCount={comp()?.sampleCount ?? null}

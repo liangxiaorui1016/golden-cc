@@ -280,6 +280,14 @@ export async function platformCompPosition(
   return ok(await tftCompPosition(compId, signal));
 }
 
+export async function platformCompPositionData(
+  compId: string,
+  signal?: AbortSignal,
+): Promise<TftCompPositionResult | null> {
+  const outcome = await platformCompPosition(compId, signal);
+  return isSupported(outcome) ? outcome.data : null;
+}
+
 export async function platformCompDetailFull(
   compId: string,
   gameVersion: string,

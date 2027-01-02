@@ -19,11 +19,13 @@ import {
   prevComp,
   rankComps,
   registerHotkeys,
+  selectOverlayComp,
   setOverlaySource,
   setOverlayStyle,
   shortcutCaps,
   startOverlay,
   stopOverlay,
+  syncOverlayComps,
   type OverlayComp,
 } from "../overlay";
 import { boardUnitsFromComp } from "../components/compView";
@@ -187,12 +189,7 @@ export function OverlayPage() {
   const currentNumber = () => Math.min(Math.max(overlayIndex(), 0), Math.max(overlayCount() - 1, 0)) + 1;
 
   effect(() => {
-    overlayCount.set(comps().length);
-  });
-
-  effect(() => {
-    const count = comps().length;
-    if (count > 0 && overlayIndex() > count - 1) overlayIndex.set(count - 1);
+    syncOverlayComps(comps());
   });
 
   return (
@@ -335,7 +332,7 @@ export function OverlayPage() {
                   position={index()}
                   active={index() === overlayIndex()}
                   season={season()}
-                  onSelect={() => overlayIndex.set(index())}
+                  onSelect={() => selectOverlayComp(index())}
                 />
               )}
             </Each>

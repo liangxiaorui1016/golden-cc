@@ -519,8 +519,32 @@ function addKey(
   map.set(key, row);
 }
 
+const TFT_STAT_LABELS: Record<string, string> = {
+  scaleArmor: "护甲",
+  scaleMR: "魔法抗性",
+  scaleHealth: "生命值",
+  scaleAD: "攻击力",
+  scaleAP: "法术强度",
+  scaleAS: "攻击速度",
+  scaleCrit: "暴击",
+  scaleSV: "全能吸血",
+  scaleDA: "伤害增幅",
+  scaleDR: "伤害减免",
+  scaleMana: "法力值",
+  scaleArmorPen: "护甲穿透",
+  scaleMagicPen: "法术穿透",
+  scaleLifesteal: "生命偷取",
+  scaleRange: "攻击距离",
+  scaleMoveSpeed: "移动速度",
+  scaleManaRegen: "法力回复",
+  scaleCritMult: "暴击伤害",
+  star: "★",
+};
+
 function stripTags(text: string): string {
-  return text.replace(/<[^>]+>/g, " ");
+  return text
+    .replace(/<\/?(?:br|row|p)\b[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, "");
 }
 
 function decodeUnicode(text: string): string {
@@ -532,9 +556,22 @@ function decodeUnicode(text: string): string {
   }
 }
 
+export function tftStatText(text: string): string {
+  const parsed = text.includes("%i:")
+    ? text.replace(/%i:([A-Za-z0-9_]+)%/g, (_whole, key: string) => {
+        const label = TFT_STAT_LABELS[key];
+        return label ? ` ${label}` : "";
+      })
+    : text;
+  return parsed
+    .replace(/[ \t]+/g, " ")
+    .replace(/ +([，。；、：:,.;])/g, "$1")
+    .trim();
+}
+
 function cleanText(value: unknown): string {
   const text = decodeUnicode(str(value));
-  return stripTags(text).replace(/\s+/g, " ").trim();
+  return tftStatText(stripTags(text).replace(/\s+/g, " "));
 }
 
 function splitNames(value: unknown): string[] {
@@ -1431,6 +1468,59 @@ export interface TftCompPositionResult {
   positions: TftChampionPosition[];
   finalPositions: TftFinalPosition[];
   excessive: TftExcessLineup[];
+}
+
+const TFT_BOARD_COLS = 7;
+const TFT_BOARD_ROWS = 4;
+
+export function tftBoardCell(x: number | null, y: number | null): string {
+  if (x === null || y === null || !Number.isFinite(x) || !Number.isFinite(y)) return "";
+  if (x < 1 || x > TFT_BOARD_COLS || y < 1 || y > TFT_BOARD_ROWS) return "";
+  return `${TFT_BOARD_ROWS + 1 - y},${x}`;
+}
+
+export function tftLocationCell(raw: string): string {
+  const parts = raw.split(/[,;|\s]+/).filter(Boolean);
+  if (parts.length < 2) return "";
+  const row = Number(parts[0]);
+  const col = Number(parts[1]);
+  if (!Number.isFinite(row) || !Number.isFinite(col)) return "";
+  if (row < 1 || row > TFT_BOARD_ROWS || col < 1 || col > TFT_BOARD_COLS) return "";
+  return `${row},${col}`;
+}
+
+export function tftPositionCells(result: TftCompPositionResult): Record<string, string> {
+  const candidates = result.positions.map((champion) => {
+    const spots = [...champion.spots].sort(
+      (left, right) =>
+        (right.useRate ?? 0) - (left.useRate ?? 0) || (left.rank ?? 999) - (right.rank ?? 999),
+    );
+    return {
+      heroId: champion.heroId,
+      weight: spots[0]?.useRate ?? 0,
+      cells: spots.map((spot) => tftBoardCell(spot.x, spot.y)).filter(Boolean),
+    };
+  });
+  for (const final of result.finalPositions) {
+    const cell = tftBoardCell(final.x, final.y);
+    if (!cell) continue;
+    const row = candidates.find((item) => item.heroId === final.heroId);
+    if (row) {
+      if (!row.cells.includes(cell)) row.cells.push(cell);
+      continue;
+    }
+    candidates.push({ heroId: final.heroId, weight: 0, cells: [cell] });
+  }
+  candidates.sort((left, right) => right.weight - left.weight);
+  const taken = new Set<string>();
+  const cells: Record<string, string> = {};
+  for (const item of candidates) {
+    const cell = item.cells.find((value) => !taken.has(value));
+    if (!cell) continue;
+    taken.add(cell);
+    cells[item.heroId] = cell;
+  }
+  return cells;
 }
 
 export async function tftCompPosition(
