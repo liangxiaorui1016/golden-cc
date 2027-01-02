@@ -127,7 +127,7 @@ func Stats(detail *data.CompDetail) []Stat {
 		out = append(out, Stat{Label: "登顶", Value: components.FormatPercent(value)})
 	}
 	if value := detail.PickRate.Ptr(); value != nil {
-		out = append(out, Stat{Label: "登场", Value: components.FormatPickRate(value)})
+		out = append(out, Stat{Label: "登场", Value: components.FormatPlayRate(value)})
 	}
 	return out
 }

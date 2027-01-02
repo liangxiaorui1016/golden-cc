@@ -463,3 +463,42 @@ func TestAiRankLinesSkipShortSamples(t *testing.T) {
 		t.Fatalf("最强阵容应取达标的十场阵容：%+v", best)
 	}
 }
+
+func TestAiPickTextPlatforms(t *testing.T) {
+	SetPlatformSource(func() Platform { return PlatformJcc })
+	t.Cleanup(func() { SetPlatformSource(nil) })
+	if got := aiPickText(Num(0.26)); got != "0.26/8" {
+		t.Errorf("金铲铲 AI 出场率 = %q", got)
+	}
+	if got := aiPickText(Number{}); got != "—" {
+		t.Errorf("空出场率 = %q", got)
+	}
+	SetPlatformSource(func() Platform { return PlatformTft })
+	if got := aiPickText(Num(12.34)); got != "12.3%" {
+		t.Errorf("云顶 AI 出场率 = %q", got)
+	}
+}
+
+func TestAiTrendLinesTftPickDeltaPercent(t *testing.T) {
+	SetPlatformSource(func() Platform { return PlatformTft })
+	t.Cleanup(func() { SetPlatformSource(nil) })
+	dates := []string{"2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08"}
+	points := make([]TrendPoint, 0, len(dates))
+	for index, date := range dates {
+		points = append(points, TrendPoint{
+			Date:         date,
+			PlayRate:     Num(float64(31 + index)),
+			Top4Rate:     Num(60),
+			AvgPlacement: Num(4),
+			SampleCount:  Num(500),
+		})
+	}
+	res := CompTrendsResult{Comps: []CompTrend{{Comp: CompSummary{CompID: "901", Name: "云顶阵容", SampleCount: Num(4200)}, Points: points}}}
+	text := strings.Join(aiTrendLines(res), "\n")
+	if !strings.Contains(text, "出场率Δ +5.0%") {
+		t.Errorf("云顶出场率Δ 应按百分比显示，实际：\n%s", text)
+	}
+	if strings.Contains(text, "/8") {
+		t.Errorf("云顶 AI 文本不该出现 /8，实际：\n%s", text)
+	}
+}

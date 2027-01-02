@@ -159,6 +159,10 @@ func pickRateMeter(value *float64) *float64 {
 	if value == nil || math.IsNaN(*value) {
 		return nil
 	}
+	if data.CurrentPlatform() == data.PlatformTft {
+		scaled := min(max(*value, 0), 100)
+		return &scaled
+	}
 	scaled := min(max(*value, 0), 8) / 8 * 100
 	return &scaled
 }
@@ -211,7 +215,7 @@ func RateBars(props RateBarsProps) ui.Element {
 	rows := []SegmentMeterProps{
 		{Label: "前四率", Value: props.Top4Rate, Tone: app.Tokens.Chart[0]},
 		{Label: "登顶率", Value: props.TopRate, Tone: app.Tokens.Chart[1]},
-		{Label: "出场率", Value: pickRateMeter(props.PlayRate), Text: FormatPickRate(props.PlayRate), Tone: app.Tokens.Chart[2]},
+		{Label: "出场率", Value: pickRateMeter(props.PlayRate), Text: FormatPlayRate(props.PlayRate), Tone: app.Tokens.Chart[2]},
 	}
 	return ui.Column().Style(s.Of(attrs...)).Children(func() {
 		for _, row := range rows {

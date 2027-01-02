@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
 func digitsOr(digits []int, def int) int {
@@ -33,6 +35,13 @@ func FormatPickRate(value *float64) string {
 		return "—"
 	}
 	return strconv.FormatFloat(*value, 'f', 2, 64) + "/8"
+}
+
+func FormatPlayRate(value *float64) string {
+	if data.CurrentPlatform() == data.PlatformTft {
+		return FormatPercent(value)
+	}
+	return FormatPickRate(value)
 }
 
 func FormatNumber(value *float64, digits ...int) string {

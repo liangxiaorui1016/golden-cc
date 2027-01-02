@@ -533,6 +533,10 @@ func TestTftHomeShowsCloudOverview(t *testing.T) {
 	waitText(t, tester, "烬 · 运营")
 	waitText(t, tester, "云顶之弈 16.24 版本更新公告")
 	waitText(t, tester, "加里奥")
+	waitText(t, tester, "38.3%")
+	if tester.HasText("38.30/8") {
+		t.Errorf("云顶首页出场率仍按 /8 显示, texts %q", tester.Texts())
+	}
 	if tester.HasText("金铲铲国服") {
 		t.Errorf("云顶首页仍显示金铲铲国服, texts %q", tester.Texts())
 	}
@@ -675,8 +679,8 @@ func TestTftCompTrendPageMetricSwitchKeepsPreference(t *testing.T) {
 		t.Fatalf("pick metric: %v", err)
 	}
 	compTrendWaitHeader(t, tester, []string{compTrendPickLabel, compTrendPlaceLabel, compTrendPickLabel + compTrendDeltaSuffix})
-	waitText(t, tester, fmt.Sprintf("%d.00/8", number))
-	waitText(t, tester, "+4.00")
+	waitText(t, tester, fmt.Sprintf("%d.0%%", number))
+	waitText(t, tester, "+4.0%")
 	var saved string
 	if !preferences.Get(compTrendMetricPref, &saved) || saved != data.TrendMetricPick {
 		t.Fatalf("出场率偏好未保存：%q", saved)
@@ -737,6 +741,91 @@ func TestTftCompTrendPageFailureThenRetry(t *testing.T) {
 	}
 	waitText(t, tester, "烬 · 运营")
 	waitText(t, tester, "+4.0%")
+}
+
+func TestTftCompListShowsPickRatePercent(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "12.3%")
+	if tester.HasText("12.34/8") {
+		t.Errorf("云顶出场率仍按 /8 显示, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompListTableShowsPickRatePercent(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "烬 · 运营")
+	tester.Advance(200 * time.Millisecond)
+	if err := tester.Click(compViewTable); err != nil {
+		t.Fatalf("switch table view: %v", err)
+	}
+	waitText(t, tester, compViewTable)
+	waitText(t, tester, "12.3%")
+	if tester.HasText("12.34/8") {
+		t.Errorf("云顶表格出场率仍按 /8 显示, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompDetailShowsPickRatePercent(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "3.0%")
+	if tester.HasText("3.00/8") {
+		t.Errorf("云顶阵容详情出场率仍按 /8 显示, texts %q", tester.Texts())
+	}
+}
+
+func TestTftStatsPickRateShownAsPercent(t *testing.T) {
+	cases := []struct {
+		name string
+		kind app.StatsKind
+		want string
+		raw  string
+	}{
+		{"hero", app.StatsHero, "38.3%", "38.30/8"},
+		{"equip", app.StatsEquip, "50.0%", "50.00/8"},
+		{"trait", app.StatsTrait, "40.0%", "40.00/8"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			newTftPageStub(t)
+			a := tftTestApp(t)
+			tester := pageTester(t, func() {
+				a.Stats(tc.kind)
+				Stats(a)
+			})
+			waitText(t, tester, tc.want)
+			if tester.HasText(tc.raw) {
+				t.Errorf("云顶资料库出场率仍按 /8 显示, texts %q", tester.Texts())
+			}
+		})
+	}
+}
+
+func TestJccPickRateKeepsSlashEight(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := tftTestApp(t)
+	a.SetPlatform(app.PlatformJcc)
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "琴女17")
+	waitText(t, tester, "0.26/8")
+	if tester.HasText("0.3%") {
+		t.Errorf("金铲铲出场率被按百分比显示, texts %q", tester.Texts())
+	}
 }
 
 func TestTftCompTrendPageKeepsJccAfterSwitch(t *testing.T) {

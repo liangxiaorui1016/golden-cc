@@ -534,6 +534,9 @@ func explorerResultsView(current explorerResultKey, a *app.App, season *data.Off
 }
 
 func explorerPickScale(comp data.CompSummary) data.CompSummary {
+	if platformTft() {
+		return comp
+	}
 	value := comp.PickRate.Ptr()
 	if value == nil {
 		return comp

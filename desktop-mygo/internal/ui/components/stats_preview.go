@@ -142,7 +142,7 @@ func StatsPreview(props StatsPreviewProps) ui.Element {
 		)).Children(func() {
 			statsPreviewMetric("均排", FormatNumber(props.Row.AvgPlacement))
 			statsPreviewMetric("前四", FormatPercent(props.Row.Top4Rate))
-			statsPreviewMetric("登场", FormatPickRate(props.Row.PlayRate))
+			statsPreviewMetric("登场", FormatPlayRate(props.Row.PlayRate))
 		})
 	})
 }

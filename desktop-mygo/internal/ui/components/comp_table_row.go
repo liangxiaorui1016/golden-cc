@@ -48,7 +48,7 @@ func CompTableCell(comp data.CompSummary, season *data.OfficialSeason, col int) 
 	case 6:
 		return compTableMetric(FormatPercent(comp.TopRate.Ptr()), toneColor(compRateTone(comp.TopRate.Ptr(), 15, 8)), false)
 	case 7:
-		return compTableMetric(FormatPickRate(comp.PickRate.Ptr()), s.Palette.Text, false)
+		return compTableMetric(FormatPlayRate(comp.PickRate.Ptr()), s.Palette.Text, false)
 	}
 	return ui.Icon(icon.Must("chevron-right")).Style(s.Of(
 		s.Width(16),

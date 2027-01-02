@@ -194,7 +194,7 @@ func compStatStrip(comp data.CompDetail) ui.Element {
 		{Label: "平均排名", Value: components.FormatNumber(avg), Tone: compDetailTone(avg)},
 		{Label: "前四率", Value: components.FormatPercent(comp.Top4Rate.Ptr())},
 		{Label: "登顶率", Value: components.FormatPercent(comp.TopRate.Ptr())},
-		{Label: "出场率", Value: components.FormatPickRate(comp.PickRate.Ptr())},
+		{Label: "出场率", Value: components.FormatPlayRate(comp.PickRate.Ptr())},
 		{Label: "场次", Value: components.FormatCompact(comp.SampleCount.Ptr())},
 	}})
 }

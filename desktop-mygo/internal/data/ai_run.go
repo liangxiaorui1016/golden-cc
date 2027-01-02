@@ -182,6 +182,9 @@ func aiPickText(value Number) string {
 	if !value.Valid {
 		return "—"
 	}
+	if CurrentPlatform() == PlatformTft {
+		return strconv.FormatFloat(value.Value, 'f', aiContextPercent, 64) + "%"
+	}
 	return strconv.FormatFloat(value.Value, 'f', aiContextPlaceDigit, 64) + "/8"
 }
 
@@ -277,9 +280,10 @@ func aiTrendIndex(rows []TrendRow) map[string]TrendRow {
 }
 
 func aiTrendLines(res CompTrendsResult) []string {
-	top4 := RankTrends(res, TrendMetricTop4)
-	pick := aiTrendIndex(RankTrends(res, TrendMetricPick))
-	place := aiTrendIndex(RankTrends(res, TrendMetricPlace))
+	platform := CurrentPlatform()
+	top4 := PlatformRankTrends(platform, res, TrendMetricTop4)
+	pick := aiTrendIndex(PlatformRankTrends(platform, res, TrendMetricPick))
+	place := aiTrendIndex(PlatformRankTrends(platform, res, TrendMetricPlace))
 	if len(top4) == 0 {
 		return []string{"暂无趋势数据。"}
 	}
@@ -288,6 +292,11 @@ func aiTrendLines(res CompTrendsResult) []string {
 	if limit > aiTrendRankLimit {
 		limit = aiTrendRankLimit
 	}
+	pickPercent := platform == PlatformTft
+	pickDigits := aiContextPlaceDigit
+	if pickPercent {
+		pickDigits = aiContextPercent
+	}
 	for _, row := range top4[:limit] {
 		id := string(row.Comp.CompID)
 		pickRow := pick[id]
@@ -295,7 +304,7 @@ func aiTrendLines(res CompTrendsResult) []string {
 		lines = append(lines, fmt.Sprintf("%s | 前四率Δ %s | 出场率Δ %s | 场均排名Δ %s",
 			row.Comp.Name,
 			aiDeltaText(row, true, aiContextPercent),
-			aiDeltaText(pickRow, false, aiContextPlaceDigit),
+			aiDeltaText(pickRow, pickPercent, pickDigits),
 			aiDeltaText(placeRow, false, aiContextPlaceDigit),
 		))
 	}

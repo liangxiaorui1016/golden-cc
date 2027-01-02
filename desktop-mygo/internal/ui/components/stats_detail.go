@@ -431,7 +431,7 @@ func statDetailStrip(target StatsDetailTarget) ui.Element {
 		},
 		{
 			Label: "出场率",
-			Value: FormatPickRate(target.PlayRate),
+			Value: FormatPlayRate(target.PlayRate),
 			Meter: &StatStripMeter{Value: pickRateMeter(target.PlayRate), Tone: app.Tokens.Chart[2]},
 		},
 		{Label: "场次", Value: FormatCompact(target.SampleCount)},

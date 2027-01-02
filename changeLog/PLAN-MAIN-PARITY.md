@@ -63,3 +63,7 @@
 ## T12 云顶阵容趋势（mygo 独有页在 tft 下解锁）
 - 实测：掌盟云顶排行 tft_lineup_rank 按日查询（stime=etime=某天）每天返回不同数据（2027-01-02/01、2026-12-31/28 各不同）。
 - 做法：数据层按当前版本区间取最近 7 天逐日调 TftCompRank，按阵容归一化键拼每日点（sampleCount/top4Rate/pickRate/avgPlacement），复用 jcc 趋势口径（≥6 有效日点、前后窗样本各 ≥100、行需 ≥10 场），展示值取云顶排行同源；comp_trend 页走平台分派；摘掉占位；测试无头。
+
+## T13 云顶出场率显示口径修复（T3/T12 继承缺陷）
+- 云顶 comp_rate/playRate 经 tftPercent 已是 0–100 百分比，但页面仍走 FormatPickRate 显示成「31.00/8」。main 用 formatPercent（1 位小数 + %）。
+- 要求：tft 下所有出场率/登场率显示为百分比（对齐 main formatPercent）；jcc 保持「X.XX/8」不变；趋势页 Δ 单位随之统一。

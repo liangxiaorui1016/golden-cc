@@ -119,6 +119,20 @@ func TestStatsFillsFourCells(t *testing.T) {
 	}
 }
 
+func TestStatsTftPickRatePercent(t *testing.T) {
+	data.SetPlatformSource(func() data.Platform { return data.PlatformTft })
+	t.Cleanup(func() { data.SetPlatformSource(nil) })
+	detail := detailFixture()
+	detail.PickRate = data.Num(26.34)
+	got := Stats(&detail)
+	if len(got) != 4 {
+		t.Fatalf("tft stats = %+v", got)
+	}
+	if got[3].Label != "登场" || got[3].Value != "26.3%" {
+		t.Errorf("tft 登场 = %+v, want 26.3%%", got[3])
+	}
+}
+
 func TestItemPrioritySkipsBasicsAndSorts(t *testing.T) {
 	equips := []data.CompEquipStat{
 		{EquipID: "1002", Name: "反曲之弓", Type: "基础装备", SampleCount: data.Num(4200)},

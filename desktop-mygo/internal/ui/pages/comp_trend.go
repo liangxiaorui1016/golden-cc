@@ -129,6 +129,9 @@ func compTrendPickText(value float64) string {
 	if value == 0 {
 		return compTrendDeltaNone
 	}
+	if platformTft() {
+		return components.FormatPercent(&value, 1)
+	}
 	return components.FormatNumber(&value, 2) + compTrendPickUnit
 }
 
@@ -156,7 +159,13 @@ func compTrendDeltaText(row data.TrendRow, metric string) string {
 		return compTrendDeltaNone
 	}
 	value := row.Delta
-	if metric == data.TrendMetricPick || metric == data.TrendMetricPlace {
+	if metric == data.TrendMetricPick {
+		if platformTft() {
+			return components.FormatDelta(&value, 1) + "%"
+		}
+		return components.FormatDelta(&value, 2)
+	}
+	if metric == data.TrendMetricPlace {
 		return components.FormatDelta(&value, 2)
 	}
 	return components.FormatDelta(&value, 1) + "%"
