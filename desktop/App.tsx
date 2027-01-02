@@ -19,6 +19,7 @@ import { Favorites } from "./src/pages/Favorites";
 import { StatsPage } from "./src/pages/StatsPage";
 import { ProfilePage } from "./src/pages/ProfilePage";
 import { AiSkillsPage } from "./src/pages/AiSkillsPage";
+import { AiSkillPage } from "./src/pages/AiSkillPage";
 import { AiMcpPage } from "./src/pages/AiMcpPage";
 import { AboutPage } from "./src/pages/AboutPage";
 import { SettingsPage } from "./src/pages/SettingsPage";
@@ -28,6 +29,7 @@ import { currentRoute, initAppearance } from "./src/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
 import { initArtwork } from "./src/data/artwork";
+import { startAiSkillScheduler } from "./src/data/aiRun";
 import { initTray } from "./src/tray";
 import { registerHotkeys } from "./src/overlay";
 
@@ -115,6 +117,10 @@ function CurrentPage() {
     const route = currentRoute();
     return route.name === "stats" ? route.kind : null;
   };
+  const aiSkillRoute = () => {
+    const route = currentRoute();
+    return route.name === "ai-skill" ? route : null;
+  };
   const page = () => currentRoute().name;
   // 页面切换必须在 JSX 绑定里读取路由（组件体只运行一次）。
   return (
@@ -145,6 +151,8 @@ function CurrentPage() {
         <ProfilePage />
       ) : page() === "ai-skills" ? (
         <AiSkillsPage />
+      ) : aiSkillRoute() ? (
+        <AiSkillPage />
       ) : page() === "ai-mcp" ? (
         <AiMcpPage />
       ) : page() === "about" ? (
@@ -174,6 +182,10 @@ function App() {
   effect(() => {
     initTray();
     void registerHotkeys();
+  });
+  effect(() => {
+    const stop = startAiSkillScheduler();
+    return () => stop();
   });
   return (
     <View class="min-h-0 flex-1 flex-col bg-background">

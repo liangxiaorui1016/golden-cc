@@ -438,12 +438,11 @@ test("侧边栏 AI 分组与关于：Skills / MCP / 关于", async () => {
   await app.press("role:button[Skills]");
   await app.waitFor("AI Skills");
   await app.waitFor("版本强势阵容");
-  await app.waitFor("去 MCP");
-  await app.hover("label:复制版本强势阵容提示词");
-  await app.waitFor("点击卡片复制提示词", { timeout: 15000 });
-  await app.press("label:复制版本强势阵容提示词");
-  await app.waitFor("已复制提示词");
-  expect(app.clipboard()).toContain("当前版本最强势的 5 套阵容");
+  await app.press("label:进入版本强势阵容技能页");
+  await app.waitFor("技能提示词");
+  await app.press("label:返回 AI Skills");
+  await app.waitFor("AI Skills");
+  await app.waitFor("版本强势阵容");
   expect(/dataj|腾讯|数据源|官方/.test(app.texts().join(" "))).toBe(false);
 
   await app.press("role:button[MCP]");

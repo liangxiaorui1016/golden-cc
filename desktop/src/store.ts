@@ -22,6 +22,7 @@ export type Route =
   | { name: "profile" }
   | { name: "stats"; kind: StatsRouteKind }
   | { name: "ai-skills" }
+  | { name: "ai-skill"; id: string }
   | { name: "ai-mcp" }
   | { name: "about" }
   | { name: "settings" }
@@ -72,6 +73,7 @@ const backLabels: Record<Route["name"], string> = {
   profile: "登录",
   stats: "资料库",
   "ai-skills": "Skills",
+  "ai-skill": "AI Skills",
   "ai-mcp": "MCP",
   about: "关于",
   settings: "设置",
@@ -156,6 +158,19 @@ export function goAiSkills() {
   route.set({ name: "ai-skills" });
 }
 
+export function goAiSkill(id: string) {
+  route.set({ name: "ai-skill", id });
+}
+
+export function backFromAiSkill() {
+  route.set({ name: "ai-skills" });
+}
+
+export function aiSkillRouteId() {
+  const r = route();
+  return r.name === "ai-skill" ? r.id : "";
+}
+
 export function goAiMcp() {
   route.set({ name: "ai-mcp" });
 }
@@ -225,7 +240,7 @@ export function activeNav() {
   if (r.name === "changes") return "changes";
   if (r.name === "favorites") return "favorites";
   if (r.name === "profile") return "profile";
-  if (r.name === "ai-skills") return "ai-skills";
+  if (r.name === "ai-skills" || r.name === "ai-skill") return "ai-skills";
   if (r.name === "ai-mcp") return "ai-mcp";
   if (r.name === "about") return "about";
   if (r.name === "settings") return "settings";
