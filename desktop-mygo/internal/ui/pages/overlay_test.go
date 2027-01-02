@@ -218,6 +218,56 @@ func TestOverlayPageFavoritesCards(t *testing.T) {
 	waitText(t, tester, "第 1 / 共 1 套")
 }
 
+func TestOverlayPageKeepsSelectionOnStop(t *testing.T) {
+	tester, _, state := openOverlayPage(t)
+	if err := tester.Click("下一套阵容"); err != nil {
+		t.Fatalf("下一套：%v", err)
+	}
+	waitText(t, tester, "第 2 / 共 3 套")
+	state.Stop()
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("关闭悬浮窗后选中 %d / %q，期望 1 / 126", state.Index().Peek(), state.SelectedID())
+	}
+	waitText(t, tester, "第 2 / 共 3 套")
+	if err := tester.Click("开启悬浮窗"); err != nil {
+		t.Fatalf("开启悬浮窗：%v", err)
+	}
+	waitText(t, tester, "第 2 / 共 3 套")
+}
+
+func TestOverlayPageKeepsCompAcrossFavoriteRefresh(t *testing.T) {
+	useLaneFNetwork(t, overlayPageRoutes())
+	state := app.UseOverlay(newOverlayPageKV())
+	store := app.UseFavorites(newFavoritePageKV())
+	store.AddComp(app.FavoriteComp{CompID: "150", GameVersion: fixtureVersion, Name: "琴女17"})
+	store.AddComp(app.FavoriteComp{CompID: "126", GameVersion: fixtureVersion, Name: "6护卫"})
+	state.SetSource(app.OverlaySourceFavorites)
+	a := app.New()
+	tester := pageTester(t, func() {
+		Overlay(a)
+	})
+	waitText(t, tester, "第 1 套 6护卫")
+	waitText(t, tester, "第 2 套 琴女17")
+	waitText(t, tester, "第 1 / 共 2 套")
+	if err := tester.Click("第 2 套 琴女17"); err != nil {
+		t.Fatalf("点卡片：%v", err)
+	}
+	waitText(t, tester, "第 2 / 共 2 套")
+	store.AddComp(app.FavoriteComp{CompID: "777", GameVersion: fixtureVersion, Name: "未定级阵"})
+	waitText(t, tester, "第 3 / 共 3 套")
+	if state.Index().Peek() != 2 || state.SelectedID() != "150" {
+		t.Fatalf("收藏新增后选中 %d / %q，期望 2 / 150", state.Index().Peek(), state.SelectedID())
+	}
+	store.RemoveComp("150")
+	waitText(t, tester, "第 2 / 共 2 套")
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("收藏消失后选中 %d / %q，期望 1 / 126", state.Index().Peek(), state.SelectedID())
+	}
+	if word := hasAnyText(tester, bannedWords()); word != "" {
+		t.Errorf("出现禁用词 %q", word)
+	}
+}
+
 func waitFor(t *testing.T, tester *ui.Tester, done func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

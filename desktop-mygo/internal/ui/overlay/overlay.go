@@ -384,11 +384,11 @@ func overlayLive(ov *app.OverlayState) {
 		}
 		return overlay.Comps(ov.Source().Get(), rankList, favoriteList)
 	}
-	ui.Watch(func() int {
-		return len(comps())
-	}, func(total int, _ int) {
-		ov.SetCount(total)
-	})
+	ui.WatchFunc(func() []app.OverlayComp {
+		return comps()
+	}, func(list []app.OverlayComp, _ []app.OverlayComp) {
+		ov.SyncComps(list)
+	}, app.SameOverlayComps)
 	ui.DynamicOn(func() liveKey {
 		list := comps()
 		index := ov.Index().Get()

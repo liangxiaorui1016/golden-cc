@@ -681,3 +681,51 @@ func TestOverlayFollowsNextComp(t *testing.T) {
 		t.Fatalf("套数 %d", state.Count().Get())
 	}
 }
+
+func TestOverlayKeepsSelectionAfterRestart(t *testing.T) {
+	tester, state, _ := openStrip(t, stubFixtureFull())
+	waitText(t, tester, "琴女17")
+	state.NextComp()
+	waitText(t, tester, "6护卫")
+	if state.SelectedID() != "126" {
+		t.Fatalf("选中 %q，期望 126", state.SelectedID())
+	}
+	state.On().Set(false)
+	for i := 0; i < 10; i++ {
+		tester.Advance(16 * time.Millisecond)
+		time.Sleep(time.Millisecond)
+	}
+	if texts := tester.Texts(); len(texts) != 0 {
+		t.Fatalf("关闭后仍渲染内容 %q", texts)
+	}
+	state.On().Set(true)
+	waitText(t, tester, "6护卫")
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("开关后选中 %d / %q，期望 1 / 126", state.Index().Peek(), state.SelectedID())
+	}
+}
+
+func TestOverlayKeepsSelectionWhenFavoritesChange(t *testing.T) {
+	useStub(t, stubFixtureFull())
+	store := app.UseFavorites(newStubKV())
+	store.AddComp(app.FavoriteComp{CompID: "150", GameVersion: "19.2d", Name: "琴女17"})
+	store.AddComp(app.FavoriteComp{CompID: "126", GameVersion: "19.2d", Name: "6护卫"})
+	state := app.UseOverlay(newStubKV())
+	state.SetStyle(app.OverlayStyleStrip)
+	state.SetSource(app.OverlaySourceFavorites)
+	state.On().Set(true)
+	tester := overlayTester(t, app.OverlayStripWidth, 900)
+	waitText(t, tester, "6护卫")
+	state.SetIndex(1)
+	waitText(t, tester, "琴女17")
+	store.AddComp(app.FavoriteComp{CompID: "777", GameVersion: "19.2d", Name: "未定级阵"})
+	waitText(t, tester, "琴女17")
+	if state.Index().Peek() != 2 || state.SelectedID() != "150" {
+		t.Fatalf("列表新增后选中 %d / %q，期望 2 / 150", state.Index().Peek(), state.SelectedID())
+	}
+	store.RemoveComp("150")
+	waitText(t, tester, "6护卫")
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("选中项消失后选中 %d / %q，期望 1 / 126", state.Index().Peek(), state.SelectedID())
+	}
+}

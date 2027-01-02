@@ -105,6 +105,8 @@ type OverlayState struct {
 	hasSaved bool
 	appliedW int
 	appliedH int
+	comps    []OverlayComp
+	selected string
 
 	on            *ui.Signal[bool]
 	visible       *ui.Signal[bool]
@@ -150,6 +152,8 @@ func (o *OverlayState) load(kv OverlayKV) {
 	o.window = nil
 	o.appliedW, o.appliedH = 0, 0
 	o.saved, o.hasSaved = saved, hasSaved
+	o.comps = nil
+	o.selected = ""
 	o.mu.Unlock()
 	o.on.Set(false)
 	o.visible.Set(false)
@@ -227,7 +231,35 @@ func (o *OverlayState) SetSource(source OverlaySource) {
 		source = OverlaySourceRank
 	}
 	o.source.Set(source)
+	o.selectID("")
 	o.index.Set(0)
+}
+
+func (o *OverlayState) SyncComps(comps []OverlayComp) {
+	list := make([]OverlayComp, len(comps))
+	copy(list, comps)
+	o.mu.Lock()
+	o.comps = list
+	selected := o.selected
+	o.mu.Unlock()
+	o.count.Set(len(list))
+	if len(list) == 0 {
+		return
+	}
+	next := -1
+	if selected != "" {
+		for index, item := range list {
+			if item.CompID == selected {
+				next = index
+				break
+			}
+		}
+	}
+	if next < 0 {
+		next = o.clampIndex(o.index.Peek(), len(list)-1)
+	}
+	o.index.Set(next)
+	o.selectID(list[next].CompID)
 }
 
 func (o *OverlayState) SetCount(total int) {
@@ -236,19 +268,73 @@ func (o *OverlayState) SetCount(total int) {
 	}
 	o.count.Set(total)
 	if current := o.index.Peek(); current > total-1 {
-		o.index.Set(max(total-1, 0))
+		o.SetIndex(max(total-1, 0))
 	}
 }
 
 func (o *OverlayState) SetIndex(index int) {
-	total := o.count.Peek()
+	total := o.compTotal()
+	if total < 1 {
+		o.index.Set(0)
+		o.selectID("")
+		return
+	}
+	next := o.clampIndex(index, total-1)
+	o.index.Set(next)
+	o.selectID(o.compIDAt(next))
+}
+
+func (o *OverlayState) SelectedID() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.selected
+}
+
+func (o *OverlayState) selectID(id string) {
+	o.mu.Lock()
+	o.selected = id
+	o.mu.Unlock()
+}
+
+func (o *OverlayState) compTotal() int {
+	o.mu.Lock()
+	total := len(o.comps)
+	o.mu.Unlock()
+	if total > 0 {
+		return total
+	}
+	return o.count.Peek()
+}
+
+func (o *OverlayState) compIDAt(index int) string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if index < 0 || index >= len(o.comps) {
+		return ""
+	}
+	return o.comps[index].CompID
+}
+
+func (o *OverlayState) clampIndex(index int, last int) int {
 	if index < 0 {
-		index = 0
+		return 0
 	}
-	if index > total-1 {
-		index = max(total-1, 0)
+	if index > last {
+		return max(last, 0)
 	}
-	o.index.Set(index)
+	return index
+}
+
+func SameOverlayComps(left, right []OverlayComp) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for index := range left {
+		if left[index].CompID != right[index].CompID || left[index].GameVersion != right[index].GameVersion {
+			return false
+		}
+	}
+	return true
 }
 
 func (o *OverlayState) Current() int {
@@ -267,19 +353,19 @@ func (o *OverlayState) Current() int {
 }
 
 func (o *OverlayState) NextComp() {
-	total := o.count.Peek()
+	total := o.compTotal()
 	if total < 2 {
 		return
 	}
-	o.index.Set((o.index.Peek() + 1) % total)
+	o.SetIndex((o.index.Peek() + 1) % total)
 }
 
 func (o *OverlayState) PrevComp() {
-	total := o.count.Peek()
+	total := o.compTotal()
 	if total < 2 {
 		return
 	}
-	o.index.Set(((o.index.Peek()-1)%total + total) % total)
+	o.SetIndex(((o.index.Peek()-1)%total + total) % total)
 }
 
 func (o *OverlayState) Width() int {
@@ -390,7 +476,6 @@ func (o *OverlayState) Start() bool {
 func (o *OverlayState) Stop() {
 	o.on.Set(false)
 	o.visible.Set(false)
-	o.index.Set(0)
 	o.mu.Lock()
 	w := o.window
 	o.mu.Unlock()

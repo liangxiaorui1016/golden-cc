@@ -33,8 +33,8 @@
 - 移植 main `withBoardPositions`/`tftPositionCells`/`tftBoardCell`（position 接口+默认阵型补齐）、`tftLocationCell`（官方 row,col 恒等）。
 - 对照 main 的 Board/Overlay 测试做几何断言。
 
-### T6 `%i:` 占位符解析清洗（先实测）
-- 开工先抓云顶 / 金铲铲实际数据确认 `%i:xxx%` 是否出现；出现才做（main 的 TFT_STAT_LABELS/tftStatText/stripTags 参照移植）。
+### T6 `%i:` 占位符解析清洗（已实测关闭，2027-01-02 16:2x）
+- 实测金铲铲侧数据零命中：官方静态 mode19/19.19.4-S20 的 chess/trait/hex/equip.js 全 0 次；dataj rank / comp/150 / heroes / hexes 也 0 次。云顶侧 T2 已移植 TftStatText(%i:)/cleanText/stripTags。**关闭，不单独做。**
 
 ### T7 悬浮窗关掉再开保持上次选中的阵容
 - 照 main `2c6314b`：不按 index 记忆改成按 compId 记忆，关开不跳回第 1 套；jcc/云顶共用。

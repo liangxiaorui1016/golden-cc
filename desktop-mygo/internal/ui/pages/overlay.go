@@ -425,18 +425,7 @@ func sameOverlayList(left, right overlayListKey) bool {
 	if left.Source != right.Source || left.Loading != right.Loading || left.Season != right.Season {
 		return false
 	}
-	if len(left.Comps) != len(right.Comps) {
-		return false
-	}
-	for index := range left.Comps {
-		if left.Comps[index].CompID != right.Comps[index].CompID {
-			return false
-		}
-		if left.Comps[index].GameVersion != right.Comps[index].GameVersion {
-			return false
-		}
-	}
-	return true
+	return app.SameOverlayComps(left.Comps, right.Comps)
 }
 
 func overlayGrid(ov *app.OverlayState, key overlayListKey) {
@@ -552,9 +541,11 @@ func Overlay(a *app.App) ui.Element {
 	loading := func() bool {
 		return ov.Source().Get() == app.OverlaySourceRank && rank.refreshing()
 	}
-	ui.Effect(func() {
-		ov.SetCount(len(comps()))
-	})
+	ui.WatchFunc(func() []app.OverlayComp {
+		return comps()
+	}, func(list []app.OverlayComp, _ []app.OverlayComp) {
+		ov.SyncComps(list)
+	}, app.SameOverlayComps)
 	return components.PageEnter(func() {
 		components.PageHeader(components.Head{Title: overlayTitle, Eyebrow: overlayEyebrow})
 		overlayControls(ov, styleLabel, sourceLabel)

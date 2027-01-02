@@ -85,6 +85,14 @@ func newOverlayState(t *testing.T) (*OverlayState, *overlayTestKV) {
 	return UseOverlay(kv), kv
 }
 
+func overlayTestComps(ids ...string) []OverlayComp {
+	out := make([]OverlayComp, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, OverlayComp{CompID: id, GameVersion: "19.2d", Name: "阵容" + id})
+	}
+	return out
+}
+
 func TestOverlayStateDefaults(t *testing.T) {
 	state, _ := newOverlayState(t)
 	if state.Style().Peek() != OverlayStyleStrip {
@@ -259,12 +267,108 @@ func TestOverlayStartToggleHide(t *testing.T) {
 	if window.shows != 1 {
 		t.Errorf("panel style should show with focus: shows=%d", window.shows)
 	}
+	state.SyncComps(overlayTestComps("150", "126"))
+	state.SetIndex(1)
 	state.Stop()
 	if state.On().Peek() || state.Visible().Peek() || window.visible {
 		t.Errorf("stop left on=%v visible=%v window=%v", state.On().Peek(), state.Visible().Peek(), window.visible)
 	}
-	if state.Index().Peek() != 0 {
-		t.Errorf("stop should reset index")
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Errorf("stop should keep the selected comp: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+}
+
+func TestOverlayKeepsSelectionAcrossRestart(t *testing.T) {
+	state, _ := newOverlayState(t)
+	state.SyncComps(overlayTestComps("150", "126", "777"))
+	state.SetIndex(1)
+	if state.SelectedID() != "126" {
+		t.Fatalf("selected = %q, want 126", state.SelectedID())
+	}
+	state.Stop()
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("stop reset selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(nil)
+	if state.Count().Peek() != 0 {
+		t.Fatalf("count = %d, want 0", state.Count().Peek())
+	}
+	state.SyncComps(overlayTestComps("150", "126", "777"))
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("restart lost selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+}
+
+func TestOverlaySyncFindsCompAfterReorder(t *testing.T) {
+	state, _ := newOverlayState(t)
+	state.SyncComps(overlayTestComps("150", "126", "777"))
+	state.SetIndex(2)
+	state.SyncComps(overlayTestComps("777", "150", "126"))
+	if state.Index().Peek() != 0 || state.SelectedID() != "777" {
+		t.Fatalf("reorder lost selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(overlayTestComps("150", "777", "126"))
+	if state.Index().Peek() != 1 || state.SelectedID() != "777" {
+		t.Fatalf("second reorder lost selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(overlayTestComps("150", "777"))
+	if state.Index().Peek() != 1 || state.SelectedID() != "777" {
+		t.Fatalf("shorter list lost selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+}
+
+func TestOverlaySyncFallsBackWhenSelectionGone(t *testing.T) {
+	state, _ := newOverlayState(t)
+	state.SyncComps(overlayTestComps("150", "126", "777"))
+	state.SetIndex(2)
+	state.SyncComps(overlayTestComps("150", "126"))
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("fallback = index %d id %q, want 1 / 126", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(overlayTestComps("150"))
+	if state.Index().Peek() != 0 || state.SelectedID() != "150" {
+		t.Fatalf("fallback = index %d id %q, want 0 / 150", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(nil)
+	if state.Count().Peek() != 0 || state.Index().Peek() != 0 {
+		t.Fatalf("empty list = count %d index %d", state.Count().Peek(), state.Index().Peek())
+	}
+}
+
+func TestOverlaySourceSwitchClearsSelection(t *testing.T) {
+	state, _ := newOverlayState(t)
+	state.SyncComps(overlayTestComps("150", "126"))
+	state.SetIndex(1)
+	state.SetSource(OverlaySourceFavorites)
+	if state.Index().Peek() != 0 || state.SelectedID() != "" {
+		t.Fatalf("source switch kept selection: index=%d id=%q", state.Index().Peek(), state.SelectedID())
+	}
+	state.SyncComps(overlayTestComps("126", "150"))
+	if state.Index().Peek() != 0 || state.SelectedID() != "126" {
+		t.Fatalf("source switch = index %d id %q, want 0 / 126", state.Index().Peek(), state.SelectedID())
+	}
+	state.SetIndex(1)
+	state.SetSource(OverlaySourceRank)
+	state.SyncComps(overlayTestComps("150", "126"))
+	if state.Index().Peek() != 0 || state.SelectedID() != "150" {
+		t.Fatalf("source switch back = index %d id %q, want 0 / 150", state.Index().Peek(), state.SelectedID())
+	}
+}
+
+func TestOverlayNextPrevTracksCompID(t *testing.T) {
+	state, _ := newOverlayState(t)
+	state.SyncComps(overlayTestComps("150", "126"))
+	state.NextComp()
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("next = index %d id %q", state.Index().Peek(), state.SelectedID())
+	}
+	state.NextComp()
+	if state.Index().Peek() != 0 || state.SelectedID() != "150" {
+		t.Fatalf("next wrap = index %d id %q", state.Index().Peek(), state.SelectedID())
+	}
+	state.PrevComp()
+	if state.Index().Peek() != 1 || state.SelectedID() != "126" {
+		t.Fatalf("prev = index %d id %q", state.Index().Peek(), state.SelectedID())
 	}
 }
 
