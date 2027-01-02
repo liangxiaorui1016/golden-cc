@@ -101,7 +101,9 @@ async function run() {
     push(`detail.hexicon:${result.pieces.hexes.hexes[0]?.icon ?? "none"}`);
     push(`detail.equipnames:${result.pieces.equips.equips.map((equip) => equip.name).join(",")}`);
     push(`detail.equipcount:${result.pieces.equips.equips.length}`);
-    push(`detail.equipplay:${result.pieces.equips.equips[0]?.playRate === null ? "null" : "set"}`);
+    push(
+      `detail.equipplay:${result.pieces.equips.equips.map((equip) => `${equip.equipId}=${equip.playRate ?? "null"}`).join(",")}`,
+    );
     push(`detail.kheroes:${result.pieces.heroes.heroes.map((hero) => hero.heroName).join(",")}`);
     push(
       `detail.stars:${(result.pieces.heroes.heroes[0]?.starBreakdown ?? []).map((star) => `${star.starLevel}=${star.playRate}`).join(",")}`,

@@ -1,5 +1,5 @@
 /** 总览：当前赛季、强势阵容、资料榜单与官方公告的一页式入口。 */
-import { computed, effect, resource, Scroll, signal, Text, View } from "nsh";
+import { computed, effect, resource, Scroll, signal, Text, untracked, View } from "nsh";
 import {
   Alert,
   AlertAction,
@@ -301,8 +301,13 @@ export function Home() {
   const showHexPanel = () =>
     platformSupports("statsHex") && (activePlatform() === "jcc" || (statsRes()?.hex ?? []).length > 0);
 
+  const augmentStamp = signal(untracked(() => platformAugmentTask().stamp));
   effect(() => {
-    if (platformAugmentTask().stamp > 0) statsRes.refetch();
+    const stamp = platformAugmentTask().stamp;
+    if (stamp > untracked(augmentStamp)) {
+      augmentStamp.set(stamp);
+      statsRes.refetch();
+    }
   });
 
   effect(() => {

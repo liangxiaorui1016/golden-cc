@@ -51,7 +51,7 @@ export function NewsDetail(props: { docId: string; title: string }) {
 
       <If when={data.error()}>
         {(error) => (
-          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4 w-auto">
             <AlertTitle>公告正文加载失败</AlertTitle>
             <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>

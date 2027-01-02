@@ -54,7 +54,7 @@ function BuildRow(props: { build: BattleBuild; season: OfficialSeason | null }) 
       </View>
       <View class="flex-none items-end gap-0.5">
         <Text class="text-sm font-semibold tabular-nums text-foreground">
-          {formatPercent(props.build.winRate)}
+          {formatPercent(props.build.winRate ?? props.build.top4Rate)}
         </Text>
         <Text class="text-xs text-muted-foreground">{formatCompact(props.build.sampleCount)} 场</Text>
       </View>

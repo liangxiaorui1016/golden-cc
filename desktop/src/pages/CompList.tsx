@@ -195,7 +195,7 @@ export function CompList() {
 
       <If when={data.error()}>
         {(error) => (
-          <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4">
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mb-4 w-auto">
             <AlertTitle>阵容排行加载失败</AlertTitle>
             <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>

@@ -22,7 +22,7 @@ function SkillCard(props: {
       class="w-96"
       openDelay={180}
       closeDelay={120}
-      placement="bottom"
+      placement="right"
       align="start"
       trigger={
         <Button

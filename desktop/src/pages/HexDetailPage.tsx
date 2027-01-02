@@ -75,7 +75,7 @@ export function HexDetailPage(props: { hexId: string; name: string }) {
       </If>
 
       <If when={!loading() && failed()}>
-        <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
+        <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4 w-auto">
           <AlertTitle>海克斯详情加载失败</AlertTitle>
           <AlertDescription>{errorText(seasonRes.error() ?? statsRes.error())}</AlertDescription>
           <AlertAction>

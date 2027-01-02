@@ -15,6 +15,7 @@ import {
   tftParseParamsKey,
   tftToday,
 } from "./src/data/tft";
+import { errorText } from "./src/ui/errorText";
 
 const PARAMS = {
   champions: "100593,100602,100611,100616,100620,100623,100639,100646,100654",
@@ -186,7 +187,7 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("detail.hexes:金蛋:1,DA_Warpath:2");
   expect(text).toContain("detail.hexicon:https://game.gtimg.cn/images/lol/act/img/tft/hex/da_goldenegg.png");
   expect(text).toContain("detail.equipnames:舞者纹章,DA_GuinsoosRagebladeRadiant");
-  expect(text).toContain("detail.equipplay:null");
+  expect(text).toContain("detail.equipplay:DA_Mosher19_Emblem=6.43,DA_GuinsoosRagebladeRadiant=0.45,DA_Swiftstriker19_Emblem=0.09,DA_Hitmaker19_Emblem=0.1067");
   expect(text).toContain("detail.kheroes:烬,锤石");
   expect(text).toContain("detail.stars:1=5.52,2=91.61,3=3.05");
   expect(text).toContain("detail.builds:9:1");
@@ -245,6 +246,34 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("season.seasons:s19,s18m18");
   expect(text).not.toContain(":error:");
   expect(text).not.toContain("window.badrange:ok");
+});
+
+test("云顶并发加载：一处取消不影响同键调用，结果仍写缓存且不重复请求", async () => {
+  const app = await open("./TftAbortHarness.tsx", { ...openOptions, network: tftNetwork() });
+  await app.waitUntil(() => app.texts().some((text) => text.includes("abort:done")), { timeout: 60000 });
+  const text = app.texts().join("\n");
+
+  expect(text).toContain("abort.first:error:请求已取消");
+  expect(text).not.toContain("abort.second:error");
+  expect(text).toContain("abort.second:2:石像鬼石板甲");
+  expect(text).toContain("abort.cached:2:石像鬼石板甲");
+  const calls = tftProxyCalls(app.requests()).filter((call) => call.alias === "tft_equip_rank");
+  expect(calls.length).toBe(1);
+});
+
+test("云顶错误分级：受限、上游异常与网络问题给出不同中文提示", async () => {
+  expect(errorText(new TftError("tft_augment_rank 访问受限（result=101）：白名单未放开", 101))).toBe(
+    "该数据接口暂不可用，请稍后再试。",
+  );
+  expect(errorText(new TftError("tft_lineup_rank 参数错误（result=100）：请求参数无效", 100))).toBe(
+    "数据接口返回异常，请稍后再试。",
+  );
+  expect(errorText(new TftError("tft_lineup_rank 调用失败 result=500：上游异常", 500))).toBe(
+    "数据接口返回异常，请稍后再试。",
+  );
+  expect(errorText(new TftError("统计版本列表为空，无法确定版本"))).toBe("请检查网络连接后重试。");
+  expect(errorText(new Error("请求已取消"))).toBe("请检查网络连接后重试。");
+  expect(errorText(new Error("HTTP 502：https://example.com/secret"))).toBe("请检查网络连接后重试。");
 });
 
 test("云顶统计窗口：今天不在任何版本区间时回退到版本末日并带说明", async () => {

@@ -212,6 +212,10 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
     if (!item) return false;
     return activePlatform() !== "tft" || item.shareCode.trim().length > 0;
   };
+  const emptyBoardHint = () =>
+    showCode()
+      ? "这套阵容还没有提供分阶段站位，可以先看下方的阵容码与右侧的海克斯推荐。"
+      : "这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐。";
 
   effect(() => {
     const current = lineup();
@@ -294,7 +298,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
 
       <If when={data.error()}>
         {(error) => (
-          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4">
+          <Alert variant="destructive" icon="octagon-x" class="mx-6 mt-4 w-auto">
             <AlertTitle>阵容加载失败</AlertTitle>
             <AlertDescription>{errorText(error())}</AlertDescription>
             <AlertAction>
@@ -327,7 +331,8 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
             <View class="flex-row flex-wrap items-start gap-4">
-              <Panel class="min-w-[420px] flex-1 gap-3 p-4">
+              <View class="min-w-[420px] flex-1 gap-4">
+              <Panel class="gap-3 p-4">
                 <SectionHeader
                   title="阶段站位"
                   action={
@@ -355,7 +360,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                           <Icon name="layout-dashboard" />
                         </EmptyMedia>
                         <EmptyTitle>暂无阶段站位</EmptyTitle>
-                        <EmptyDescription>这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐与阵容码。</EmptyDescription>
+                        <EmptyDescription>{emptyBoardHint()}</EmptyDescription>
                       </EmptyHeader>
                     </Empty>
                   }
@@ -368,18 +373,6 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                   </Text>
                 </If>
               </Panel>
-
-              <View class="w-72 flex-none gap-4">
-                <Panel class="gap-3 p-4">
-                  <SectionHeader title="海克斯推荐" />
-                  <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} onOpen={openHex} />
-                  <HexGroup
-                    title="可替换"
-                    ids={lineupReplaceHexIds(item())}
-                    season={season()}
-                    onOpen={openHex}
-                  />
-                </Panel>
                 <If when={showCode()}>
                   <Panel class="gap-2 p-4">
                     <SectionHeader
@@ -403,16 +396,31 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                   </Panel>
                 </If>
               </View>
-            </View>
 
-            <View class="gap-2">
-              <SectionHeader title="运营攻略" />
-              <View class="flex-row flex-wrap gap-4">
-                <Each of={strategyCards()} key={(card) => card.title}>
-                  {(card) => <StrategyCard title={card().title} text={card().text} />}
-                </Each>
+              <View class="w-72 flex-none gap-4">
+                <Panel class="gap-3 p-4">
+                  <SectionHeader title="海克斯推荐" />
+                  <HexGroup title="推荐" ids={lineupHexIds(item())} season={season()} onOpen={openHex} />
+                  <HexGroup
+                    title="可替换"
+                    ids={lineupReplaceHexIds(item())}
+                    season={season()}
+                    onOpen={openHex}
+                  />
+                </Panel>
               </View>
             </View>
+
+            <If when={strategyCards().length > 0}>
+              <View class="gap-2">
+                <SectionHeader title="运营攻略" />
+                <View class="flex-row flex-wrap gap-4">
+                  <Each of={strategyCards()} key={(card) => card.title}>
+                    {(card) => <StrategyCard title={card().title} text={card().text} />}
+                  </Each>
+                </View>
+              </View>
+            </If>
           </Scroll>
         )}
       </If>
