@@ -9,6 +9,7 @@ from .cache import Cache
 from .errors import ParamError
 
 DEFAULT_PROTOCOL = "2024-11-05"
+AUGMENT_MCP_LIMIT = 50
 
 
 def _p(kind: str, description: str, **extra: Any) -> dict[str, Any]:
@@ -132,8 +133,20 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "tft_augment_stats",
-        "description": "强化符文排行（tft_augment_rank）：该接口实测恒为 101 访问受限，会直接返回访问受限错误。",
-        "inputSchema": _schema({"version": VERSION_PROP, "date": DATE_PROP}),
+        "description": (
+            "强化符文排行（自算：tft_match_overview + augment 筛选）：按 hex.js 逐个强化符文查对局概览，"
+            "均排升序，行为 augment_id/name/rarity/avg_rank/top4_rate/top1_rate/aug_rate/aug_s，"
+            "登场率分母取同窗口无筛选的对局概览。默认只读本地缓存（24 小时），缓存缺失或未构建完时返回错误并提示先跑 tft augment；"
+            "refresh=true 会联网扫描全部强化符文（361 个约 9 分钟），慎用。"
+        ),
+        "inputSchema": _schema(
+            {
+                "version": VERSION_PROP,
+                "date": DATE_PROP,
+                "limit": _p("integer", "显示条数，默认 50，0 为全部"),
+                "refresh": _p("boolean", "忽略本地扫描缓存强制重建：会联网扫描全部强化符文，约 9 分钟"),
+            }
+        ),
     },
     {
         "name": "tft_champions",
@@ -321,10 +334,15 @@ def _h_trait_stats(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
 
 
 def _h_augment_stats(args: dict[str, Any], cache: Cache) -> dict[str, Any]:
-    return service.augment_stats(
+    limit = _opt_int(args.get("limit"))
+    refresh = _opt_bool(args.get("refresh"))
+    return service.augment_rank(
         cache,
         version=_opt_str(args.get("version")),
         day=_opt_str(args.get("date")),
+        limit=AUGMENT_MCP_LIMIT if limit is None else limit,
+        refresh=refresh,
+        build=refresh,
     )
 
 

@@ -145,6 +145,22 @@ def augment_rank_params(version: str, stime: str, etime: str, tier: str = "", li
     return cube_params(version, stime, etime, tier, limit=limit)
 
 
+def augment_filter_options(augment_id: str) -> str:
+    return json.dumps([{"type": "augment", "key": str(augment_id)}], ensure_ascii=False, separators=(",", ":"))
+
+
+def augment_overview_params(
+    version: str,
+    stime: str,
+    etime: str,
+    augment_id: str,
+    tier: str = "",
+) -> dict[str, str]:
+    params = cube_params(version, stime, etime, tier)
+    params["filterOptions"] = augment_filter_options(augment_id)
+    return params
+
+
 def hero_ranking_params(tier_part: str = "255", base_price: str = "255", queue: str = config.QUEUE_ID, time_type: str = TIME_TYPE_DAY) -> dict[str, str]:
     return {
         "tier_part": str(tier_part),

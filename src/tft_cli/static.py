@@ -318,6 +318,24 @@ class StaticIndex:
             )
         return rows
 
+    def augments(self) -> list[dict[str, Any]]:
+        rows = []
+        for row in self._records("hexes"):
+            key = str(row.get("augments") or "")
+            if not key:
+                continue
+            rows.append(
+                {
+                    "id": str(row.get("hexId") or row.get("id") or ""),
+                    "key": key,
+                    "name": _clean(row.get("name")),
+                    "rarity": _int(row.get("type")),
+                    "icon": str(row.get("imgUrl") or ""),
+                    "description": _clean(row.get("description")),
+                }
+            )
+        return rows
+
     def traits(self) -> list[dict[str, Any]]:
         rows = []
         for kind, key in (("jobs", "job"), ("races", "race")):

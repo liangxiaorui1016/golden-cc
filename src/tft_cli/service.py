@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+import json
+import os
+import tempfile
+import time
 from datetime import date as date_cls
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 from . import __version__, config, stat
 from .cache import Cache, cached, default_cache_dir
@@ -11,6 +16,10 @@ from .static import StaticIndex
 VERSION_TTL = 600
 GROUP_TTL = 1800
 STATIC_KINDS = ("champions", "equips", "hexes", "traits")
+AUGMENT_TTL = 86400
+AUGMENT_PROGRESS_EVERY = 20
+AUGMENT_PERSIST_EVERY = 20
+AUGMENT_STATE_DIR = "augment"
 
 
 def index(cache: Cache | None = None) -> StaticIndex:
@@ -573,6 +582,174 @@ def augment_stats(
             "date": win["date"],
             "tier": tier_value,
             "rows": rows,
+        },
+        win,
+    )
+
+
+def _augment_state_path(base: Any, version: str, at: str) -> Path:
+    text = f"{version}-{at}"
+    safe = "".join(ch if (ch.isalnum() or ch in "-_.") else "_" for ch in text)
+    return Path(base) / AUGMENT_STATE_DIR / f"{safe}.json"
+
+
+def _augment_state_load(cache: Cache | None, version: str, at: str, *, refresh: bool) -> dict[str, Any]:
+    fresh: dict[str, Any] = {"version": version, "date": at, "totalGames": None, "rows": {}, "updatedAt": 0.0}
+    if cache is None or not cache.enabled or refresh:
+        return fresh
+    try:
+        entry = json.loads(_augment_state_path(cache.dir, version, at).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return fresh
+    if not isinstance(entry, dict):
+        return fresh
+    try:
+        age = time.time() - float(entry.get("updatedAt") or 0.0)
+    except (TypeError, ValueError):
+        return fresh
+    if age < 0 or age > AUGMENT_TTL:
+        return fresh
+    rows = entry.get("rows")
+    if not isinstance(rows, dict):
+        return fresh
+    baseline = entry.get("totalGames")
+    return {
+        "version": version,
+        "date": at,
+        "totalGames": baseline if isinstance(baseline, int) else None,
+        "rows": {str(key): value for key, value in rows.items() if isinstance(value, dict)},
+        "updatedAt": float(entry.get("updatedAt") or 0.0),
+    }
+
+
+def _augment_state_save(cache: Cache | None, state: dict[str, Any]) -> None:
+    if cache is None or not cache.enabled:
+        return
+    path = _augment_state_path(cache.dir, state["version"], state["date"])
+    tmp: Path | None = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+        tmp = Path(name)
+        state["updatedAt"] = time.time()
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(state, ensure_ascii=False))
+        os.replace(tmp, path)
+    except OSError:
+        if tmp is not None:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
+def _augment_sort_key(row: dict[str, Any]) -> tuple[Any, ...]:
+    rank = row.get("avg_rank")
+    return (
+        rank is None,
+        float(rank) if rank is not None else 0.0,
+        -(row.get("aug_s") or 0),
+        str(row.get("augment_id") or ""),
+    )
+
+
+def augment_rank(
+    cache: Cache | None,
+    *,
+    version: str | None = None,
+    day: str | None = None,
+    limit: int | None = None,
+    refresh: bool = False,
+    build: bool = True,
+    progress: Callable[[int, int], None] | None = None,
+) -> dict[str, Any]:
+    win = resolve_window(cache, version=version, day=day)
+    want_refresh = bool(refresh) or bool(cache is not None and cache.refresh)
+    state = _augment_state_load(cache, win["version"], win["date"], refresh=want_refresh)
+    augments = index(cache).augments()
+    total = len(augments)
+    if not total:
+        raise NotFoundError("官方静态表里没有取到强化符文列表，无法自算强化符文排行")
+    rows_by_key: dict[str, Any] = state["rows"]
+    pending = [item for item in augments if item["key"] not in rows_by_key]
+    resumed = total - len(pending)
+    baseline = state.get("totalGames")
+    if not build and (pending or not baseline):
+        raise NotFoundError(
+            f"强化符文排行尚未构建（已完成 {resumed}/{total}）："
+            "请先在终端运行 tft augment 构建，首次约 9 分钟，带断点续跑；构建完成后本工具直接读缓存"
+        )
+    if not baseline:
+        data = stat.proxy(
+            stat.ALIAS_MATCH_OVERVIEW,
+            stat.overview_params(win["version"], win["date"], win["date"], ""),
+        )
+        baseline = stat.normalize_overview(data).get("totalGames") or 0
+        state["totalGames"] = baseline
+    if not baseline:
+        raise NotFoundError(f"版本 {win['version']} 日期 {win['date']} 无对局统计（totalGames=0）")
+    if pending and progress is not None:
+        progress(0, total)
+    done = resumed
+    try:
+        for item in pending:
+            key = item["key"]
+            data = stat.proxy(
+                stat.ALIAS_MATCH_OVERVIEW,
+                stat.augment_overview_params(win["version"], win["date"], win["date"], key),
+            )
+            row = stat.normalize_overview(data)
+            rows_by_key[key] = {
+                "aug_s": int(row.get("totalGames") or 0),
+                "top4Count": row.get("top4Count"),
+                "top1Count": row.get("top1Count"),
+                "avg_rank": row.get("avgRank"),
+            }
+            done += 1
+            if progress is not None and (done % AUGMENT_PROGRESS_EVERY == 0 or done == total):
+                progress(done, total)
+            if done % AUGMENT_PERSIST_EVERY == 0:
+                _augment_state_save(cache, state)
+    finally:
+        if pending and len(rows_by_key) > resumed:
+            _augment_state_save(cache, state)
+    rows: list[dict[str, Any]] = []
+    for item in augments:
+        raw = rows_by_key.get(item["key"])
+        if not isinstance(raw, dict):
+            continue
+        aug_s = int(raw.get("aug_s") or 0)
+        if aug_s <= 0:
+            continue
+        rows.append(
+            {
+                "augment_id": item["key"],
+                "name": item.get("name") or item["key"],
+                "rarity": item.get("rarity"),
+                "icon": item.get("icon") or "",
+                "aug_s": aug_s,
+                "top4_rate": stat.rate(raw.get("top4Count"), aug_s),
+                "top1_rate": stat.rate(raw.get("top1Count"), aug_s),
+                "avg_rank": raw.get("avg_rank"),
+                "aug_rate": stat.rate(aug_s, baseline),
+            }
+        )
+    rows.sort(key=_augment_sort_key)
+    shown = _slice(rows, limit)
+    return _windowed(
+        {
+            "source": "mlol",
+            "alias": stat.ALIAS_MATCH_OVERVIEW,
+            "selfComputed": True,
+            "kind": "augment",
+            "version": win["version"],
+            "date": win["date"],
+            "totalGames": baseline,
+            "scanned": total,
+            "resumed": resumed,
+            "total": len(rows),
+            "count": len(shown),
+            "rows": shown,
         },
         win,
     )
