@@ -32,7 +32,8 @@
         "*.bilivideo.com",
         "*.biliapi.net",
         "*.akamaized.net",
-        "*.acgvideo.com"
+        "*.acgvideo.com",
+        "*"
       ]
     },
     "openUrl": { "schemes": ["https"] },
