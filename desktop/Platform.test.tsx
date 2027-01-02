@@ -36,6 +36,8 @@ test("切到云顶：能力矩阵缩小、被隐藏页自动回到阵容排行�
 
   await app.press("role:button[切数据检索]");
   await app.waitUntil(() => textOf(app).includes("route:explorer"), { timeout: 20000 });
+  await app.press("role:button[切版本变动]");
+  await app.waitUntil(() => textOf(app).includes("route:changes"), { timeout: 20000 });
 
   await app.press("role:button[切到云顶]");
   await app.waitUntil(() => textOf(app).includes("platform:tft"), { timeout: 20000 });
@@ -43,11 +45,11 @@ test("切到云顶：能力矩阵缩小、被隐藏页自动回到阵容排行�
   const text = textOf(app);
 
   expect(text).toContain("active:tft label:云顶之弈");
-  expect(text).toContain("explorer=false");
+  expect(text).toContain("explorer=true");
   expect(text).toContain("statsHex=false");
-  expect(text).toContain("officialLineups=false");
+  expect(text).toContain("officialLineups=true");
   expect(text).toContain("changes=false");
-  expect(text).toContain("news=false");
+  expect(text).toContain("news=true");
   expect(text).toContain("profile=false");
   expect(text).toContain("videos=false");
   expect(text).toContain("overview=true");
@@ -72,7 +74,12 @@ test("切到云顶：能力矩阵缩小、被隐藏页自动回到阵容排行�
 
   await app.press("role:button[切到云顶]");
   await app.waitUntil(() => textOf(app).includes("platform:tft"), { timeout: 20000 });
-  await app.waitUntil(() => textOf(app).includes("route:comps"), { timeout: 20000 });
+  await app.waitUntil(() => textOf(app).includes("route:news"), { timeout: 20000 });
+  await app.press("role:button[切数据检索]");
+  await app.waitUntil(() => textOf(app).includes("route:explorer"), { timeout: 20000 });
+  await app.wait(300);
+  expect(textOf(app)).toContain("route:explorer");
+
   await app.press("role:button[切海克斯]");
   await app.waitUntil(() => textOf(app).includes("route:stats:hero"), { timeout: 20000 });
 
@@ -82,7 +89,7 @@ test("切到云顶：能力矩阵缩小、被隐藏页自动回到阵容排行�
   await app.waitUntil(() => textOf(app).includes("route:stats:hex"), { timeout: 20000 });
 });
 
-test("云顶不支持入口：检索、版本变动、公告、推荐阵容、海克斯统计与视频都返回明确不支持", async () => {
+test("云顶不支持入口：版本变动、海克斯阵容与统计、视频返回明确不支持", async () => {
   const app = await open("./PlatformHarness.tsx", openOptions);
   await app.waitFor("role:button[切到云顶]");
   await app.press("role:button[切到云顶]");
@@ -92,21 +99,30 @@ test("云顶不支持入口：检索、版本变动、公告、推荐阵容、�
   await app.waitUntil(() => textOf(app).includes("probe:done"), { timeout: 30000 });
   const text = textOf(app);
 
-  for (const name of [
-    "explorer",
-    "changes",
-    "news",
-    "newsDetail",
-    "officialLineups",
-    "officialLineup",
-    "hexComps",
-    "statsHex",
-    "videos",
-  ]) {
+  for (const name of ["changes", "hexComps", "statsHex", "videos"]) {
     expect(text).toContain(`${name}:unsupported:tft`);
   }
   expect(text).not.toContain("noreason");
   expect(text).not.toContain(":supported:");
+});
+
+test("云顶新增入口：数据检索、公告与推荐阵容走云顶数据源", async () => {
+  const app = await open("./PlatformHarness.tsx", {
+    ...openOptions,
+    network: { ...openOptions.network, ...tftNetwork() },
+  });
+  await app.waitFor("role:button[切到云顶]");
+  await app.press("role:button[切到云顶]");
+  await app.waitUntil(() => textOf(app).includes("platform:tft"), { timeout: 20000 });
+
+  await app.press("role:button[探测云顶入口]");
+  await app.waitUntil(() => textOf(app).includes("probe:done"), { timeout: 60000 });
+  const text = textOf(app);
+
+  for (const name of ["explorer", "news", "newsDetail", "officialLineups", "officialLineup"]) {
+    expect(text).toContain(`${name}:supported:tft`);
+  }
+  expect(text).not.toContain(":unsupported:");
 });
 
 test("重新打开后恢复上次选的平台", async () => {
@@ -116,7 +132,7 @@ test("重新打开后恢复上次选的平台", async () => {
   });
   await app.waitUntil(() => textOf(app).includes("platform:tft"), { timeout: 20000 });
   expect(textOf(app)).toContain("active:tft label:云顶之弈");
-  expect(textOf(app)).toContain("explorer=false");
+  expect(textOf(app)).toContain("explorer=true");
 });
 
 test("收藏分桶：金铲铲读旧键，云顶用新键，两边互不干扰", async () => {
@@ -146,7 +162,7 @@ test("收藏分桶：金铲铲读旧键，云顶用新键，两边互不干扰",
   expect(app.storage()["golden-cc.favorites.tft.v1"] ?? "").toContain("tft-1");
 });
 
-test("侧栏切换：云顶模式隐藏海克斯、数据检索、推荐阵容、版本变动、公告与登录", async () => {
+test("侧栏切换：云顶模式保留数据检索、推荐阵容与公告，隐藏海克斯、版本变动与登录", async () => {
   const app = await open("./App.tsx", {
     ...openOptions,
     network: { ...openOptions.network, ...tftNetwork() },
@@ -165,11 +181,11 @@ test("侧栏切换：云顶模式隐藏海克斯、数据检索、推荐阵容�
   await app.waitUntil(() => app.texts().some((text) => text.includes("烬 · 8级D牌")), { timeout: 30000 });
   await app.wait(300);
 
-  expect(app.count("role:button[数据检索]")).toBe(0);
-  expect(app.count("role:button[推荐阵容]")).toBe(0);
+  expect(app.count("role:button[数据检索]")).toBe(1);
+  expect(app.count("role:button[推荐阵容]")).toBe(1);
+  expect(app.count("role:button[公告]")).toBe(1);
   expect(app.count("role:button[海克斯]")).toBe(0);
   expect(app.count("role:button[版本变动]")).toBe(0);
-  expect(app.count("role:button[公告]")).toBe(0);
   expect(app.count("role:button[登录]")).toBe(0);
 
   for (const label of ["总览", "阵容排行", "英雄", "装备", "羁绊", "装备速查", "悬浮窗", "我的收藏", "设置", "关于"]) {
@@ -180,6 +196,7 @@ test("侧栏切换：云顶模式隐藏海克斯、数据检索、推荐阵容�
   await app.press("label:金铲铲");
   await app.waitUntil(() => app.texts().some((text) => text.includes("琴女17")), { timeout: 30000 });
   expect(app.count("role:button[数据检索]")).toBe(1);
+  expect(app.count("role:button[公告]")).toBe(1);
   expect(app.count("role:button[登录]")).toBe(1);
 });
 

@@ -19,3 +19,178 @@ export const tftTraitRows: unknown = [{"avg_rank": "4.223", "avg_rank_delta": "0
 export const tftOverviewData: unknown = [{"avg_level": "8.612", "avg_rank": "4.285", "level_dist": "[\"5,819\",\"6,5972\",\"7,31674\",\"8,100332\",\"9,149440\",\"10,50693\",\"11,1185\"]", "rank_dist": "[\"1,48971\",\"2,46441\",\"3,44934\",\"4,44127\",\"5,40834\",\"6,39870\",\"7,38813\",\"8,36125\"]", "top1_cnt": "48971", "top4_cnt": "184473", "total_games": "340115"}];
 export const tftPositionData: unknown = {"dtstatdate": "20261231", "period": "20261231", "content_pos_data": [{"chess_id": "100593", "position_data": [{"AssignedBy": 0, "position": {"x": "5", "y": "3"}, "rank": "1", "score": "0.233056", "use_rate": "0.14073", "win_rate": "0.325382"}, {"AssignedBy": 0, "position": {"x": "3", "y": "4"}, "rank": "2", "score": "0.19968", "use_rate": "0.111551", "win_rate": "0.287809"}]}], "final_pos_data": [{"chess_id": "100639", "rank": 1, "score": 0.231359, "x": "7", "y": "2"}, {"chess_id": "100611", "rank": 1, "score": 0.235702, "x": "2", "y": "3"}], "excessive_content_data": [{"degree": "3", "lineup": ["100606", "100623", "100632"], "use_rate": "0.044796", "win_rate": "0.5038"}]};
 export const tftGroupData: unknown = {"dtstatdate": "2027-01-01", "period": "d1", "main_traits_data": [{"id": "901", "group_id": "10560", "score": "0.9134", "main_trait_list": ["10560"], "info": {"main_c_chess_id": "DA_Jhin19", "list": [{"unit_id": "u1", "lineup_rank": "1", "avg_rank": "2.652", "avg_rank_diff": "-1.473", "top_4_rate": "0.9092", "top_1_rate": "0.2988", "use_rate": "0.005", "use_num": "1706", "num": "5000", "unpopular_lineup": "0", "lineup": ["100593", "100602", "100639"], "core_chess": ["100602", "100639"], "free_chess": [], "main_c_chess": "100602", "assist_chess": ["100639"], "second_assist_chess": "100593", "main_c_chess_equip": ["DA_Deathblade", "DA_InfinityEdge"], "assist_chess_equip": ["DA_BlueBuff"], "second_assist_chess_equip": ["DA_Crownguard"], "main_trait_list": [{"trait_id": "10560", "chess_num": "4"}], "sub_trait_list": [{"trait_id": "10516", "chess_num": "2"}], "rune_id_group": ["DA_GoldenEgg"], "star_dist_data": [{"chess_id": "100602", "1_star_percent": "0.0552", "2_star_percent": "0.9161", "3_star_percent": "0.0305"}], "designate_equip_data": [{"equip_name": "DA_Deathblade", "equip_rank": "1", "use_num": "1200", "top_1_chess": "100602"}]}]}}]};
+
+export const TFT_LINEUP_URL =
+  "https://game.gtimg.cn/images/lol/act/tftzlkauto/json/lineupJson/s19/6/lineup_detail_total.json";
+export const TFT_NEWS_LIST_URL = "https://apps.game.qq.com/cmc/cross";
+export const TFT_NEWS_DETAIL_URL = "https://apps.game.qq.com/cmc/complexDetail";
+
+export const tftExplorerRows: unknown = [
+  { ...(tftRankRows as Record<string, unknown>[])[0], comp_s: "1000", top4_cnt: "600", top1_cnt: "100", avg_rank: "3.0" },
+  { ...(tftRankRows as Record<string, unknown>[])[1], comp_s: "3000", top4_cnt: "2400", top1_cnt: "600", avg_rank: "4.0" },
+];
+
+export const tftExplorerEmptyRows: unknown = [
+  { ...(tftRankRows as Record<string, unknown>[])[0], comp_s: "0", top4_cnt: "0", top1_cnt: "0" },
+];
+
+const tftLineupDetailA: Record<string, unknown> = {
+  line_name: "【爵士95】3爵士乐3迅击鼓手2电子舞曲",
+  line_tag: "运营",
+  line_feature: "8级大成，爵士乐拉满",
+  early_info: "前期过渡：用<b>加里奥</b>带装备。<br>2-1上3人口",
+  d_time: "3-2上8级",
+  equipment_info: "烬：死亡之刃 + 无尽之刃",
+  location_info: "前排：加里奥、奎桑提",
+  enemy_info: "对面物理多时换反甲",
+  hex_info: "优先拿强化符文",
+  equipment_order: "1,2,3",
+  hexbuff: { recomm: "DA_LevelUp,DA_AllThatShimmers", replace: "" },
+  hero_location: [
+    {
+      hero_id: "100593",
+      chess_type: "1",
+      equipment_id: "DA_GargoyleStoneplate",
+      location: "1,3",
+      is_carry_hero: false,
+      numStar: 2,
+    },
+  ],
+  hero_location_l6: [{ hero_id: "100616", chess_type: "1", equipment_id: "", location: "0,0", is_carry_hero: false }],
+  hero_location_l8: [
+    {
+      hero_id: "100593",
+      chess_type: "1",
+      equipment_id: "DA_GargoyleStoneplate",
+      location: "1,3",
+      is_carry_hero: false,
+    },
+    {
+      hero_id: "100602",
+      chess_type: "1",
+      equipment_id: "DA_Deathblade,DA_InfinityEdge",
+      location: "7,2",
+      is_carry_hero: true,
+      numStar: 3,
+    },
+  ],
+  hero_location_l9: [
+    {
+      hero_id: "100593",
+      chess_type: "1",
+      equipment_id: "DA_GargoyleStoneplate",
+      location: "1,3",
+      is_carry_hero: false,
+      numStar: 2,
+    },
+    {
+      hero_id: "100602",
+      chess_type: "1",
+      equipment_id: "DA_Deathblade,DA_InfinityEdge",
+      location: "7,2",
+      is_carry_hero: true,
+      numStar: 3,
+    },
+  ],
+  y21_early_heros: [{ hero_id: "100616", chess_type: "1", equipment_id: "", location: "0,0", is_carry_hero: false }],
+  y21_metaphase_heros: [{ hero_id: "100611", chess_type: "1", equipment_id: "", location: "2,3", is_carry_hero: false }],
+  carry_hero_equip_replace: { main: "DA_InfinityEdge", backup: "DA_LastWhisper" },
+  contact: [
+    { id: "DA_Jazz19", name: "爵士乐", type: "race", num: 3 },
+    { id: "10560", name: "古典乐", type: "job", num: 4 },
+  ],
+  hero_replace: [{ hero_id: "100602", replace_heros: "100654" }],
+  needLevel: 8,
+  early_round: "2-1",
+  metaphase_round: "3-2",
+};
+
+const tftLineupDetailB: Record<string, unknown> = {
+  line_name: "【护卫95】4护卫2秘术",
+  line_tag: "稳刷",
+  early_info: "前期过渡",
+  hexbuff: { recomm: "", replace: "DA_Warpath" },
+  hero_location: [{ hero_id: "100611", chess_type: "1", equipment_id: "", location: "2,3", is_carry_hero: false }],
+  carry_hero_equip_replace: {},
+  contact: [],
+  hero_replace: [],
+  needLevel: 9,
+};
+
+export const tftLineupPayload: unknown = {
+  time: "2026-12-29",
+  lineup_list: [
+    {
+      id: "14458",
+      line_name: "【爵士95】3爵士乐3迅击鼓手2电子舞曲",
+      quality: "SS",
+      rel_time: "2026-12-16 11:22:37",
+      like: "0",
+      mode_type: "1",
+      channel: "1",
+      lineupauthor_data: { name: "公众号云顶小猪" },
+      detail: JSON.stringify(tftLineupDetailA),
+    },
+    {
+      id: "14459",
+      line_name: "【护卫95】4护卫2秘术",
+      quality: "",
+      rel_time: "2026-12-15 08:00:00",
+      like: "",
+      mode_type: "1",
+      channel: "1",
+      lineupauthor_data: {},
+      detail: JSON.stringify(tftLineupDetailB).replace("前期过渡", "前期\n过渡"),
+    },
+    { id: "", line_name: "空 id 应被丢弃", detail: "{}" },
+  ],
+};
+
+export const tftNewsListPayload: unknown = {
+  data: {
+    total: 3284,
+    items: [
+      {
+        iDocID: "3581515278814827112",
+        sTitle: "云顶之弈 19.6 版本更新公告",
+        sAuthor: "云顶之弈运营团队",
+        sCreated: "2026-12-28 10:00:00",
+        sIdxTime: "1767000000",
+      },
+      {
+        iDocID: "3581515278814827113",
+        sTitle: "赛季玩法说明",
+        sAuthor: "",
+        sCreated: "2026-12-27 09:00:00",
+        sIdxTime: "1766900000",
+      },
+      { iDocID: "", sTitle: "空 id 应被丢弃", sAuthor: "", sCreated: "", sIdxTime: "" },
+    ],
+  },
+};
+
+export const tftNewsDetailPayload: unknown = {
+  data: [
+    {
+      sTitle: "云顶之弈 19.6 版本更新公告",
+      sAuthor: "云顶之弈运营团队",
+      sCreated: "2026-12-28 10:00:00",
+      sIdxTime: "1767000000",
+      sContent: "<p>亲爱的弈士：</p><p>本次更新调整了<strong>烬</strong>的技能数值。</p>",
+      sDesc: "摘要不该被使用",
+    },
+  ],
+};
+
+export const tftNewsDetailFallbackPayload: unknown = {
+  data: [
+    {
+      sTitle: "赛季玩法说明",
+      sAuthor: "",
+      sCreated: "2026-12-27 09:00:00",
+      sIdxTime: "1766900000",
+      sContent: "",
+      sDesc: "只有摘要\n第二行",
+    },
+  ],
+};

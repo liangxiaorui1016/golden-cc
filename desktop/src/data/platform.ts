@@ -72,8 +72,14 @@ import {
   tftCompPosition,
   tftCompRank,
   tftEquipStats,
+  tftExplorer,
+  tftExplorerChoices,
   tftGroupList,
   tftHeroStats,
+  tftNewsDetail,
+  tftNewsList,
+  tftOfficialLineup,
+  tftOfficialLineups,
   tftOverview,
   tftResolveWindow,
   tftSeason,
@@ -88,6 +94,7 @@ import {
   type TftCompPieces,
   type TftCompPositionResult,
   type TftCompRankResult,
+  type TftExplorerChoices,
   type TftGroupListResult,
   type TftOverviewResult,
   type TftSeasonResult,
@@ -186,10 +193,10 @@ export const PLATFORM_FEATURES: Record<Platform, Record<PlatformFeature, boolean
     statsEquip: true,
     statsTrait: true,
     statsHex: false,
-    explorer: false,
-    officialLineups: false,
+    explorer: true,
+    officialLineups: true,
     changes: false,
-    news: false,
+    news: true,
     equipQuick: true,
     favorites: true,
     profile: false,
@@ -332,7 +339,11 @@ export async function platformExplorer(
   if (activePlatform() === "jcc") {
     return ok(await fetchExplorer(selection, signal));
   }
-  return unsupported("云顶数据源没有检索器，该入口在云顶模式隐藏");
+  return ok(await tftExplorer(selection, { signal }));
+}
+
+export function platformExplorerChoices(season: OfficialSeason | null): TftExplorerChoices {
+  return tftExplorerChoices(season);
 }
 
 export async function platformChanges(
@@ -352,7 +363,7 @@ export async function platformNews(
   if (activePlatform() === "jcc") {
     return ok(await fetchOfficialNews(start, limit, signal));
   }
-  return unsupported("公告来自金铲铲官网，云顶模式隐藏");
+  return ok(await tftNewsList(start, limit, signal));
 }
 
 export async function platformNewsDetail(
@@ -362,7 +373,7 @@ export async function platformNewsDetail(
   if (activePlatform() === "jcc") {
     return ok(await fetchOfficialNewsDetail(docId, signal));
   }
-  return unsupported("公告来自金铲铲官网，云顶模式隐藏");
+  return ok(await tftNewsDetail(docId, signal));
 }
 
 export async function platformOfficialLineups(
@@ -371,7 +382,7 @@ export async function platformOfficialLineups(
   if (activePlatform() === "jcc") {
     return ok(await loadOfficialLineups(signal));
   }
-  return unsupported("推荐阵容库是金铲铲官方阵容（jcc.qq.com），云顶模式隐藏");
+  return ok(await tftOfficialLineups(signal));
 }
 
 export async function platformOfficialLineup(
@@ -379,7 +390,7 @@ export async function platformOfficialLineup(
   signal?: AbortSignal,
 ): Promise<PlatformOutcome<OfficialLineup | null>> {
   if (activePlatform() !== "jcc") {
-    return unsupported("推荐阵容库是金铲铲官方阵容（jcc.qq.com），云顶模式隐藏");
+    return ok(await tftOfficialLineup(String(lineupId ?? ""), signal));
   }
   const result = await loadOfficialLineups(signal);
   const id = String(lineupId ?? "").trim();

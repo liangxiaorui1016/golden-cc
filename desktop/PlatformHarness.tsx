@@ -19,7 +19,7 @@ import {
   type PlatformOutcome,
 } from "./src/data/platform";
 import { favorites, loadFavorites, toggleFavoriteComp } from "./src/favorites";
-import { currentRoute, goExplorer, goNews, goStats, platform, setPlatform } from "./src/store";
+import { currentRoute, goChanges, goExplorer, goNews, goStats, platform, setPlatform } from "./src/store";
 
 const log = signal<string[]>([]);
 
@@ -44,15 +44,19 @@ function featuresText(): string {
 }
 
 async function probeUnsupported() {
-  outcomeLine("explorer", await platformExplorer({ heroes: [], equips: [], traits: [], hexes: [] }));
   outcomeLine("changes", await platformChanges());
-  outcomeLine("news", await platformNews());
-  outcomeLine("newsDetail", await platformNewsDetail("1"));
-  outcomeLine("officialLineups", await platformOfficialLineups());
-  outcomeLine("officialLineup", await platformOfficialLineup("5013"));
   outcomeLine("hexComps", await platformHexComps(3008));
   outcomeLine("statsHex", await platformStats("hex"));
   outcomeLine("videos", await platformVideos("hero", "烬"));
+  push("probe:done");
+}
+
+async function probeTftEntries() {
+  outcomeLine("explorer", await platformExplorer({ heroes: [], equips: [], traits: [], hexes: [] }));
+  outcomeLine("news", await platformNews());
+  outcomeLine("newsDetail", await platformNewsDetail("1"));
+  outcomeLine("officialLineups", await platformOfficialLineups());
+  outcomeLine("officialLineup", await platformOfficialLineup("14458"));
   push("probe:done");
 }
 
@@ -109,11 +113,17 @@ mount(() => (
       <Button size="sm" onPress={goNews}>
         切公告
       </Button>
+      <Button size="sm" onPress={goChanges}>
+        切版本变动
+      </Button>
       <Button size="sm" onPress={() => goStats("hex")}>
         切海克斯
       </Button>
       <Button size="sm" onPress={() => void probeUnsupported()}>
         探测不支持
+      </Button>
+      <Button size="sm" onPress={() => void probeTftEntries()}>
+        探测云顶入口
       </Button>
       <Button size="sm" onPress={() => void probeJccPosition()}>
         探测站位

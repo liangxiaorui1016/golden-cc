@@ -10,7 +10,9 @@ import type {
 } from "./types";
 import { equipPicture, hexPicture, heroPicture, traitPicture } from "./official";
 import {
+  activePlatform,
   platformEquipImage,
+  platformHeroEntry,
   platformHeroImage,
   platformHexImage,
   platformSeasonData,
@@ -251,17 +253,18 @@ export function officialLineupsArtworkUrls(
   const urls: unknown[] = [];
   for (const lineup of lineups) {
     for (const unit of mainUnitsOf(lineup)) {
-      const entry = season.heroes[String(unit.hero_id)];
+      const id = String(unit.hero_id);
+      const entry = activePlatform() === "tft" ? platformHeroEntry(season, id) : season.heroes[id];
       pushEntryUrls(entry, urls);
       for (const equipId of String(unit.equipment_id ?? "").split(",")) {
         const trimmed = equipId.trim();
-        if (trimmed) urls.push(equipPicture(season, trimmed));
+        if (trimmed) urls.push(platformEquipImage(season, trimmed));
       }
     }
     for (const raw of [lineup.detail?.hexbuff?.recomm ?? "", lineup.detail?.hexbuff?.replace ?? ""]) {
       for (const hexId of raw.split(",")) {
         const trimmed = hexId.trim();
-        if (trimmed) urls.push(hexPicture(season, trimmed));
+        if (trimmed) urls.push(platformHexImage(season, trimmed));
       }
     }
   }

@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import type {
   BattleBuild,
   BattleBuildGroup,
@@ -12,7 +13,15 @@ import type {
   CompSummary,
   CompTrendPiece,
   EquipRef,
+  ExplorerOverview,
+  ExplorerResult,
+  ExplorerSelection,
   HeroRef,
+  OfficialLineup,
+  OfficialLineupDetail,
+  OfficialLineupUnit,
+  OfficialNewsDetail,
+  OfficialNewsResult,
   OfficialSeason,
   OfficialSeasonEntry,
   StarBreakdown,
@@ -21,6 +30,7 @@ import type {
 } from "./types";
 import { normalizeStatsRows } from "./dataj";
 import { fetchJson } from "./http";
+import { NEWS_DETAIL_URL, NEWS_LIST_URL, htmlToText, type LineupResult } from "./official";
 
 export const TFT_PROXY_URL = "https://mlol.qt.qq.com/go/exploit/proxy";
 export const TFT_STATIC_BASE = "https://game.gtimg.cn/images/lol";
@@ -2052,6 +2062,345 @@ export function tftSeasonEntryName(
   return entry?.name || fallback || str(id);
 }
 
+export const TFT_LINEUP_URL = `${TFT_STATIC_BASE}/act/tftzlkauto/json/lineupJson/s19/6/lineup_detail_total.json`;
+export const TFT_NEWS_SERVICE_ID = "245";
+export const TFT_NEWS_SOURCE = "zm";
+export const TFT_NEWS_TAG_IDS = "118531";
+export const TFT_NEWS_PAGE_SIZE = 20;
+const TFT_LINEUP_TTL = 30 * 60 * 1000;
+const TFT_NEWS_TYPE_IDS = "1";
+const TFT_NEWS_LIST_HEADERS: Record<string, string> = { Referer: "https://lol.qq.com/" };
+const TFT_NEWS_DETAIL_HEADERS: Record<string, string> = {
+  Referer: "https://lol.qq.com/",
+  Origin: "https://lol.qq.com",
+};
+
+export interface TftExplorerChoice {
+  key: string;
+  name: string;
+}
+
+export interface TftExplorerChoices {
+  hero: TftExplorerChoice[];
+  equip: TftExplorerChoice[];
+  trait: TftExplorerChoice[];
+  augment: TftExplorerChoice[];
+}
+
+export interface TftFilterOption {
+  type: "hero" | "equip" | "trait" | "augment";
+  key: string;
+}
+
+function choiceList(
+  entries: OfficialSeasonEntry[],
+  keyOf: (entry: OfficialSeasonEntry) => string,
+): TftExplorerChoice[] {
+  const byKey = new Map<string, TftExplorerChoice>();
+  for (const entry of entries) {
+    const key = str(keyOf(entry)).trim();
+    const name = cleanText(entry.name);
+    if (!key || !name) continue;
+    if (byKey.has(key)) continue;
+    byKey.set(key, { key, name });
+  }
+  return [...byKey.values()].sort((left, right) => left.name.localeCompare(right.name, "zh"));
+}
+
+export function tftExplorerChoices(season: OfficialSeason | null): TftExplorerChoices {
+  if (!season) return { hero: [], equip: [], trait: [], augment: [] };
+  return {
+    hero: choiceList(Object.values(season.heroes), (entry) => str(entry["key"])),
+    equip: choiceList(Object.values(season.equips), (entry) => str(entry["key"])),
+    trait: choiceList(Object.values(season.traits), (entry) => str(entry["characterid"])),
+    augment: choiceList(Object.values(season.hexes), (entry) => str(entry["key"])),
+  };
+}
+
+export function tftFilterOptions(selection: ExplorerSelection): TftFilterOption[] {
+  const out: TftFilterOption[] = [];
+  const push = (type: TftFilterOption["type"], targets: readonly { id: string }[] | undefined) => {
+    for (const target of targets ?? []) {
+      const key = str(target.id).trim();
+      if (key) out.push({ type, key });
+    }
+  };
+  push("hero", selection?.heroes);
+  push("equip", selection?.equips);
+  push("trait", selection?.traits);
+  push("augment", selection?.hexes);
+  return out;
+}
+
+function explorerOverviewOf(rows: Record<string, unknown>[]): ExplorerOverview | null {
+  let sample = 0;
+  let placement = 0;
+  let placementWeight = 0;
+  let top4 = 0;
+  let top1 = 0;
+  for (const row of rows) {
+    const count = asInt(row.comp_s) ?? 0;
+    if (count <= 0) continue;
+    sample += count;
+    top4 += asInt(row.top4_cnt) ?? 0;
+    top1 += asInt(row.top1_cnt) ?? 0;
+    const rank = asFloat(row.avg_rank);
+    if (rank !== null) {
+      placement += rank * count;
+      placementWeight += count;
+    }
+  }
+  if (sample <= 0) return null;
+  return {
+    battleCount: sample,
+    avgPlacement: placementWeight > 0 ? round(placement / placementWeight, 3) : null,
+    top4Rate: round((top4 / sample) * 100, 1),
+    topRate: round((top1 / sample) * 100, 1),
+  };
+}
+
+export async function tftExplorer(
+  selection: ExplorerSelection,
+  options: TftWindowOptions = {},
+): Promise<ExplorerResult> {
+  const window = await tftResolveWindow(options);
+  const filters = tftFilterOptions(selection);
+  const params: Record<string, string> = {
+    ...cubeParams(window.version, window.date, window.date),
+    filterOptions: filters.length > 0 ? JSON.stringify(filters) : "",
+    minSampleSize: "10",
+    limit: "100",
+  };
+  const [data, index] = await Promise.all([
+    cachedProxy(TFT_ALIAS.lineupRank, params, TFT_STAT_TTL, TFT_VERSION_ID, options.signal),
+    tftStaticIndex(options.signal),
+  ]);
+  const rows = records(data);
+  return {
+    setId: 0,
+    gameVersion: window.version,
+    overview: explorerOverviewOf(rows),
+    comps: rows.map((row) => compSummaryOf(index, row)),
+  };
+}
+
+function decodeBlock(value: unknown): string {
+  const text = decodeUnicode(str(value))
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[ \t\u3000]+/g, " ").trim())
+    .filter((line) => line.length > 0)
+    .join("\n");
+}
+
+export function lenientParse(raw: unknown): Record<string, unknown> {
+  if (isRecord(raw)) return raw;
+  const text = str(raw).trim();
+  if (!text) return {};
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    return record(parsed);
+  } catch {
+    const escaped = text.replace(/[\u0000-\u001f]/g, (char) => JSON.stringify(char).slice(1, -1));
+    try {
+      return record(JSON.parse(escaped) as unknown);
+    } catch {
+      return {};
+    }
+  }
+}
+
+function lineupUnitList(value: unknown): OfficialLineupUnit[] {
+  const units: OfficialLineupUnit[] = [];
+  for (const item of records(value)) {
+    const heroId = str(item.hero_id).trim();
+    if (!heroId) continue;
+    const unit: OfficialLineupUnit = {
+      hero_id: heroId,
+      chess_type: str(item.chess_type),
+      equipment_id: str(item.equipment_id),
+      location: str(item.location),
+      is_carry_hero: item.is_carry_hero === true,
+    };
+    const star = asInt(item.numStar);
+    if (star !== null) unit.numStar = star;
+    units.push(unit);
+  }
+  return units;
+}
+
+export function tftLineupDetailOf(raw: Record<string, unknown>): OfficialLineupDetail {
+  const hexbuff = record(raw.hexbuff);
+  const replace = record(raw.carry_hero_equip_replace);
+  const primary = lineupUnitList(raw.hero_location);
+  const levelMap: Record<string, OfficialLineupUnit[]> = {};
+  for (const [level, field] of [
+    ["6", "hero_location_l6"],
+    ["8", "hero_location_l8"],
+    ["9", "hero_location_l9"],
+  ] as [string, string][]) {
+    const units = lineupUnitList(raw[field]);
+    if (units.length > 0) levelMap[level] = units;
+  }
+  if (!levelMap["9"] && primary.length > 0) levelMap["9"] = primary;
+  return {
+    line_name: cleanText(raw.line_name),
+    line_tag: cleanText(raw.line_tag),
+    line_feature: cleanText(raw.line_feature),
+    early_info: decodeBlock(raw.early_info),
+    d_time: decodeBlock(raw.d_time),
+    equipment_info: decodeBlock(raw.equipment_info),
+    location_info: decodeBlock(raw.location_info),
+    enemy_info: decodeBlock(raw.enemy_info),
+    hex_info: decodeBlock(raw.hex_info),
+    equipment_order: str(raw.equipment_order).trim(),
+    hexbuff: { recomm: str(hexbuff.recomm).trim(), replace: str(hexbuff.replace).trim() },
+    hero_location: primary,
+    y21_early_heros: lineupUnitList(raw.y21_early_heros),
+    y21_metaphase_heros: lineupUnitList(raw.y21_metaphase_heros),
+    levelMap,
+    carry_hero_equip_replace: {
+      main: str(replace.main).trim(),
+      backup: str(replace.backup).trim(),
+    },
+    contact: records(raw.contact).map((item) => ({
+      id: str(item.id),
+      name: cleanText(item.name),
+      type: str(item.type),
+      num: asInt(item.num),
+    })),
+    hero_replace: records(raw.hero_replace).map((item) => ({
+      hero_id: str(item.hero_id),
+      replace_heros: str(item.replace_heros),
+    })),
+    needLevel: asInt(raw.needLevel),
+    early_round: cleanText(raw.early_round),
+    metaphase_round: cleanText(raw.metaphase_round),
+  };
+}
+
+const lineupCache = new Map<string, TimedEntry<LineupResult>>();
+const lineupInflight = new Map<string, Promise<LineupResult>>();
+
+function tftLineupItems(payload: unknown): OfficialLineup[] {
+  const items: OfficialLineup[] = [];
+  for (const raw of records(record(payload).lineup_list)) {
+    const id = str(raw.id).trim();
+    if (!id) continue;
+    const detail = tftLineupDetailOf(lenientParse(raw.detail));
+    const author = record(raw.lineupauthor_data);
+    const like = raw.like === undefined || raw.like === null ? null : str(raw.like);
+    const lineup: OfficialLineup = {
+      id,
+      name: detail.line_name || `阵容 ${id}`,
+      author: cleanText(author.name) || undefined,
+      rel_time: str(raw.rel_time) || undefined,
+      like,
+      mode_type: str(raw.mode_type) || undefined,
+      channel: str(raw.channel) || undefined,
+      quality: cleanText(raw.quality) || undefined,
+      shareCode: str(detail.shareCode),
+      detail,
+    };
+    items.push(lineup);
+  }
+  return items;
+}
+
+async function loadTftLineups(signal?: AbortSignal): Promise<LineupResult> {
+  const hit = lineupCache.get("total");
+  if (hit && Date.now() - hit.at < TFT_LINEUP_TTL) return hit.value;
+  const running = lineupInflight.get("total");
+  if (running) return running;
+  const task = (async () => {
+    const payload = await fetchJson<unknown>(TFT_LINEUP_URL, { signal });
+    const value: LineupResult = { url: "", items: tftLineupItems(payload) };
+    lineupCache.set("total", { at: Date.now(), value });
+    return value;
+  })();
+  return trackInflight(lineupInflight, "total", task);
+}
+
+export async function tftOfficialLineups(signal?: AbortSignal): Promise<LineupResult> {
+  return loadTftLineups(signal);
+}
+
+export async function tftOfficialLineup(
+  lineupId: string,
+  signal?: AbortSignal,
+): Promise<OfficialLineup | null> {
+  const id = str(lineupId).trim();
+  if (!id) return null;
+  const result = await loadTftLineups(signal);
+  return result.items.find((item) => item.id === id) ?? null;
+}
+
+export function tftNewsSign(timestamp: number): string {
+  return createHash("md5")
+    .update(`${TFT_NEWS_SOURCE}${TFT_NEWS_SOURCE}${TFT_NEWS_SERVICE_ID}${Math.trunc(timestamp)}`)
+    .digest("hex");
+}
+
+export async function tftNewsList(
+  start = 0,
+  limit = TFT_NEWS_PAGE_SIZE,
+  signal?: AbortSignal,
+): Promise<OfficialNewsResult> {
+  const offset = Math.max(0, Math.trunc(Number(start) || 0));
+  const size = Math.max(1, Math.trunc(Number(limit) || TFT_NEWS_PAGE_SIZE));
+  const url =
+    `${NEWS_LIST_URL}?serviceId=${TFT_NEWS_SERVICE_ID}&source=${TFT_NEWS_SOURCE}` +
+    `&tagids=${TFT_NEWS_TAG_IDS}&typeids=${TFT_NEWS_TYPE_IDS}&logic=and&start=${offset}&limit=${size}`;
+  const payload = await fetchJson<{ data?: unknown }>(url, {
+    signal,
+    headers: TFT_NEWS_LIST_HEADERS,
+  });
+  const body = record(record(payload).data);
+  const items = records(body.items)
+    .map((raw) => ({
+      id: str(raw.iDocID).trim(),
+      title: cleanText(raw.sTitle),
+      author: cleanText(raw.sAuthor) || undefined,
+      created: str(raw.sCreated) || undefined,
+      publishTime: str(raw.sIdxTime) || undefined,
+    }))
+    .filter((item) => item.id !== "");
+  const total = asInt(body.total);
+  return { total: total ?? undefined, start: offset, limit: size, items };
+}
+
+export async function tftNewsDetail(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<OfficialNewsDetail> {
+  const id = str(docId).trim();
+  if (!id) throw new TftError("缺少公告 id", 100);
+  const ts = Math.floor(Date.now() / 1000);
+  const url =
+    `${NEWS_DETAIL_URL}?sign=${tftNewsSign(ts)}&ibiz=${TFT_NEWS_SERVICE_ID}` +
+    `&source=${TFT_NEWS_SOURCE}&subBiz=0&t=${ts}&id=${encodeURIComponent(id)}&detailFlag=1`;
+  const payload = await fetchJson<{ data?: unknown }>(url, {
+    signal,
+    headers: TFT_NEWS_DETAIL_HEADERS,
+  });
+  const raw = payload?.data;
+  const entry = records(Array.isArray(raw) ? raw : [raw])[0];
+  if (!entry) throw new TftError("公告不存在或已下线");
+  const html = str(entry.sContent);
+  return {
+    id,
+    title: cleanText(entry.sTitle),
+    author: cleanText(entry.sAuthor) || undefined,
+    created: str(entry.sCreated) || undefined,
+    publishTime: str(entry.sIdxTime) || undefined,
+    html,
+    text: html ? htmlToText(html) : decodeBlock(entry.sDesc),
+  };
+}
+
 export function resetTftCaches(): void {
   proxyCache.clear();
   proxyInflight.clear();
@@ -2059,4 +2408,6 @@ export function resetTftCaches(): void {
   staticInflight.clear();
   staticIndexInflight.clear();
   staticIndex = null;
+  lineupCache.clear();
+  lineupInflight.clear();
 }

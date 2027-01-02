@@ -324,6 +324,7 @@ export interface OfficialLineupUnit {
   hero_id: string;
   is_carry_hero?: boolean;
   location?: string;
+  numStar?: number;
 }
 
 export interface OfficialLineupHexBuff {
@@ -354,6 +355,7 @@ export interface OfficialLineupDetail {
   card_list_info?: string;
   hero_replace?: { hero_id?: string; replace_heros?: string }[];
   shareCode?: string;
+  contact?: { id?: string; name?: string; type?: string; num?: number | null }[];
   [key: string]: unknown;
 }
 
@@ -365,6 +367,7 @@ export interface OfficialLineup {
   like?: string | number | null;
   mode_type?: string;
   channel?: string;
+  quality?: string;
   shareCode: string;
   detail: OfficialLineupDetail;
 }

@@ -1,14 +1,17 @@
 /** 官方公告正文：纯文本段落阅读，带返回、重试与空态。 */
 import { computed, resource, Scroll, Text, View } from "nsh";
 import { Alert, AlertAction, AlertDescription, AlertTitle, Button, Spinner } from "nsh-ui";
-import { platformNewsDetailData } from "../data/platform";
+import { activePlatform, platformNewsDetailData } from "../data/platform";
 import { timeShort } from "../format";
 import { goNews } from "../store";
 import { errorText } from "../ui/errorText";
 import { PageEnter } from "../ui/PageEnter";
 
 export function NewsDetail(props: { docId: string; title: string }) {
-  const data = resource(async ({ signal }) => platformNewsDetailData(props.docId, signal));
+  const data = resource(
+    () => `${activePlatform()}:${props.docId}`,
+    async (_key, { signal }) => platformNewsDetailData(props.docId, signal),
+  );
 
   const paragraphs = computed(() => {
     const text = data()?.text ?? "";

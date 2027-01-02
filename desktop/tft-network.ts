@@ -4,6 +4,9 @@ import {
   TFT_EQUIP_URL,
   TFT_HEX_URL,
   TFT_JOB_URL,
+  TFT_LINEUP_URL,
+  TFT_NEWS_DETAIL_URL,
+  TFT_NEWS_LIST_URL,
   TFT_PROXY,
   TFT_RACE_URL,
   TFT_VERSIONCONFIG_URL,
@@ -11,10 +14,16 @@ import {
   tftDetailData,
   tftEquipPayload,
   tftEquipRows,
+  tftExplorerEmptyRows,
+  tftExplorerRows,
   tftGroupData,
   tftHeroRows,
   tftHexPayload,
   tftJobPayload,
+  tftLineupPayload,
+  tftNewsDetailFallbackPayload,
+  tftNewsDetailPayload,
+  tftNewsListPayload,
   tftOverviewData,
   tftPositionData,
   tftRacePayload,
@@ -99,6 +108,23 @@ export function tftCallOf(requests: readonly StubRequest[], alias: string): TftP
   return tftProxyCalls(requests).find((call) => call.alias === alias) ?? null;
 }
 
+export function tftUrlCalls(requests: readonly StubRequest[], prefix: string): StubRequest[] {
+  return requests.filter((request) => request.url.startsWith(prefix));
+}
+
+export function urlQuery(url: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const index = url.indexOf("?");
+  if (index < 0) return out;
+  for (const pair of url.slice(index + 1).split("&")) {
+    const cut = pair.indexOf("=");
+    const key = cut < 0 ? pair : pair.slice(0, cut);
+    const value = cut < 0 ? "" : pair.slice(cut + 1);
+    out[decodeURIComponent(key)] = decodeURIComponent(value);
+  }
+  return out;
+}
+
 function proxyRoute(past: boolean): (request: StubRequest) => StubResponse {
   return (request: StubRequest): StubResponse => {
     let body: Record<string, unknown> = {};
@@ -108,8 +134,14 @@ function proxyRoute(past: boolean): (request: StubRequest) => StubResponse {
       body = {};
     }
     const alias = String(body["req_alias"] ?? "");
+    const params = (body["req_params"] ?? {}) as Record<string, unknown>;
     if (alias === "tft_recent_versions") return { body: tftVersionsPayload(past) };
-    if (alias === "tft_lineup_rank") return { body: { result: 0, data: tftRankRows } };
+    if (alias === "tft_lineup_rank") {
+      const filters = String(params["filterOptions"] ?? "");
+      if (filters.length === 0) return { body: { result: 0, data: tftRankRows } };
+      if (filters.includes("DA_ZeroSample")) return { body: { result: 0, data: tftExplorerEmptyRows } };
+      return { body: { result: 0, data: tftExplorerRows } };
+    }
     if (alias === "tft_lineup_all_detail") return { body: { result: 0, data: tftDetailData } };
     if (alias === "tft_lineup_position") return { body: { result: 0, data: tftPositionData } };
     if (alias === "tft_hero_rank") return { body: { result: 0, data: tftHeroRows } };
@@ -122,6 +154,12 @@ function proxyRoute(past: boolean): (request: StubRequest) => StubResponse {
   };
 }
 
+function newsDetailRoute(request: StubRequest): StubResponse {
+  const query = urlQuery(request.url);
+  if (query["id"] === "sdesc") return { body: tftNewsDetailFallbackPayload };
+  return { body: tftNewsDetailPayload };
+}
+
 export function tftNetwork(options: { past?: boolean; extra?: Record<string, Route> } = {}): Record<string, Route> {
   const past = options.past === true;
   return {
@@ -132,6 +170,9 @@ export function tftNetwork(options: { past?: boolean; extra?: Record<string, Rou
     [`GET ${TFT_JOB_URL}`]: { body: tftJobPayload },
     [`GET ${TFT_RACE_URL}`]: { body: tftRacePayload },
     [`GET ${TFT_VERSIONCONFIG_URL}`]: { body: tftVersionConfigPayload },
+    [`GET ${TFT_LINEUP_URL}`]: { body: tftLineupPayload },
+    [`GET ${TFT_NEWS_LIST_URL}*`]: { body: tftNewsListPayload },
+    [`GET ${TFT_NEWS_DETAIL_URL}*`]: newsDetailRoute,
     ...(options.extra ?? {}),
   };
 }
