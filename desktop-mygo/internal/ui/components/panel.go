@@ -4,10 +4,12 @@ import (
 	"github.com/ELY-Open-Source/CrychicUI/feedback"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
-func ErrorText(_ error) string {
-	return "请检查网络连接后重试。"
+func ErrorText(err error) string {
+	return data.TftErrorText(err)
 }
 
 type PanelProps struct {

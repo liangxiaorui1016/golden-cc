@@ -237,12 +237,18 @@ func EquipEntry(season *OfficialSeason, equipID any, name string) OfficialSeason
 	if season == nil {
 		return nil
 	}
+	if entry := PlatformSeasonEntryOf(season, SeasonKindEquip, equipID); entry != nil {
+		return entry
+	}
 	return seasonEntryByID(season.Equips, equipID, name)
 }
 
 func HexEntry(season *OfficialSeason, hexID any, name string) OfficialSeasonEntry {
 	if season == nil {
 		return nil
+	}
+	if entry := PlatformSeasonEntryOf(season, SeasonKindHex, hexID); entry != nil {
+		return entry
 	}
 	return seasonEntryByID(season.Hexes, hexID, name)
 }

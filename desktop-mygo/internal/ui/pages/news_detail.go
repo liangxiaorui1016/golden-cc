@@ -136,7 +136,7 @@ func NewsDetail(a *app.App) ui.Element {
 	docID := route.DocID
 	title := route.Title
 	detail := newResource(func(ctx context.Context) (data.OfficialNewsDetail, error) {
-		return data.FetchOfficialNewsDetail(ctx, docID)
+		return data.PlatformNewsDetail(ctx, "", docID)
 	})
 	state := func() newsDetailKey {
 		return newsDetailKey{Detail: detail.loaded(), Err: detail.failed()}

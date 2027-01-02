@@ -87,10 +87,10 @@ func HexDetail(a *app.App) ui.Element {
 	hexID := route.HexID
 	title := route.Title
 	seasonRes := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	statsRes := newResource(func(ctx context.Context) ([]data.HexStatsRow, error) {
-		return data.FetchHexStats(ctx, data.DefaultSetID)
+		return data.PlatformHexStats(ctx, data.PlatformQuery{})
 	})
 	state := func() hexDetailKey {
 		return hexDetailKey{

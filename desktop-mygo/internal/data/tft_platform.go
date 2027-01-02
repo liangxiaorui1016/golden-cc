@@ -3,6 +3,7 @@ package data
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 type Platform string
@@ -331,4 +332,15 @@ func PlatformNewsDetail(ctx context.Context, explicit Platform, docID string) (O
 		return TftNewsDetail(ctx, docID)
 	}
 	return platformNewsDetailJcc(ctx, docID)
+}
+
+func SetTftMinInterval(d time.Duration) {
+	tftMinInterval = d
+}
+
+func PlatformSeasonEntryOf(season *OfficialSeason, kind SeasonKind, id any) OfficialSeasonEntry {
+	if season == nil || CurrentPlatform() != PlatformTft {
+		return nil
+	}
+	return TftSeasonEntry(season, kind, id)
 }

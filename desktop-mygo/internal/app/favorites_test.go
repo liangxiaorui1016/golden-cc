@@ -179,3 +179,41 @@ func TestFavoritesSingletonUsesInjectedKV(t *testing.T) {
 		t.Errorf("singleton not reset: %+v", Favorites().List())
 	}
 }
+
+func TestFavoritesBucketPerPlatform(t *testing.T) {
+	kv := newFavoriteTestKV()
+	store := UseFavorites(kv)
+	platformTestApp(t)
+	platform := PlatformJcc
+	store.BindPlatformKey(func() string {
+		if platform == PlatformTft {
+			return TftFavoritesKey
+		}
+		return FavoritesKey
+	})
+	store.AddComp(FavoriteComp{CompID: "150", Name: "琴女17"})
+	platform = PlatformTft
+	store.Reload()
+	if store.Count() != 0 {
+		t.Fatalf("云顶收藏桶不空：%+v", store.List())
+	}
+	store.AddComp(FavoriteComp{CompID: "100593", Name: "烬 · 运营"})
+	if !store.ContainsComp("100593") {
+		t.Fatalf("云顶收藏未写入：%+v", store.List())
+	}
+	if store.ContainsComp("150") {
+		t.Errorf("云顶桶混入金铲铲收藏：%+v", store.List())
+	}
+	platform = PlatformJcc
+	store.Reload()
+	if !store.ContainsComp("150") || store.ContainsComp("100593") {
+		t.Errorf("切回金铲铲收藏桶错误：%+v", store.List())
+	}
+	var saved string
+	if !kv.Get(TftFavoritesKey, &saved) {
+		t.Errorf("云顶收藏未落到 %q", TftFavoritesKey)
+	}
+	if raw := kv.data[FavoritesKey]; raw == "" {
+		t.Errorf("金铲铲收藏未落到 %q", FavoritesKey)
+	}
+}

@@ -129,19 +129,20 @@ type homeStats struct {
 
 func fetchHomeStats(ctx context.Context) (homeStats, error) {
 	var out homeStats
-	hero, err := data.FetchHeroStats(ctx, data.DefaultSetID)
+	query := data.PlatformQuery{}
+	hero, err := data.PlatformHeroStats(ctx, query)
 	if err != nil {
 		return out, err
 	}
-	equip, err := data.FetchEquipStats(ctx, data.DefaultSetID)
+	equip, err := data.PlatformEquipStats(ctx, query)
 	if err != nil {
 		return out, err
 	}
-	hexes, err := data.FetchHexStats(ctx, data.DefaultSetID)
-	if err != nil {
+	hexes, err := data.PlatformHexStats(ctx, query)
+	if err != nil && !platformTft() {
 		return out, err
 	}
-	traits, err := data.FetchTraitStats(ctx, data.DefaultSetID)
+	traits, err := data.PlatformTraitStats(ctx, query)
 	if err != nil {
 		return out, err
 	}
@@ -601,7 +602,7 @@ func homeBanner(state homeState, onComps func()) ui.Element {
 					s.TextColor(app.Tokens.Hero.Foreground),
 					s.SingleLine(true),
 				))
-				ui.Text("金铲铲国服 · " + topName).Style(s.Of(
+				ui.Text(platformRegion() + " · " + topName).Style(s.Of(
 					s.FontSize(14),
 					s.TextColor(app.Tokens.Hero.Muted),
 					s.SingleLine(true),
@@ -697,21 +698,25 @@ func homeNewsBadge(title string) string {
 
 func Home(a *app.App) ui.Element {
 	rank := newResource(func(ctx context.Context) (data.CompRankResult, error) {
-		return data.FetchCompRank(ctx, data.DefaultSetID, false)
+		result, err := data.PlatformCompRank(ctx, data.PlatformQuery{})
+		if err != nil {
+			return data.CompRankResult{}, err
+		}
+		return platformRank(result), nil
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	stats := newResource(fetchHomeStats)
 	news := newResource(func(ctx context.Context) (data.OfficialNewsResult, error) {
-		return data.FetchOfficialNews(ctx, 0, homeNewsTop)
+		return data.PlatformNews(ctx, "", 0, homeNewsTop)
 	})
 	state := func() homeState { return homeStateOf(rank, season, stats, news) }
 	return components.PageEnter(func() {
 		ui.DynamicOn(func() string { return homeMeta(state()) }, func(meta string) {
 			components.PageHeader(components.Head{
 				Title:   "总览",
-				Eyebrow: "金铲铲国服 · 当前版本",
+				Eyebrow: platformRegionVersion(),
 				Meta:    meta,
 				Actions: func() {
 					button.Ghost("刷新全部", func() {

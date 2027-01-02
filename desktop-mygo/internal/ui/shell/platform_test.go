@@ -55,8 +55,20 @@ func TestSettingsPlatformSwitchGatesSidebar(t *testing.T) {
 	if got := a.Current().Name; got != app.NavExplorer {
 		t.Fatalf("route = %v, want %v", got, app.NavExplorer)
 	}
+	if tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
+		t.Errorf("explorer still shows the placeholder, texts %q", tt.Texts())
+	}
+	if !tt.HasExactText("数据检索") {
+		t.Errorf("explorer title missing on tft, texts %q", tt.Texts())
+	}
+
+	navClick(t, tt, "阵容趋势")
+	tt.Advance(300 * time.Millisecond)
+	if got := a.Current().Name; got != app.NavTrend {
+		t.Fatalf("route = %v, want %v", got, app.NavTrend)
+	}
 	if !tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
-		t.Errorf("explorer placeholder missing, texts %q", tt.Texts())
+		t.Errorf("trend placeholder missing, texts %q", tt.Texts())
 	}
 
 	navClick(t, tt, "设置")
@@ -106,12 +118,35 @@ func TestPlatformRestoredFromPreferences(t *testing.T) {
 	if _, ok := tt.Find("登录"); ok {
 		t.Error("restored tft sidebar still shows the login footer")
 	}
-	if !tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
-		t.Errorf("startup page under tft is not the placeholder, texts %q", tt.Texts())
+	if tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
+		t.Errorf("startup page under tft is still the placeholder, texts %q", tt.Texts())
+	}
+	if !tt.HasExactText("阵容排行") {
+		t.Errorf("startup page under tft is not the comp list, texts %q", tt.Texts())
 	}
 	a.SetPlatform(app.PlatformJcc)
 	tt.Advance(300 * time.Millisecond)
 	if _, ok := tt.Find("版本变动"); !ok {
 		t.Errorf("jcc sidebar misses 版本变动, texts %q", tt.Texts())
+	}
+}
+
+func TestPlatformSwitchRebuildsCurrentPage(t *testing.T) {
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	a := app.New()
+	tt := ui.NewTester(Root(a), 1280, 820)
+	if !tt.HasText("金铲铲国服 · 当前版本") {
+		t.Fatalf("金铲铲页头缺失, texts %q", tt.Texts())
+	}
+	a.SetPlatform(app.PlatformTft)
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("云顶之弈 · 当前版本") {
+		t.Fatalf("页面未随平台重建, texts %q", tt.Texts())
+	}
+	a.SetPlatform(app.PlatformJcc)
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("金铲铲国服 · 当前版本") {
+		t.Fatalf("切回金铲铲后页面未重建, texts %q", tt.Texts())
 	}
 }

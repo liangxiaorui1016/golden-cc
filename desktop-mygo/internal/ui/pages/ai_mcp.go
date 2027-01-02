@@ -180,7 +180,7 @@ func aiMcpConfigBody(close func()) ui.Element {
 
 func AiMcp(a *app.App) ui.Element {
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	configOpen := ui.NewSignal(false)
 	groups := data.McpGroups

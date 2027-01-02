@@ -296,10 +296,14 @@ func CompList(a *app.App) ui.Element {
 	tierOpen := ui.NewSignal(false)
 	sortOpen := ui.NewSignal(false)
 	rank := newResource(func(ctx context.Context) (data.CompRankResult, error) {
-		return data.FetchCompRank(ctx, data.DefaultSetID, false)
+		result, err := data.PlatformCompRank(ctx, data.PlatformQuery{})
+		if err != nil {
+			return data.CompRankResult{}, err
+		}
+		return platformRank(result), nil
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	state := func() compListKey {
 		return compListKey{
@@ -328,7 +332,7 @@ func CompList(a *app.App) ui.Element {
 				components.PageHeader(components.Head{
 					Title:    "阵容排行",
 					Subtitle: compListSubtitle(current),
-					Eyebrow:  "金铲铲国服 · 当前版本",
+					Eyebrow:  platformRegionVersion(),
 					Meta:     compListMeta(current),
 					Actions: func() {
 						button.Ghost("刷新", rank.reload)

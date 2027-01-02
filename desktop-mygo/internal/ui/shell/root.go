@@ -10,6 +10,11 @@ import (
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/pages"
 )
 
+type shellKey struct {
+	Route    app.Route
+	Platform app.Platform
+}
+
 func Root(a *app.App) func() {
 	return func() {
 		ui.Current().SetThemes(app.LightTheme(), app.DarkTheme())
@@ -19,11 +24,13 @@ func Root(a *app.App) func() {
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Stretch))).Children(func() {
 				Sidebar(a)
 				ui.Column().Style(s.Of(s.Grow(1), s.Height(s.Fill), s.Background(s.Palette.Background))).Children(func() {
-					ui.DynamicOn(a.Route().Get, func(r app.Route) {
-						ui.Show(func() bool { return pages.PlatformPending(a.Platform().Get(), r) }, func() {
-							pages.PlatformPlaceholder(r)
+					ui.DynamicOn(func() shellKey {
+						return shellKey{Route: a.Route().Get(), Platform: a.Platform().Get()}
+					}, func(key shellKey) {
+						ui.Show(func() bool { return pages.PlatformPending(key.Platform, key.Route) }, func() {
+							pages.PlatformPlaceholder(key.Route)
 						}, func() {
-							pages.Route(a, r)
+							pages.Route(a, key.Route)
 						})
 					})
 				})

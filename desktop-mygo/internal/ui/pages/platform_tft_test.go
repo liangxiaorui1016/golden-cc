@@ -1,0 +1,477 @@
+package pages
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/preferences"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
+)
+
+const tftFixtureChess = `{"data":[
+{"chessId":"100593","name":"da_galio19.png","displayName":"加里奥","raceIds":"DA_Jazz19","jobIds":"DA_Frontman19","price":"3","skillName":"奏响风暴","skillType":"主动","skillImage":"http://img/g.png","skillIntroduce":"获得护盾","races":"爵士乐","jobs":"主唱","hero_EN_name":"DA_Galio19","id":"45420"},
+{"chessId":"100602","name":"da_jhin19.png","displayName":"烬","raceIds":"DA_Virtuosos19","jobIds":"DA_Encore19","price":"4","skillName":"弦乐四重奏","skillType":"主动","skillImage":"http://img/j.png","skillIntroduce":"被动","races":"古典乐","jobs":"安可","hero_EN_name":"DA_Jhin19","id":"45429"},
+{"chessId":"100639","name":"da_sona19.png","displayName":"娑娜","raceIds":"DA_Jazz19","jobIds":"DA_Hitmaker19","price":"5","skillName":"渐强","skillType":"主动","skillImage":"http://img/s.png","skillIntroduce":"加护盾","races":"爵士乐","jobs":"音乐制作人","hero_EN_name":"DA_Sona19","id":"45450"}]}`
+
+const tftFixtureJob = `{"data":[
+{"traitId":"10560","characterid":"DA_Encore19","name":"安可","imagePath":"http://img/encore.png","introduce":"安可介绍","level":{"2":"2个安可","4":"4个安可"},"job_color_list":"2:#aabbcc,4:#ddeeff"},
+{"traitId":"10550","characterid":"DA_Hitmaker19","name":"音乐制作人","imagePath":"http://img/hit.png","introduce":"制作人介绍","level":{"1":"1个制作人"},"job_color_list":"1:#111111"}]}`
+
+const tftFixtureRace = `{"data":[
+{"traitId":"10516","characterid":"DA_Jazz19","name":"爵士乐","imagePath":"http://img/jazz.png","introduce":"爵士介绍","level":{"2":"2个爵士","3":"3个爵士"},"race_color_list":"2:#222222,3:#333333"},
+{"traitId":"10518","characterid":"DA_Virtuosos19","name":"古典乐","imagePath":"http://img/virt.png","introduce":"古典介绍","level":{"1":"1个古典"}}]}`
+
+const tftFixtureEquip = `{"data":[
+{"englishName":"DA_Deathblade","name":"死亡之刃","imagePath":"http://img/db.png","type":"2","equipId":"1001","effect":"+攻击力","keywords":"攻击","formula":"DA_BFSword,DA_BFSword","isShow":"1"},
+{"englishName":"DA_BFSword","name":"暴风大剑","imagePath":"http://img/bf.png","type":"1","equipId":"1002","effect":"+攻击力","formula":"","isShow":"1"}]}`
+
+const tftFixtureHex = `{"data":[
+{"augments":"DA_LevelUp","name":"升级咯","imgUrl":"http://img/lv.png","type":"3","description":"获得经验","hexId":"2001","isShow":"1"},
+{"augments":"DA_GoldenEgg","name":"金蛋","imgUrl":"http://img/egg.png","type":"2","description":"孵化","hexId":"2002","isShow":"1"}]}`
+
+const tftFixtureVersionConfig = `{"data":[
+{"idSeason":"S19","stringName":"音乐赛季","arrVersionLimit":["16.24","16.23"],"booleanPreVersion":false},
+{"idSeason":"S18","stringName":"自然之力","arrVersionLimit":["16.20"],"booleanPreVersion":true}]}`
+
+const tftFixtureVersions = `{"result":0,"data":{"list":[
+{"version_id":"16.24","start_time":"20261210 00:00:00","end_time":"20261231 23:59:59"},
+{"version_id":"16.23","start_time":"20261128 00:00:00","end_time":"20261209 23:59:59"}]}}`
+
+const tftFixtureRankRow = `{
+"comp_s":"1000","top4_cnt":"600","top1_cnt":"100","avg_rank":"3.2","comp_rate":"0.1234","tier":"A",
+"lineup":{"chess_ids":["100593","100602","100639"],"main_c_chess_id":"100602"},
+"assist_chess_id":"100639","second_assist_chess_id":"100593",
+"champion_content_id_num":["100593","100602","100639"],
+"main_traits_num":[{"trait_id":"10516","chess_num":"2"}],
+"minor_traits_num":[{"trait_id":"10560","chess_num":"2"}],
+"mc_champion_id_num":"100602",
+"main_traits":[{"trait_id":"10516","chess_num":"2"}],
+"minor_traits":[{"trait_id":"10560","chess_num":"2"}],
+"lineup_tag":"运营",
+"main_c_chess_equip":["DA_Deathblade"],"assist_chess_equip":["DA_Deathblade"],"second_assist_chess_equip":[],
+"avg_rank_delta":"-0.146","final_level":"8","total":"340115","score":"0.9134"}`
+
+const tftFixtureDetail = `{"result":0,"data":{
+"id":"1",
+"lineup_data":{"use_num":"1200","top_4_rate":"0.55","top_1_rate":"0.12","use_rate":"0.03","avg_rank":"2.5",
+"core_chess":["100593","100602"],"assist_chess":["100639"],"second_assist_chess":"100593",
+"main_c_chess_equip":["DA_Deathblade"],"assist_chess_equip":["DA_BFSword"],"second_assist_chess_equip":[]},
+"key_champion_data":[{"chess_id":"100602","info":{"1_star_percent":"0.0552","2_star_percent":"0.9161","3_star_percent":"0.0305","use_rate":"0.5","avg_rank":"2.1","top_4_rate":"0.8","top_1_rate":"0.3"}}],
+"augment_data":[{"rune_id":"DA_LevelUp","info":{"rune_id_rank":"3","use_num":"100","use_rate":"0.2","avg_rank":"3.1"}}],
+"equip_data":[{"list":[{"info":{"equip_id":"DA_Deathblade"},"list":[
+{"use_num":"100","avg_rank":"3.0","top_4_rate":"0.6","top_1_rate":"0.2","use_rate":"0.5"}]}]}],
+"key_champion_units_data":[{"equip_list":[{"equip_id":"DA_BFSword","use_num":"0","avg_rank":"9.9","use_rate":"0.9"}]}],
+"level_change_lineup_data":[{"level":"8","list":[{
+"lineup":["100593","100602"],"main_trait_list":[{"trait_id":"10516","chess_num":"2"}],
+"sub_trait_list":[{"trait_id":"10560","chess_num":"2"}],"main_c_chess":"100602",
+"use_num":"200","avg_rank":"2.2","top_4_rate":"0.7","top_1_rate":"0.25","rank":"1"}]}]}}`
+
+const tftFixtureLineupDetail = `{\"line_name\":\"【爵士95】\",\"line_tag\":\"运营\",\"hero_location\":[{\"hero_id\":\"100593\",\"location\":\"1,3\"},{\"hero_id\":\"100602\",\"location\":\"4,2\"}]}`
+
+const tftFixtureLineups = `{"time":"2026-12-20 10:00:00","lineup_list":[
+{"id":"10","detail":"` + tftFixtureLineupDetail + `","lineupauthor_data":{"name":"作者A"},"rel_time":"2026-12-19","like":123,"mode_type":"2","channel":"tft","quality":"精品"},
+{"id":"11","detail":{"line_name":"【护卫95】","hero_location":[{"hero_id":"100602","location":"4,2"}]},"lineupauthor_data":{"name":"作者B"},"like":"88"}]}`
+
+const tftFixtureNewsList = `{"data":{"total":2,"items":[
+{"iDocID":"7001","sTitle":"云顶之弈 16.24 版本更新公告","sAuthor":"云顶之弈","sCreated":"2026-12-20 10:00:00","sIdxTime":"2026-12-20 10:00:00"},
+{"iDocID":"7002","sTitle":"云顶之弈活动公告","sAuthor":"云顶之弈","sCreated":"2026-12-18 10:00:00","sIdxTime":"2026-12-18 10:00:00"}]}}`
+
+const tftFixtureNewsDetail = `{"data":{"sTitle":"云顶之弈 16.24 版本更新公告","sAuthor":"云顶之弈","sCreated":"2026-12-20 10:00:00","sIdxTime":"2026-12-20 10:00:00","sContent":"<p>云顶16.24改动</p><p>第二段</p>"}}`
+
+const tftFixtureCompKey = "100593,100602,100639|10516,2|100602|10560,2"
+
+type tftPageStub struct {
+	mu        sync.Mutex
+	server    *httptest.Server
+	envelopes map[string]string
+	files     map[string]string
+}
+
+func (s *tftPageStub) serve(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	path := r.URL.Path
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if path == "/proxy" {
+		var payload map[string]any
+		_ = json.Unmarshal(body, &payload)
+		alias, _ := payload["req_alias"].(string)
+		envelope, ok := s.envelopes[alias]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(envelope))
+		return
+	}
+	file, ok := s.files[path]
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	_, _ = w.Write([]byte(file))
+}
+
+func (s *tftPageStub) setAlias(alias string, envelope string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.envelopes[alias] = envelope
+}
+
+func newTftPageStub(t *testing.T) *tftPageStub {
+	t.Helper()
+	stub := &tftPageStub{envelopes: map[string]string{}, files: map[string]string{}}
+	stub.server = httptest.NewServer(http.HandlerFunc(stub.serve))
+	t.Cleanup(stub.server.Close)
+	proxy, chess, equip, hex, job, race, config := data.TftProxyURL, data.TftChessURL, data.TftEquipURL, data.TftHexURL, data.TftJobURL, data.TftRaceURL, data.TftVersionConfigURL
+	lineup, newsList, newsDetail := data.TftLineupURL, data.NewsListURL, data.NewsDetailURL
+	data.TftProxyURL = stub.server.URL + "/proxy"
+	data.TftChessURL = stub.server.URL + "/chess"
+	data.TftEquipURL = stub.server.URL + "/equip"
+	data.TftHexURL = stub.server.URL + "/hex"
+	data.TftJobURL = stub.server.URL + "/job"
+	data.TftRaceURL = stub.server.URL + "/race"
+	data.TftVersionConfigURL = stub.server.URL + "/versionconfig"
+	data.TftLineupURL = stub.server.URL + "/lineup"
+	data.NewsListURL = stub.server.URL + "/newslist"
+	data.NewsDetailURL = stub.server.URL + "/newsdetail"
+	data.SetTftMinInterval(0)
+	data.ResetTftCaches()
+	t.Cleanup(func() {
+		data.TftProxyURL, data.TftChessURL, data.TftEquipURL, data.TftHexURL = proxy, chess, equip, hex
+		data.TftJobURL, data.TftRaceURL, data.TftVersionConfigURL = job, race, config
+		data.TftLineupURL, data.NewsListURL, data.NewsDetailURL = lineup, newsList, newsDetail
+		data.SetTftMinInterval(time.Second)
+		data.ResetTftCaches()
+	})
+	stub.files["/chess"] = tftFixtureChess
+	stub.files["/equip"] = tftFixtureEquip
+	stub.files["/hex"] = tftFixtureHex
+	stub.files["/job"] = tftFixtureJob
+	stub.files["/race"] = tftFixtureRace
+	stub.files["/versionconfig"] = tftFixtureVersionConfig
+	stub.files["/lineup"] = tftFixtureLineups
+	stub.files["/newslist"] = tftFixtureNewsList
+	stub.files["/newsdetail"] = tftFixtureNewsDetail
+	stub.setAlias("tft_recent_versions", tftFixtureVersions)
+	stub.setAlias("tft_lineup_rank", `{"result":0,"data":[`+tftFixtureRankRow+`]}`)
+	stub.setAlias("tft_hero_rank", `{"result":0,"data":[{"avg_rank":"4.061","unit_id":"100593","unit_rate":"0.383","unit_s":"1000","top4_cnt":"600","top1_cnt":"150"}]}`)
+	stub.setAlias("tft_equip_rank", `{"result":0,"data":[{"avg_rank":"3.5","item_id":"DA_Deathblade","build_rate":"0.5","build_s":"1000","top4_cnt":"600","top1_cnt":"200"}]}`)
+	stub.setAlias("tft_trait_rank", `{"result":0,"data":[{"avg_rank":"3.0","trait_id":"10516,2","trait_rate":"0.4","trait_s":"1000","top4_cnt":"600","top1_cnt":"150"}]}`)
+	stub.setAlias("tft_lineup_all_detail", tftFixtureDetail)
+	return stub
+}
+
+func tftTestApp(t *testing.T) *app.App {
+	t.Helper()
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	a := app.New()
+	a.SetPlatform(app.PlatformTft)
+	return a
+}
+
+func TestPlatformSignalFollowsAppSwitch(t *testing.T) {
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	a := app.New()
+	if got := data.CurrentPlatform(); got != data.PlatformJcc {
+		t.Fatalf("默认数据平台 = %q, want %q", got, data.PlatformJcc)
+	}
+	a.SetPlatform(app.PlatformTft)
+	if got := data.CurrentPlatform(); got != data.PlatformTft {
+		t.Fatalf("切到云顶后数据平台 = %q, want %q", got, data.PlatformTft)
+	}
+	a.SetPlatform(app.PlatformJcc)
+	if got := data.CurrentPlatform(); got != data.PlatformJcc {
+		t.Fatalf("切回金铲铲后数据平台 = %q, want %q", got, data.PlatformJcc)
+	}
+}
+
+func TestPlatformPendingSkipsWiredRoutes(t *testing.T) {
+	wired := []app.Route{
+		{Name: app.NavHome}, {Name: app.NavComps}, {Name: app.NavComp},
+		{Name: app.NavExplorer}, {Name: app.NavOfficial}, {Name: app.NavOfficialDetail},
+		{Name: app.NavNews}, {Name: app.NavNewsDetail}, {Name: app.NavHexDetail},
+		{Name: app.NavStats, Kind: app.StatsHero}, {Name: app.NavStats, Kind: app.StatsHex},
+		{Name: app.NavEquipQuick}, {Name: app.NavFavorites},
+	}
+	for _, route := range wired {
+		if PlatformPending(app.PlatformTft, route) {
+			t.Errorf("已接入的页面 %v 仍占位", route.Name)
+		}
+		if PlatformPending(app.PlatformJcc, route) {
+			t.Errorf("金铲铲页面 %v 不该占位", route.Name)
+		}
+	}
+	pending := []app.Route{{Name: app.NavTrend}, {Name: app.NavOverlay}, {Name: app.NavChanges}, {Name: app.NavProfile}}
+	for _, route := range pending {
+		if !PlatformPending(app.PlatformTft, route) {
+			t.Errorf("未接入的页面 %v 应保持占位", route.Name)
+		}
+		if PlatformPending(app.PlatformJcc, route) {
+			t.Errorf("金铲铲页面 %v 不该占位", route.Name)
+		}
+	}
+}
+
+func TestTftCompListShowsCloudComps(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "云顶之弈 · 当前版本")
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "1 套阵容")
+	if tester.HasText("金铲铲国服 · 当前版本") {
+		t.Errorf("云顶页面仍显示金铲铲 eyebrow, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompListKeepsJccAfterSwitch(t *testing.T) {
+	newTftPageStub(t)
+	useNetwork(t, fixtureRoutes())
+	a := tftTestApp(t)
+	a.SetPlatform(app.PlatformJcc)
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "金铲铲国服 · 当前版本")
+	waitText(t, tester, "琴女17")
+	if tester.HasText("烬 · 运营") {
+		t.Errorf("切回金铲铲后仍显示云顶阵容, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompDetailShowsCloudDetail(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "英雄数据")
+	waitText(t, tester, "海克斯推荐")
+	waitText(t, tester, "装备排行")
+	waitText(t, tester, "阶段构筑")
+	waitText(t, tester, "近况趋势")
+	waitText(t, tester, "烬")
+	if tester.HasText("阵容详情加载失败") {
+		t.Errorf("云顶阵容详情加载失败, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompDetailMissingCompShowsHint(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setAlias("tft_lineup_all_detail", `{"result":0,"data":{"lineup_data":{}}}`)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp("100602,100602|10516,2|100602|", "16.24", "已下线阵容")
+		CompDetail(a)
+	})
+	waitText(t, tester, compMissingTft)
+}
+
+func TestTftStatsPagesShowCloudRows(t *testing.T) {
+	cases := []struct {
+		name  string
+		kind  app.StatsKind
+		title string
+		want  []string
+	}{
+		{"hero", app.StatsHero, "资料库 · 棋子", []string{"加里奥", "1 条"}},
+		{"equip", app.StatsEquip, "资料库 · 成装", []string{"死亡之刃", "1 条"}},
+		{"trait", app.StatsTrait, "资料库 · 羁绊", []string{"爵士乐", "1 条"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			newTftPageStub(t)
+			a := tftTestApp(t)
+			tester := pageTester(t, func() {
+				a.Stats(tc.kind)
+				Stats(a)
+			})
+			waitText(t, tester, tc.title)
+			for _, want := range tc.want {
+				waitText(t, tester, want)
+			}
+		})
+	}
+}
+
+func TestTftHexStatsShowsGradedUnavailable(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.Stats(app.StatsHex)
+		Stats(a)
+	})
+	waitText(t, tester, "海克斯数据加载失败")
+	waitText(t, tester, data.TftErrorTextUnavailable)
+}
+
+func TestTftStatsUpstreamErrorText(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setAlias("tft_hero_rank", `{"result":100,"err_msg":"参数不对"}`)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.Stats(app.StatsHero)
+		Stats(a)
+	})
+	waitText(t, tester, "英雄数据加载失败")
+	waitText(t, tester, data.TftErrorTextUpstream)
+}
+
+func TestTftStatsNetworkErrorText(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setAlias("tft_hero_rank", `[]`)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.Stats(app.StatsHero)
+		Stats(a)
+	})
+	waitText(t, tester, "英雄数据加载失败")
+	waitText(t, tester, data.TftErrorTextNetwork)
+}
+
+func TestTftExplorerUsesCloudChoices(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		Explorer(a)
+	})
+	waitText(t, tester, "按手牌反查阵容")
+	waitText(t, tester, "强化符文")
+	waitText(t, tester, "选择强化符文（可多选）")
+	if tester.HasText("选择海克斯（可多选）") {
+		t.Errorf("云顶仍显示海克斯字段, texts %q", tester.Texts())
+	}
+	explorerPick(t, tester, "选择英雄（可多选）", "烬")
+	waitText(t, tester, "已选 1 项 · 多条件为「同时满足」")
+	if err := tester.Click("开始检索"); err != nil {
+		t.Fatalf("start search: %v", err)
+	}
+	waitText(t, tester, "检索结果")
+	waitText(t, tester, "命中阵容")
+	waitText(t, tester, "烬 · 运营")
+}
+
+func TestTftOfficialLineupsShowCloudLineups(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		OfficialLineups(a)
+	})
+	waitText(t, tester, "推荐阵容")
+	waitText(t, tester, "云顶之弈")
+	waitText(t, tester, "【爵士95】")
+	waitText(t, tester, "【护卫95】")
+	waitText(t, tester, "作者A")
+	waitText(t, tester, "精品")
+	waitText(t, tester, "2 套阵容")
+	if err := tester.Click("查看【爵士95】"); err != nil {
+		t.Fatalf("open lineup: %v", err)
+	}
+	if got := app.NavKey(a.Current()); got != "official" {
+		t.Errorf("nav key = %q, want official", got)
+	}
+}
+
+func TestTftOfficialLineupDetailShowsCloudLineup(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenOfficial("10", "【爵士95】")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, "【爵士95】")
+	waitText(t, tester, "强化符文推荐")
+	waitText(t, tester, "加里奥")
+	waitText(t, tester, "烬")
+	if tester.HasText("没有找到这套阵容") {
+		t.Errorf("云顶官方阵容详情未命中, texts %q", tester.Texts())
+	}
+}
+
+func TestTftNewsListAndDetail(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		NewsList(a)
+	})
+	waitText(t, tester, "云顶之弈 16.24 版本更新公告")
+	waitText(t, tester, "云顶之弈活动公告")
+	if err := tester.Click("查看公告云顶之弈活动公告"); err != nil {
+		t.Fatalf("open news: %v", err)
+	}
+	detail := pageTester(t, func() {
+		a.OpenNews("7001", "云顶之弈 16.24 版本更新公告")
+		NewsDetail(a)
+	})
+	waitText(t, detail, "云顶16.24改动")
+	waitText(t, detail, "第二段")
+}
+
+func TestTftHomeShowsCloudOverview(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		Home(a)
+	})
+	waitText(t, tester, "云顶之弈 · 当前版本")
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "云顶之弈 16.24 版本更新公告")
+	waitText(t, tester, "加里奥")
+	if tester.HasText("金铲铲国服") {
+		t.Errorf("云顶首页仍显示金铲铲国服, texts %q", tester.Texts())
+	}
+}
+
+func TestTftEquipQuickShowsCloudEquips(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		EquipQuick(a)
+	})
+	waitText(t, tester, "装备速查")
+	waitText(t, tester, "死亡之刃")
+}
+
+func TestTftHexDetailShowsCloudAugment(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenHexDetail("DA_LevelUp", "升级咯")
+		HexDetail(a)
+	})
+	waitText(t, tester, "升级咯")
+	waitText(t, tester, "获得经验")
+}
+
+func TestTftFavoritesPageUsesCloudBucket(t *testing.T) {
+	newTftPageStub(t)
+	store := app.UseFavorites(newFavoritePageKV())
+	a := tftTestApp(t)
+	store.AddComp(app.FavoriteComp{CompID: "100593", Name: "烬 · 运营", GameVersion: "16.24"})
+	tester := pageTester(t, func() {
+		ui.DynamicOn(func() app.Platform { return a.Platform().Get() }, func(p app.Platform) {
+			Favorites(a)
+		})
+	})
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "1 套阵容")
+	a.SetPlatform(app.PlatformJcc)
+	tester.Advance(100 * time.Millisecond)
+	waitGone(t, tester, "烬 · 运营")
+	waitText(t, tester, "0 套阵容")
+}

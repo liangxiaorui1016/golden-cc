@@ -17,6 +17,9 @@ func HeroSeasonEntry(season *data.OfficialSeason, heroID string) data.OfficialSe
 	if id == "" {
 		return nil
 	}
+	if entry := data.PlatformSeasonEntryOf(season, data.SeasonKindHero, id); entry != nil {
+		return entry
+	}
 	if entry := season.Heroes[id]; entry != nil {
 		return entry
 	}
@@ -36,6 +39,9 @@ func EquipPicture(season *data.OfficialSeason, equipID string) string {
 		return ""
 	}
 	entry := season.Equips[equipID]
+	if entry == nil {
+		entry = data.PlatformSeasonEntryOf(season, data.SeasonKindEquip, equipID)
+	}
 	return firstNonEmpty(entry.Picture(), entry.Icon())
 }
 
@@ -44,6 +50,9 @@ func TraitPicture(season *data.OfficialSeason, traitID string) string {
 		return ""
 	}
 	entry := season.Traits[traitID]
+	if entry == nil {
+		entry = data.PlatformSeasonEntryOf(season, data.SeasonKindTrait, traitID)
+	}
 	return firstNonEmpty(entry.Picture(), entry.Icon())
 }
 
@@ -52,12 +61,18 @@ func HexPicture(season *data.OfficialSeason, hexID string) string {
 		return ""
 	}
 	entry := season.Hexes[hexID]
+	if entry == nil {
+		entry = data.PlatformSeasonEntryOf(season, data.SeasonKindHex, hexID)
+	}
 	return firstNonEmpty(entry.Icon(), entry.Picture())
 }
 
 func EquipName(season *data.OfficialSeason, equipID string) string {
 	if season != nil {
 		if name := season.Equips[equipID].Name(); name != "" {
+			return name
+		}
+		if name := data.PlatformSeasonEntryOf(season, data.SeasonKindEquip, equipID).Name(); name != "" {
 			return name
 		}
 	}
@@ -246,6 +261,9 @@ func OfficialTraitName(season *data.OfficialSeason, id string) string {
 		if name := season.Traits[id].Name(); name != "" {
 			return name
 		}
+		if name := data.PlatformSeasonEntryOf(season, data.SeasonKindTrait, id).Name(); name != "" {
+			return name
+		}
 	}
 	return "羁绊 " + id
 }
@@ -257,6 +275,9 @@ func OfficialEquipName(season *data.OfficialSeason, id string) string {
 func OfficialHexName(season *data.OfficialSeason, id string) string {
 	if season != nil {
 		if name := season.Hexes[id].Name(); name != "" {
+			return name
+		}
+		if name := data.PlatformSeasonEntryOf(season, data.SeasonKindHex, id).Name(); name != "" {
 			return name
 		}
 	}

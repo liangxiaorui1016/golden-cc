@@ -39,12 +39,10 @@ const (
 	officialDetailCodeNone   = "—"
 	officialDetailStage      = "阶段站位"
 	officialDetailLevel      = "阶段选择"
-	officialDetailHexes      = "海克斯推荐"
 	officialDetailHexRecomm  = "推荐"
 	officialDetailHexSwap    = "可替换"
 	officialDetailNone       = "暂无"
 	officialDetailNoStage    = "暂无阶段站位"
-	officialDetailNoStageIn  = "这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐与阵容码。"
 	officialDetailNoLineup   = "没有找到这套阵容"
 	officialDetailNoLineup2  = "它可能已从推荐阵容中移除。"
 	officialDetailBackList   = "返回推荐阵容"
@@ -52,7 +50,6 @@ const (
 	officialDetailEarly      = "前期过渡"
 	officialDetailTime       = "运营节奏"
 	officialDetailPlace      = "站位与对位"
-	officialDetailHexEquip   = "海克斯与装备"
 	officialDetailEmptyText  = "暂未填写这一节。"
 	officialDetailExpand     = "展开"
 	officialDetailCollapse   = "收起"
@@ -72,16 +69,21 @@ const (
 	officialDetailHexIconSm  = 28
 	officialDetailHexDesc    = 96
 	officialDetailHexLevel   = "强化等级 "
-	officialDetailHexKind    = "海克斯"
 	officialDetailHexEmpty   = "暂无说明"
 	officialDetailHexMore    = "点击查看完整数据"
-	officialDetailHexSee     = "查看海克斯"
 	officialDetailHexGap     = 6
 	officialDetailHexPad     = 6
 	officialDetailHexRad     = 8
 	officialDetailHexNameW   = 96
 	officialDetailHexPreGap  = 10
 	officialDetailFavIcon    = 16
+)
+
+const (
+	officialHexTitleTail = "推荐"
+	officialHexEquipTail = "与装备"
+	officialNoStageTail  = "推荐与阵容码。"
+	officialHexSeePrefix = "查看"
 )
 
 type officialFavorite struct {
@@ -307,7 +309,7 @@ func officialHexLevel(entry data.OfficialSeasonEntry) string {
 	if level := strings.TrimSpace(entry.Str("level")); level != "" {
 		return officialDetailHexLevel + level
 	}
-	return officialDetailHexKind
+	return platformHexLabel()
 }
 
 func officialHexPreview(hexID string, season *data.OfficialSeason) func() {
@@ -366,7 +368,7 @@ func officialHexChip(hexID string, season *data.OfficialSeason) ui.Element {
 		s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Background),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
-	)).Label(officialDetailHexSee + name).OnClick(func() {
+	)).Label(officialHexSeePrefix + platformHexLabel() + name).OnClick(func() {
 		components.OpenEntity(ref)
 	}).Children(func() {
 		components.GameIcon(components.IconProps{Name: name, Picture: picture, Size: officialDetailHexIconSm})
@@ -425,7 +427,7 @@ func officialStagePanel(levels []components.LineupLevel, label string, season *d
 				components.EmptyHint(components.EmptyHintProps{
 					Text: officialDetailNoStage,
 					Action: func() {
-						ui.Text(officialDetailNoStageIn).Style(s.Of(
+						ui.Text(platformHexLabel() + officialNoStageTail).Style(s.Of(
 							s.FontSize(12),
 							s.TextColor(s.Palette.TextMuted),
 						))
@@ -462,7 +464,7 @@ func officialGuideSection(lineup data.OfficialLineup, season *data.OfficialSeaso
 			officialStrategyCard(officialDetailEarly, detail.EarlyInfo)
 			officialStrategyCard(officialDetailTime, detail.DTime)
 			officialStrategyCard(officialDetailPlace, strings.Join(place, "\n\n"))
-			officialStrategyCard(officialDetailHexEquip, strings.Join(hexEquip, "\n\n"))
+			officialStrategyCard(platformHexLabel()+officialHexEquipTail, strings.Join(hexEquip, "\n\n"))
 		})
 	})
 }
@@ -527,7 +529,7 @@ func officialDetailBody(lineup data.OfficialLineup, season *data.OfficialSeason,
 					components.Panel(components.PanelProps{
 						Extra: []s.Attr{s.Gap(12), s.Padding(16)},
 						Children: func() {
-							components.SectionHeader(components.SectionHeaderProps{Title: officialDetailHexes})
+							components.SectionHeader(components.SectionHeaderProps{Title: platformHexLabel() + officialHexTitleTail})
 							officialHexGroup(officialDetailHexRecomm, components.LineupHexIDs(lineup), season)
 							officialHexGroup(officialDetailHexSwap, components.LineupReplaceHexIDs(lineup), season)
 						},
@@ -613,10 +615,10 @@ func OfficialLineupDetail(a *app.App) ui.Element {
 	lineupID := route.LineupID
 	title := route.Title
 	lineups := newResource(func(ctx context.Context) (data.LineupResult, error) {
-		return data.LoadOfficialLineups(ctx)
+		return data.PlatformOfficialLineups(ctx, "")
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	var level *ui.Signal[string]
 	stateKey := func() officialDetailKey {

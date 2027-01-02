@@ -225,7 +225,7 @@ func newsListBody(current newsListKey, a *app.App, reload func(), clear func()) 
 func NewsList(a *app.App) ui.Element {
 	query := ui.NewSignal("")
 	news := newResource(func(ctx context.Context) (data.OfficialNewsResult, error) {
-		return data.FetchOfficialNews(ctx, 0, newsListLimit)
+		return data.PlatformNews(ctx, "", 0, newsListLimit)
 	})
 	state := func() newsListKey {
 		return newsListKey{Result: news.loaded(), Err: news.failed(), Query: query.Get()}

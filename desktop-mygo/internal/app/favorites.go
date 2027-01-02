@@ -8,7 +8,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const FavoritesKey = "golden-cc.favorites.v1"
+const (
+	FavoritesKey    = "golden-cc.favorites.v1"
+	TftFavoritesKey = "golden-cc.favorites.tft.v1"
+)
 
 type FavoriteComp struct {
 	CompID       string   `json:"compId"`
@@ -80,6 +83,7 @@ func (preferencesFavoriteKV) Set(key string, value any) error { return preferenc
 type FavoriteStore struct {
 	mu   sync.Mutex
 	kv   FavoriteKV
+	key  func() string
 	list FavoriteList
 	sig  *ui.Signal[*FavoriteList]
 }
@@ -98,12 +102,30 @@ func NewFavoriteStore(kv FavoriteKV) *FavoriteStore {
 func (s *FavoriteStore) read() FavoriteList {
 	s.mu.Lock()
 	kv := s.kv
+	key := s.storageKey()
 	s.mu.Unlock()
 	var parsed FavoriteList
-	if !kv.Get(FavoritesKey, &parsed) {
+	if !kv.Get(key, &parsed) {
 		return emptyFavorites()
 	}
 	return normalizeFavorites(parsed)
+}
+
+func (s *FavoriteStore) storageKey() string {
+	if s.key == nil {
+		return FavoritesKey
+	}
+	if key := s.key(); key != "" {
+		return key
+	}
+	return FavoritesKey
+}
+
+func (s *FavoriteStore) BindPlatformKey(fn func() string) {
+	s.mu.Lock()
+	s.key = fn
+	s.mu.Unlock()
+	s.Reload()
 }
 
 func (s *FavoriteStore) Signal() *ui.Signal[*FavoriteList] {
@@ -129,8 +151,9 @@ func (s *FavoriteStore) commit(next FavoriteList) FavoriteList {
 	s.mu.Lock()
 	s.list = next
 	kv := s.kv
+	key := s.storageKey()
 	s.mu.Unlock()
-	_ = kv.Set(FavoritesKey, next)
+	_ = kv.Set(key, next)
 	snapshot := next
 	s.sig.Set(&snapshot)
 	return next

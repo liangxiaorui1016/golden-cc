@@ -17,7 +17,6 @@ import (
 
 const (
 	officialTitle      = "推荐阵容"
-	officialEyebrow    = "金铲铲国服"
 	officialRefresh    = "刷新"
 	officialSearchHint = "搜索阵容名或阵容码…"
 	officialSearchName = "搜索推荐阵容"
@@ -55,7 +54,10 @@ func officialLineupMatches(lineup data.OfficialLineup, needle string) bool {
 	if strings.Contains(strings.ToLower(lineup.Name), needle) {
 		return true
 	}
-	return strings.Contains(strings.ToLower(lineup.ShareCode), needle)
+	if strings.Contains(strings.ToLower(lineup.ShareCode), needle) {
+		return true
+	}
+	return platformTft() && strings.Contains(strings.ToLower(lineup.Author), needle)
 }
 
 func officialLineupRows(lineups []data.OfficialLineup, query string) []data.OfficialLineup {
@@ -84,21 +86,45 @@ func officialMeta(key officialHeaderKey) string {
 	return officialUpdatedAt + clockShort()
 }
 
+func officialLineupMeta(lineup data.OfficialLineup, total int) []string {
+	tft := platformTft()
+	parts := make([]string, 0, 4)
+	if stamp := components.TimeShort(lineup.RelTime); stamp != "—" || !tft {
+		parts = append(parts, stamp)
+	}
+	if tft && lineup.Author != "" {
+		parts = append(parts, lineup.Author)
+	}
+	like := lineup.Like.Float()
+	if !tft || like > 0 {
+		parts = append(parts, officialLikePrefix+components.FormatInt(&like))
+	}
+	if total > 0 {
+		parts = append(parts, strconv.Itoa(total)+officialHeroUnit)
+	} else if !tft {
+		parts = append(parts, officialNoUnits)
+	}
+	return parts
+}
+
+func officialLineupChip(lineup data.OfficialLineup) string {
+	if lineup.ShareCode != "" {
+		return lineup.ShareCode
+	}
+	if platformTft() && lineup.Quality != "" {
+		return lineup.Quality
+	}
+	return officialNoCode
+}
+
 func officialLineupCard(lineup data.OfficialLineup, season *data.OfficialSeason, onOpen func()) ui.Element {
 	units := components.BoardUnitsFromOfficial(components.LineupMainUnits(lineup), season)
 	total := len(units)
 	if len(units) > officialCardHeroes {
 		units = units[:officialCardHeroes]
 	}
-	like := lineup.Like.Float()
-	code := lineup.ShareCode
-	if code == "" {
-		code = officialNoCode
-	}
-	unitText := officialNoUnits
-	if total > 0 {
-		unitText = strconv.Itoa(total) + officialHeroUnit
-	}
+	code := officialLineupChip(lineup)
+	parts := officialLineupMeta(lineup, total)
 	return ui.Column().Style(s.Of(
 		s.MinWidth(420),
 		s.Grow(1),
@@ -119,20 +145,15 @@ func officialLineupCard(lineup data.OfficialLineup, season *data.OfficialSeason,
 					s.SingleLine(true),
 				))
 				ui.Row().Style(s.Of(s.Wrap(true), s.Align(s.Center), s.Gap(8))).Children(func() {
-					ui.Text(components.TimeShort(lineup.RelTime)).Style(s.Of(
-						s.FontSize(12),
-						s.TextColor(s.Palette.TextMuted),
-					))
-					ui.Text("·").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
-					ui.Text(officialLikePrefix + components.FormatInt(&like)).Style(s.Of(
-						s.FontSize(12),
-						s.TextColor(s.Palette.TextMuted),
-					))
-					ui.Text("·").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
-					ui.Text(unitText).Style(s.Of(
-						s.FontSize(12),
-						s.TextColor(s.Palette.TextMuted),
-					))
+					for index, part := range parts {
+						if index > 0 {
+							ui.Text("·").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
+						}
+						ui.Text(part).Style(s.Of(
+							s.FontSize(12),
+							s.TextColor(s.Palette.TextMuted),
+						))
+					}
 				})
 			})
 			ui.Box().Style(s.Of(
@@ -215,10 +236,10 @@ func officialLineupsBody(current officialListKey, a *app.App, reload func(), cle
 func OfficialLineups(a *app.App) ui.Element {
 	query := ui.NewSignal("")
 	lineups := newResource(func(ctx context.Context) (data.LineupResult, error) {
-		return data.LoadOfficialLineups(ctx)
+		return data.PlatformOfficialLineups(ctx, "")
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	headerKey := func() officialHeaderKey {
 		loaded := lineups.loaded()
@@ -241,7 +262,7 @@ func OfficialLineups(a *app.App) ui.Element {
 			ui.DynamicOn(headerKey, func(current officialHeaderKey) {
 				components.PageHeader(components.Head{
 					Title:    officialTitle,
-					Eyebrow:  officialEyebrow,
+					Eyebrow:  platformRegion(),
 					Subtitle: officialSubtitle(current),
 					Meta:     officialMeta(current),
 					Actions: func() {

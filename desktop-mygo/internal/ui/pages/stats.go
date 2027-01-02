@@ -116,19 +116,19 @@ func statsFetch(ctx context.Context, kind data.StatsKind) (statsLoaded, error) {
 	var out statsLoaded
 	switch kind {
 	case data.StatsEquip:
-		rows, err := data.FetchEquipStats(ctx, data.DefaultSetID)
+		rows, err := data.PlatformEquipStats(ctx, data.PlatformQuery{})
 		out.Equip = rows
 		return out, err
 	case data.StatsHex:
-		rows, err := data.FetchHexStats(ctx, data.DefaultSetID)
+		rows, err := data.PlatformHexStats(ctx, data.PlatformQuery{})
 		out.Hex = rows
 		return out, err
 	case data.StatsTrait:
-		rows, err := data.FetchTraitStats(ctx, data.DefaultSetID)
+		rows, err := data.PlatformTraitStats(ctx, data.PlatformQuery{})
 		out.Trait = rows
 		return out, err
 	}
-	rows, err := data.FetchHeroStats(ctx, data.DefaultSetID)
+	rows, err := data.PlatformHeroStats(ctx, data.PlatformQuery{})
 	out.Hero = rows
 	return out, err
 }
@@ -665,7 +665,7 @@ func Stats(a *app.App) ui.Element {
 		if kind == data.StatsHero {
 			return nil, nil
 		}
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	state := func() statsKey {
 		return statsKey{

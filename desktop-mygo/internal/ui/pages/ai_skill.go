@@ -146,7 +146,11 @@ func AiSkillPage(a *app.App) ui.Element {
 	scheduleTime := ui.NewSignal(stored.ScheduleTime)
 	viewing := ui.NewSignal(0)
 	rank := newResource(func(ctx context.Context) (data.CompRankResult, error) {
-		return data.FetchCompRank(ctx, data.DefaultSetID, false)
+		result, err := data.PlatformCompRank(ctx, data.PlatformQuery{})
+		if err != nil {
+			return data.CompRankResult{}, err
+		}
+		return platformRank(result), nil
 	})
 	save := func(mutate func(*app.AiSkillState)) {
 		state := store.SkillState(skill.ID)

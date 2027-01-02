@@ -35,14 +35,14 @@ const (
 	explorerHeroField   = "选择英雄（可多选）"
 	explorerEquipField  = "选择装备（可多选）"
 	explorerTraitField  = "选择羁绊（可多选）"
-	explorerHexField    = "选择海克斯（可多选）"
+	explorerFieldPrefix = "选择"
+	explorerFieldTailX  = "（可多选）"
 	explorerFieldTail   = "…"
 	explorerRemoveText  = "移除 "
 	explorerRemoveMark  = "×"
 	explorerHeroName    = "英雄"
 	explorerEquipName   = "装备"
 	explorerTraitName   = "羁绊"
-	explorerHexName     = "海克斯"
 	explorerPickedHead  = "已选 "
 	explorerPickedTail  = " 项 · 多条件为「同时满足」"
 	explorerCompUnit    = " 套"
@@ -64,18 +64,28 @@ const (
 
 var explorerKinds = []explorerKind{explorerHero, explorerEquip, explorerTrait, explorerHex}
 
-var explorerKindLabels = map[explorerKind]string{
-	explorerHero:  explorerHeroName,
-	explorerEquip: explorerEquipName,
-	explorerTrait: explorerTraitName,
-	explorerHex:   explorerHexName,
+func explorerKindLabel(kind explorerKind) string {
+	switch kind {
+	case explorerHero:
+		return explorerHeroName
+	case explorerEquip:
+		return explorerEquipName
+	case explorerTrait:
+		return explorerTraitName
+	}
+	return platformHexLabel()
 }
 
-var explorerKindFields = map[explorerKind]string{
-	explorerHero:  explorerHeroField,
-	explorerEquip: explorerEquipField,
-	explorerTrait: explorerTraitField,
-	explorerHex:   explorerHexField,
+func explorerKindField(kind explorerKind) string {
+	switch kind {
+	case explorerHero:
+		return explorerHeroField
+	case explorerEquip:
+		return explorerEquipField
+	case explorerTrait:
+		return explorerTraitField
+	}
+	return explorerFieldPrefix + platformHexLabel() + explorerFieldTailX
 }
 
 type explorerOption struct {
@@ -110,20 +120,45 @@ func explorerCompact(rows []explorerOption) []explorerOption {
 	return out
 }
 
+func explorerChoiceOptions(season *data.OfficialSeason) explorerOptions {
+	choices := data.TftExplorerChoices(season)
+	rows := func(items []data.TftExplorerChoice) []explorerOption {
+		out := make([]explorerOption, 0, len(items))
+		for _, item := range items {
+			out = append(out, explorerOption{Name: item.Name, ID: item.Key})
+		}
+		return out
+	}
+	return explorerOptions{
+		explorerHero:  explorerCompact(rows(choices.Hero)),
+		explorerEquip: explorerCompact(rows(choices.Equip)),
+		explorerTrait: explorerCompact(rows(choices.Trait)),
+		explorerHex:   explorerCompact(rows(choices.Augment)),
+	}
+}
+
 func fetchExplorerOptions(ctx context.Context) (explorerOptions, error) {
-	heroes, err := data.FetchHeroStats(ctx, data.DefaultSetID)
+	if platformTft() {
+		season, err := data.PlatformSeason(ctx, data.PlatformQuery{})
+		if err != nil {
+			return nil, err
+		}
+		return explorerChoiceOptions(season), nil
+	}
+	query := data.PlatformQuery{}
+	heroes, err := data.PlatformHeroStats(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	equips, err := data.FetchEquipStats(ctx, data.DefaultSetID)
+	equips, err := data.PlatformEquipStats(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	traits, err := data.FetchTraitStats(ctx, data.DefaultSetID)
+	traits, err := data.PlatformTraitStats(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	hexes, err := data.FetchHexStats(ctx, data.DefaultSetID)
+	hexes, err := data.PlatformHexStats(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -254,7 +289,7 @@ func (q *explorerQuery) run(selection data.ExplorerSelection) {
 	q.pending.Set(true)
 	q.failure.Set(nil)
 	go func() {
-		value, err := data.FetchExplorer(context.Background(), selection)
+		value, err := data.PlatformExplorer(context.Background(), data.PlatformQuery{}, selection)
 		host.Post(func() {
 			q.pending.Set(false)
 			if err != nil {
@@ -296,7 +331,7 @@ type explorerResultKey struct {
 
 func explorerCombo(options *explorerOptions, kind explorerKind, picks map[explorerKind]*ui.Signal[[]string]) ui.Element {
 	return ui.Column().Style(s.Of(s.MinWidth(220), s.Grow(1), s.Gap(6))).Children(func() {
-		ui.Text(explorerKindLabels[kind]).Style(s.Of(
+		ui.Text(explorerKindLabel(kind)).Style(s.Of(
 			s.FontSize(12),
 			s.FontWeight(s.Medium),
 			s.TextColor(s.Palette.TextMuted),
@@ -356,7 +391,7 @@ func explorerComboField(kind explorerKind, names []string, chosen *ui.Signal[[]s
 			})
 		})
 		combo := ui.Combobox(draft, names)
-		combo.Label(explorerKindFields[kind]).Placeholder(explorerKindFields[kind] + explorerFieldTail).Style(s.Width(s.Fill))
+		combo.Label(explorerKindField(kind)).Placeholder(explorerKindField(kind) + explorerFieldTail).Style(s.Width(s.Fill))
 		combo.OnChange(func() {
 			value := draft.Peek()
 			if !slices.Contains(names, value) {
@@ -532,7 +567,7 @@ func explorerResultsBody(result *data.ExplorerResult, a *app.App, season *data.O
 func Explorer(a *app.App) ui.Element {
 	options := newResource(fetchExplorerOptions)
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	picks := map[explorerKind]*ui.Signal[[]string]{}
 	for _, kind := range explorerKinds {

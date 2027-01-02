@@ -27,7 +27,7 @@ func EquipQuick(a *app.App) ui.Element {
 	tab := ui.NewSignal(components.EquipAllTab)
 	query := ui.NewSignal("")
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	key := func() equipQuickKey {
 		return equipQuickKey{Season: deref(season.loaded()), Failed: season.failed() != nil}

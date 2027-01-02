@@ -3,6 +3,8 @@ package app
 import (
 	"github.com/egoist/mygo/plugins/preferences"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
 const appearanceKey = "appearance.dark"
@@ -21,7 +23,7 @@ func New() *App {
 	var dark bool
 	preferences.Get(appearanceKey, &dark)
 	r := Route{Name: NavComps}
-	return &App{
+	a := &App{
 		route:     ui.NewSignal(r),
 		nav:       ui.NewSignal(NavKey(r)),
 		dark:      ui.NewSignal(dark),
@@ -29,6 +31,18 @@ func New() *App {
 		collapsed: ui.NewSignal(false),
 		ai:        NewAiStore(nil),
 	}
+	a.bindPlatform()
+	return a
+}
+
+func (a *App) bindPlatform() {
+	data.SetPlatformSource(func() data.Platform { return data.Platform(a.platform.Peek()) })
+	Favorites().BindPlatformKey(func() string {
+		if a.platform.Peek() == PlatformTft {
+			return TftFavoritesKey
+		}
+		return FavoritesKey
+	})
 }
 
 func (a *App) Route() *ui.Signal[Route] {
@@ -56,6 +70,7 @@ func (a *App) SetPlatform(p Platform) {
 	}
 	a.platform.Set(p)
 	_ = preferences.Set(platformKey, string(p))
+	Favorites().Reload()
 	if !routeAllowed(p, a.Current()) {
 		a.Comps()
 	}

@@ -776,29 +776,49 @@ func CompDetail(a *app.App) ui.Element {
 	title := route.Title
 	backLabel := compDetailBackPre + app.NavLabel(route.Back)
 	back := func() { a.Back() }
-	detail := newResource(func(ctx context.Context) (data.CompDetail, error) {
-		return data.FetchCompDetail(ctx, compID, gameVersion, data.DefaultSetID, false)
+	detail := newResource(func(ctx context.Context) (compDetailLoaded, error) {
+		return compDetailFetch(ctx, compID, gameVersion)
 	})
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	heroes := newResource(func(ctx context.Context) (data.CompHeroesPiece, error) {
-		return data.FetchCompHeroes(ctx, compID, gameVersion, false)
+		if !platformTft() {
+			return data.FetchCompHeroes(ctx, compID, gameVersion, false)
+		}
+		pieces, err := compDetailPieces(ctx, compID, gameVersion)
+		return pieces.Heroes, err
 	})
 	hexes := newResource(func(ctx context.Context) (data.CompHexesPiece, error) {
-		return data.FetchCompHexes(ctx, compID, gameVersion, false)
+		if !platformTft() {
+			return data.FetchCompHexes(ctx, compID, gameVersion, false)
+		}
+		pieces, err := compDetailPieces(ctx, compID, gameVersion)
+		return pieces.Hexes, err
 	})
 	equips := newResource(func(ctx context.Context) (data.CompEquipsPiece, error) {
-		return data.FetchCompEquips(ctx, compID, gameVersion, false)
+		if !platformTft() {
+			return data.FetchCompEquips(ctx, compID, gameVersion, false)
+		}
+		pieces, err := compDetailPieces(ctx, compID, gameVersion)
+		return pieces.Equips, err
 	})
 	builds := newResource(func(ctx context.Context) ([]data.BattleBuildGroup, error) {
-		return data.FetchCompBattleBuilds(ctx, compID, gameVersion, false)
+		if !platformTft() {
+			return data.FetchCompBattleBuilds(ctx, compID, gameVersion, false)
+		}
+		pieces, err := compDetailPieces(ctx, compID, gameVersion)
+		return pieces.BattleBuilds, err
 	})
 	trend := newResource(func(ctx context.Context) (data.CompTrendPiece, error) {
-		return data.FetchCompTrend(ctx, compID, false)
+		if !platformTft() {
+			return data.FetchCompTrend(ctx, compID, false)
+		}
+		pieces, err := compDetailPieces(ctx, compID, gameVersion)
+		return pieces.Trend, err
 	})
 	copyCode := func() {
-		comp := detail.loaded()
+		comp := compDetailValue(detail.loaded())
 		if comp == nil || comp.GameCode == "" {
 			ui.Current().Toast(compDetailCopyEmpty)
 			return
@@ -807,9 +827,11 @@ func CompDetail(a *app.App) ui.Element {
 		ui.Current().Toast(compDetailCopyOK)
 	}
 	state := func() compDetailKey {
+		loaded := detail.loaded()
 		return compDetailKey{
-			Detail:    detail.loaded(),
+			Detail:    compDetailValue(loaded),
 			DetailErr: detail.failed(),
+			Missing:   loaded != nil && loaded.Missing,
 			Season:    deref(season.loaded()),
 		}
 	}
@@ -818,7 +840,7 @@ func CompDetail(a *app.App) ui.Element {
 		if compID != "" {
 			return compID
 		}
-		if comp := detail.loaded(); comp != nil {
+		if comp := compDetailValue(detail.loaded()); comp != nil {
 			return string(comp.CompID)
 		}
 		return ""
@@ -838,7 +860,7 @@ func CompDetail(a *app.App) ui.Element {
 			return false
 		},
 		Toggle: func() {
-			comp := detail.loaded()
+			comp := compDetailValue(detail.loaded())
 			if comp == nil {
 				return
 			}
@@ -870,6 +892,12 @@ func compDetailState(current compDetailKey, copyCode func(), reload func(), seas
 		})
 		return
 	}
+	if current.Missing {
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Padding(0, 24, 24, 24))).Children(func() {
+			components.EmptyHint(components.EmptyHintProps{Text: compMissingTft})
+		})
+		return
+	}
 	if current.Detail == nil {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(12))).Children(func() {
 			feedback.Spin("阵容详情加载中", feedback.SpinOptions{Size: feedback.SpinLarge})
@@ -883,7 +911,55 @@ func compDetailState(current compDetailKey, copyCode func(), reload func(), seas
 type compDetailKey struct {
 	Detail    *data.CompDetail
 	DetailErr error
+	Missing   bool
 	Season    *data.OfficialSeason
+}
+
+type compDetailLoaded struct {
+	Detail  *data.CompDetail
+	Missing bool
+}
+
+func compDetailValue(loaded *compDetailLoaded) *data.CompDetail {
+	if loaded == nil {
+		return nil
+	}
+	return loaded.Detail
+}
+
+func compDetailRequest(compID string, gameVersion string) data.PlatformDetailRequest {
+	return data.PlatformDetailRequest{
+		CompID:      compID,
+		GameVersion: gameVersion,
+		Params:      data.TftParseParamsKey(compID).TftDetailParams,
+	}
+}
+
+func compDetailFetch(ctx context.Context, compID string, gameVersion string) (compDetailLoaded, error) {
+	if !platformTft() {
+		comp, err := data.FetchCompDetail(ctx, compID, gameVersion, data.DefaultSetID, false)
+		if err != nil {
+			return compDetailLoaded{}, err
+		}
+		return compDetailLoaded{Detail: &comp}, nil
+	}
+	result, err := data.PlatformCompDetail(ctx, data.PlatformQuery{}, compDetailRequest(compID, gameVersion))
+	if err != nil {
+		return compDetailLoaded{}, err
+	}
+	if !result.Found {
+		return compDetailLoaded{Missing: true}, nil
+	}
+	comp := result.Detail
+	return compDetailLoaded{Detail: &comp}, nil
+}
+
+func compDetailPieces(ctx context.Context, compID string, gameVersion string) (data.PlatformPieces, error) {
+	result, err := data.PlatformCompDetail(ctx, data.PlatformQuery{}, compDetailRequest(compID, gameVersion))
+	if err != nil {
+		return data.PlatformPieces{}, err
+	}
+	return result.Pieces, nil
 }
 
 func compDetailBody(comp data.CompDetail, season *data.OfficialSeason, copyCode func(), seasonRes *resource[*data.OfficialSeason], heroes *resource[data.CompHeroesPiece], hexes *resource[data.CompHexesPiece], equips *resource[data.CompEquipsPiece], builds *resource[[]data.BattleBuildGroup], trend *resource[data.CompTrendPiece]) {

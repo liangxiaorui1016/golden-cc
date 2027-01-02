@@ -123,7 +123,7 @@ func aiSkillCard(a *app.App, skill data.AiSkill, season *data.OfficialSeason) ui
 
 func AiSkills(a *app.App) ui.Element {
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	skills := data.AiSkills
 	return components.PageEnter(func() {
