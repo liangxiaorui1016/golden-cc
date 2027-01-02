@@ -252,7 +252,7 @@ func PlatformTraitStats(ctx context.Context, query PlatformQuery) ([]TraitStatsR
 
 func PlatformHexStats(ctx context.Context, query PlatformQuery) ([]HexStatsRow, error) {
 	if query.resolved() == PlatformTft {
-		return TftAugmentStats(ctx)
+		return TftAugmentCache(), nil
 	}
 	return platformHexStatsJcc(ctx, query.setID())
 }

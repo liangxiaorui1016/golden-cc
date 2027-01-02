@@ -20,6 +20,7 @@ const (
 	statDetailBackPrefix           = "返回"
 	statDetailBackSuffix           = "列表"
 	statDetailNoDesc               = "暂无说明"
+	statDetailHexTft               = "强化符文"
 	statDetailGuestLabel           = "当前客串"
 	statDetailRecipeTitle          = "合成路径"
 	statDetailHeroesTitle          = "推荐英雄"
@@ -165,6 +166,24 @@ func statDetailHexID(props StatsDetailProps) string {
 	return props.Target.EntityID
 }
 
+func statDetailTft() bool {
+	return data.CurrentPlatform() == data.PlatformTft
+}
+
+func statDetailShowDesc(target StatsDetailTarget, parts data.TraitParts) bool {
+	if len(parts.Lines) > 0 || len(parts.Picks) > 0 {
+		return true
+	}
+	return target.Kind != data.StatsHex || !statDetailTft()
+}
+
+func statDetailShowStrip(target StatsDetailTarget) bool {
+	if target.Kind != data.StatsHex || !statDetailTft() {
+		return true
+	}
+	return target.SampleCount != nil && *target.SampleCount > 0
+}
+
 func statDetailChip(props StatsDetailProps) string {
 	target := props.Target
 	switch target.Kind {
@@ -174,6 +193,12 @@ func statDetailChip(props StatsDetailProps) string {
 		}
 		return statDetailEquipLabel
 	case data.StatsHex:
+		if statDetailTft() {
+			if label := data.TftHexQuality(props.Season, statDetailHexID(props), target.Name); label != "" {
+				return label
+			}
+			return statDetailHexTft
+		}
 		entry := data.HexEntry(props.Season, statDetailHexID(props), target.Name)
 		if level := entry.Text("level"); level != "" {
 			return statDetailLevelPrefix + level
@@ -323,8 +348,12 @@ func StatsDetail(props StatsDetailProps) ui.Element {
 					OnBack:    props.OnBack,
 					BackLabel: backLabel,
 				})
-				statDetailDescPanel(parts)
-				statDetailStrip(target)
+				if statDetailShowDesc(target, parts) {
+					statDetailDescPanel(parts)
+				}
+				if statDetailShowStrip(target) {
+					statDetailStrip(target)
+				}
 				switch target.Kind {
 				case data.StatsEquip:
 					statDetailEquipPanels(props, accent)
@@ -333,11 +362,13 @@ func StatsDetail(props StatsDetailProps) ui.Element {
 				default:
 					statDetailTraitPanel(rows, accent)
 				}
-				VideoSection(VideoSectionProps{
-					Kind:   statDetailMediaKind(target.Kind),
-					Name:   target.Name,
-					Season: props.Season,
-				})
+				if !statDetailTft() {
+					VideoSection(VideoSectionProps{
+						Kind:   statDetailMediaKind(target.Kind),
+						Name:   target.Name,
+						Season: props.Season,
+					})
+				}
 			})
 		})
 	})
@@ -482,7 +513,12 @@ func statDetailHeroesPanel(heroes []HeroItem, grow float32, minWidth float32, ac
 }
 
 func statDetailHexPanels(props StatsDetailProps, accent s.Color) {
-	statDetailHexHeroes(props, accent)
+	if !statDetailTft() {
+		statDetailHexHeroes(props, accent)
+	}
+	if statDetailTft() && len(props.Target.RoundStats) == 0 {
+		return
+	}
 	statDetailRoundPanel(props.Target.RoundStats, accent)
 }
 

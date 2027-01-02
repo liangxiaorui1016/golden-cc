@@ -2,9 +2,11 @@ package pages
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/feedback"
@@ -38,6 +40,13 @@ const (
 	statsLoadFailed            = "数据加载失败"
 	statsOpenPrefix            = "查看"
 	statsPreviewPrefix         = "预览"
+	statsAugmentTitle          = "强化符文排行"
+	statsAugmentStartLabel     = "开始统计"
+	statsAugmentRerunLabel     = "重新统计"
+	statsAugmentAborted        = "统计中断"
+	statsAugmentRunningHead    = "正在统计 "
+	statsAugmentRunningTail    = " 个强化符文，首次约 9 分钟。可以先去其它页面，回到这里会接着显示进度，统计完成自动出榜。"
+	statsAugmentGuideText      = "云顶没有现成的强化符文排行接口，需要按当前版本逐个统计每个强化符文的对局数据，首次约 9 分钟。结果按版本和日期记在本机，24 小时内再次打开可直接查看。"
 	statsRowHeight     float32 = 56
 	statsIconSize      float32 = 36
 	statsItemIconSize  float32 = 20
@@ -60,6 +69,8 @@ var statsSortLabels = []string{
 }
 
 var statsSortKeys = []string{"avgPlacement", "top4Rate", "topRate", "playRate", "sampleCount"}
+
+var statsAugmentPollInterval = 150 * time.Millisecond
 
 var statsColumnLabels = []string{"均排", "前四", "登顶", "出场", "场次"}
 
@@ -235,19 +246,26 @@ func statsEquipRows(rows []data.EquipStatsRow) []statsRowView {
 	return out
 }
 
-func statsHexRows(rows []data.HexStatsRow) []statsRowView {
+func statsHexRows(rows []data.HexStatsRow, season *data.OfficialSeason) []statsRowView {
 	out := make([]statsRowView, 0, len(rows))
 	for _, row := range rows {
 		view := statsRowView{
 			Key:          string(row.HexID),
 			Name:         row.Name,
 			Icon:         row.Icon,
-			Sub:          statsHexRounds(row.Rounds),
 			AvgPlacement: row.AvgPlacement.Ptr(),
 			Top4Rate:     row.Top4Rate.Ptr(),
 			TopRate:      row.TopRate.Ptr(),
 			PlayRate:     row.PlayRate.Ptr(),
 			SampleCount:  row.SampleCount.Ptr(),
+		}
+		if platformTft() {
+			view.Sub = data.TftHexQuality(season, string(row.HexID), row.Name)
+			if view.Sub == "" {
+				view.Sub = hexLabelTft
+			}
+		} else {
+			view.Sub = statsHexRounds(row.Rounds)
 		}
 		parts := append([]string{row.Name}, row.Rounds...)
 		view.Search = strings.ToLower(strings.Join(parts, " "))
@@ -321,7 +339,7 @@ func statsRowsOf(kind data.StatsKind, loaded *statsLoaded, season *data.Official
 	case data.StatsEquip:
 		return statsEquipRows(loaded.Equip)
 	case data.StatsHex:
-		return statsHexRows(loaded.Hex)
+		return statsHexRows(loaded.Hex, season)
 	case data.StatsTrait:
 		return statsTraitRows(loaded.Trait, season)
 	}
@@ -651,6 +669,56 @@ func statsDetailPanel(kind data.StatsKind, current statsKey, view statsRowView, 
 	})
 }
 
+func statsAugmentPercent(state data.TftAugmentTask) float64 {
+	if state.Total <= 0 {
+		return 0
+	}
+	return float64(state.Done) / float64(state.Total) * 100
+}
+
+func statsAugmentRunningText(state data.TftAugmentTask) string {
+	return statsAugmentRunningHead + strconv.Itoa(state.Done) + "/" + strconv.Itoa(state.Total) + statsAugmentRunningTail
+}
+
+func statsAugmentNoteStyle() s.Attr {
+	return s.Of(s.FontSize(14), s.LineHeight(1.6), s.TextColor(s.Palette.TextMuted))
+}
+
+func statsAugmentPanel(task *ui.Signal[data.TftAugmentTask], start func()) ui.Element {
+	accent := app.Tokens.Chart[2]
+	return ui.Box().Style(s.Of(s.Width(s.Fill), s.Padding(0, 24, 24, 24))).Children(func() {
+		components.Panel(components.PanelProps{
+			Extra: []s.Attr{s.Gap(12), s.Padding(20)},
+			Children: func() {
+				components.SectionHeader(components.SectionHeaderProps{Title: statsAugmentTitle, Accent: accent})
+				ui.DynamicOn(func() data.TftAugmentTask { return task.Get() }, func(state data.TftAugmentTask) {
+					if state.Running {
+						ui.Text(statsAugmentRunningText(state)).Style(statsAugmentNoteStyle())
+						percent := statsAugmentPercent(state)
+						components.MeterBar(&percent, accent)
+					} else {
+						ui.Text(statsAugmentGuideText).Style(statsAugmentNoteStyle())
+						ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
+							button.Solid(statsAugmentStartLabel, start)
+						})
+					}
+					if state.Error == "" {
+						return
+					}
+					ui.Column().Style(s.Of(s.Gap(4))).Children(func() {
+						ui.Text(statsAugmentAborted).Style(s.Of(
+							s.FontSize(14),
+							s.FontWeight(s.Medium),
+							s.TextColor(app.Tokens.Down),
+						))
+						ui.Text(components.ErrorText(errors.New(state.Error))).Style(statsAugmentNoteStyle())
+					})
+				})
+			},
+		})
+	})
+}
+
 func Stats(a *app.App) ui.Element {
 	kind := statsKindOf(a.Current().Kind)
 	meta := statsMetaOf(kind)
@@ -685,6 +753,48 @@ func Stats(a *app.App) ui.Element {
 		query.Set("")
 	}
 	return components.PageEnter(func() {
+		host := ui.Current()
+		augmentTask := ui.NewSignal(data.TftAugmentTaskState())
+		watching := false
+		watch := func() {
+			if watching {
+				return
+			}
+			watching = true
+			initial := data.TftAugmentTaskState().Stamp
+			go func() {
+				for {
+					time.Sleep(statsAugmentPollInterval)
+					next := data.TftAugmentTaskState()
+					host.Post(func() { augmentTask.Set(next) })
+					if next.Running {
+						continue
+					}
+					host.Post(func() {
+						watching = false
+						if next.Stamp > initial {
+							dataRes.reload()
+						}
+					})
+					return
+				}
+			}()
+		}
+		startAugment := func() {
+			data.TftAugmentBoardStart()
+			augmentTask.Set(data.TftAugmentTaskState())
+			watch()
+		}
+		guiding := func() bool {
+			if !platformTft() || kind != data.StatsHex || dataRes.failed() != nil {
+				return false
+			}
+			loaded := dataRes.loaded()
+			return loaded != nil && len(loaded.Hex) == 0
+		}
+		if platformTft() && data.TftAugmentTaskState().Running {
+			watch()
+		}
 		ui.Show(func() bool { return !hasDetail() }, func() {
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
 				ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
@@ -694,16 +804,29 @@ func Stats(a *app.App) ui.Element {
 						Subtitle: statsSubtitle(kind, current),
 						Meta:     statsMetaText(current),
 						Actions: func() {
-							button.Ghost(statsRefreshLabel, dataRes.reload)
+							ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
+								if platformTft() && kind == data.StatsHex && current.Loaded != nil && len(current.Loaded.Hex) > 0 {
+									button.LoadingButton(statsAugmentRerunLabel, func() bool {
+										return augmentTask.Get().Running
+									}, startAugment)
+								}
+								button.Ghost(statsRefreshLabel, dataRes.reload)
+							})
 						},
 					})
 				})
-				ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
-					statsToolbar(query, sortLabel, sortOpen, meta)
+				ui.Show(func() bool { return !guiding() }, func() {
+					ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
+						statsToolbar(query, sortLabel, sortOpen, meta)
+					})
 				})
 			})
-			ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
-				statsListBody(kind, meta, current, dataRes.reload, clear, func(key string) { selected.Set(key) })
+			ui.Show(guiding, func() {
+				statsAugmentPanel(augmentTask, startAugment)
+			}, func() {
+				ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
+					statsListBody(kind, meta, current, dataRes.reload, clear, func(key string) { selected.Set(key) })
+				})
 			})
 		}, func() {
 			ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {

@@ -70,6 +70,13 @@ func statsPreviewMeta(props StatsPreviewProps) (string, string) {
 		return typeText, data.EquipDescription(entry)
 	case data.StatsHex:
 		entry := data.HexEntry(props.Season, props.Row.EntityID, props.Row.Name)
+		if statDetailTft() {
+			label := data.TftHexQuality(props.Season, props.Row.EntityID, props.Row.Name)
+			if label == "" {
+				label = statDetailHexTft
+			}
+			return label, data.HexDescription(entry)
+		}
 		level := entry.Text("level")
 		if level == "" {
 			level = "海克斯"
@@ -118,11 +125,13 @@ func StatsPreview(props StatsPreviewProps) ui.Element {
 				))
 			})
 		})
-		ui.Text(firstNonEmpty(data.ShortenText(description, 72), "暂无说明")).Style(s.Of(
-			s.Width(s.Fill),
-			s.FontSize(12),
-			s.TextColor(s.Palette.TextMuted),
-		))
+		if text := data.ShortenText(description, 72); text != "" || props.Kind != data.StatsHex || !statDetailTft() {
+			ui.Text(firstNonEmpty(text, "暂无说明")).Style(s.Of(
+				s.Width(s.Fill),
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+			))
+		}
 		ui.Row().Style(s.Of(
 			s.Width(s.Fill),
 			s.Align(s.Center),

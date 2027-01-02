@@ -153,9 +153,12 @@ func TestPlatformStatsRouting(t *testing.T) {
 	if err != nil || len(traits) != 1 || traits[0].Name != "爵士乐" || traits[0].Top4Rate.Float() != 60 {
 		t.Fatalf("云顶羁绊榜失败：%v %+v", err, traits)
 	}
-	if _, err := PlatformHexStats(ctx, PlatformQuery{Date: "2026-12-20"}); err == nil ||
-		TftErrorKindOf(err) != TftErrorUnavailable {
-		t.Fatalf("云顶海克斯榜应报受限：%v", err)
+	hexRows, err := PlatformHexStats(ctx, PlatformQuery{Date: "2026-12-20"})
+	if err != nil {
+		t.Fatalf("云顶海克斯榜无缓存时应返回空列表：%v", err)
+	}
+	if len(hexRows) != 0 {
+		t.Fatalf("云顶海克斯榜无缓存时应为空：%+v", hexRows)
 	}
 	overview, err := PlatformOverview(ctx, PlatformQuery{Date: "2026-12-20"})
 	if err != nil || overview.Overview.TotalGames != 100 || overview.Overview.Top4Rate.Float() != 60 {

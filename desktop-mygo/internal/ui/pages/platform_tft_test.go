@@ -94,18 +94,34 @@ type tftPageStub struct {
 	server    *httptest.Server
 	envelopes map[string]string
 	files     map[string]string
+	hook      func(alias string, params map[string]string) (string, bool)
 }
 
 func (s *tftPageStub) serve(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	path := r.URL.Path
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if path == "/proxy" {
 		var payload map[string]any
 		_ = json.Unmarshal(body, &payload)
 		alias, _ := payload["req_alias"].(string)
+		s.mu.Lock()
 		envelope, ok := s.envelopes[alias]
+		hook := s.hook
+		s.mu.Unlock()
+		if hook != nil {
+			params := map[string]string{}
+			if raw, isMap := payload["req_params"].(map[string]any); isMap {
+				for key, value := range raw {
+					if text, isText := value.(string); isText {
+						params[key] = text
+					}
+				}
+			}
+			if hooked, hit := hook(alias, params); hit {
+				_, _ = w.Write([]byte(hooked))
+				return
+			}
+		}
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -113,12 +129,26 @@ func (s *tftPageStub) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(envelope))
 		return
 	}
+	s.mu.Lock()
 	file, ok := s.files[path]
+	s.mu.Unlock()
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 	_, _ = w.Write([]byte(file))
+}
+
+func (s *tftPageStub) setHook(hook func(alias string, params map[string]string) (string, bool)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.hook = hook
+}
+
+func (s *tftPageStub) setFile(path string, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.files[path] = body
 }
 
 func (s *tftPageStub) setAlias(alias string, envelope string) {
@@ -174,7 +204,13 @@ func newTftPageStub(t *testing.T) *tftPageStub {
 func tftTestApp(t *testing.T) *app.App {
 	t.Helper()
 	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
-	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	data.SetStorage(nil)
+	data.ResetTftAugmentTask()
+	t.Cleanup(func() {
+		data.SetStorage(nil)
+		data.ResetTftAugmentTask()
+		_ = preferences.Delete("view.platform")
+	})
 	a := app.New()
 	a.SetPlatform(app.PlatformTft)
 	return a
@@ -309,15 +345,19 @@ func TestTftStatsPagesShowCloudRows(t *testing.T) {
 	}
 }
 
-func TestTftHexStatsShowsGradedUnavailable(t *testing.T) {
+func TestTftHexStatsShowsAugmentGuide(t *testing.T) {
 	newTftPageStub(t)
 	a := tftTestApp(t)
 	tester := pageTester(t, func() {
 		a.Stats(app.StatsHex)
 		Stats(a)
 	})
-	waitText(t, tester, "海克斯数据加载失败")
-	waitText(t, tester, data.TftErrorTextUnavailable)
+	waitText(t, tester, "强化符文排行")
+	waitText(t, tester, "云顶没有现成的强化符文排行接口")
+	waitText(t, tester, "开始统计")
+	if tester.HasText("海克斯数据加载失败") {
+		t.Errorf("云顶海克斯无缓存时不应报错：%q", tester.Texts())
+	}
 }
 
 func TestTftStatsUpstreamErrorText(t *testing.T) {

@@ -50,6 +50,7 @@ type tftStub struct {
 	files      map[string]string
 	proxyCalls []map[string]any
 	queryLog   []string
+	aliasHook  func(alias string, params map[string]string) (string, bool)
 }
 
 func newTftStub(t *testing.T) *tftStub {
@@ -100,7 +101,20 @@ func (s *tftStub) serve(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		s.proxyCalls = append(s.proxyCalls, payload)
 		envelope, ok := s.envelopes[alias]
+		hook := s.aliasHook
 		s.mu.Unlock()
+		if hook != nil {
+			params := map[string]string{}
+			if raw, isMap := payload["req_params"].(map[string]any); isMap {
+				for key, value := range raw {
+					params[key] = jsString(value)
+				}
+			}
+			if hooked, hit := hook(alias, params); hit {
+				_, _ = w.Write([]byte(hooked))
+				return
+			}
+		}
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -128,6 +142,31 @@ func (s *tftStub) setFile(path string, body string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.files[path] = body
+}
+
+func (s *tftStub) setAliasHook(hook func(alias string, params map[string]string) (string, bool)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.aliasHook = hook
+}
+
+func (s *tftStub) proxyParams(alias string) []map[string]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]map[string]string, 0, len(s.proxyCalls))
+	for _, call := range s.proxyCalls {
+		if jsString(call["req_alias"]) != alias {
+			continue
+		}
+		params := map[string]string{}
+		if raw, ok := call["req_params"].(map[string]any); ok {
+			for key, value := range raw {
+				params[key] = jsString(value)
+			}
+		}
+		out = append(out, params)
+	}
+	return out
 }
 
 func (s *tftStub) lastProxy(alias string) map[string]any {

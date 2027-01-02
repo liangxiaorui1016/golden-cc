@@ -107,3 +107,23 @@ func TestStatsTraitList(t *testing.T) {
 		t.Errorf("banned word %q shown", word)
 	}
 }
+
+func TestJccHexStatsKeepsRoundsList(t *testing.T) {
+	tester := openStats(t, app.StatsHex, fixtureRoutes())
+	waitText(t, tester, "2 条")
+	waitText(t, tester, "升级咯！")
+	waitText(t, tester, "杖之工匠")
+	waitText(t, tester, "阶段未知")
+	for _, banned := range []string{"强化符文排行", "开始统计", "重新统计"} {
+		if tester.HasText(banned) {
+			t.Errorf("金铲铲海克斯页不应出现云顶统计入口 %q：%q", banned, tester.Texts())
+		}
+	}
+	if err := tester.Click("查看升级咯！"); err != nil {
+		t.Fatalf("open hex detail: %v", err)
+	}
+	waitText(t, tester, "返回海克斯列表")
+	if tester.HasText("强化符文") {
+		t.Errorf("金铲铲海克斯详情不应显示云顶文案：%q", tester.Texts())
+	}
+}
