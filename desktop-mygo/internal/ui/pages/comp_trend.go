@@ -7,6 +7,7 @@ import (
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/choice"
 	"github.com/ELY-Open-Source/CrychicUI/feedback"
+	"github.com/egoist/mygo/plugins/preferences"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -29,9 +30,23 @@ const (
 	compTrendEmpty        = "暂无趋势数据"
 	compTrendEmptyHint    = "换一个指标或稍后再看看。"
 	compTrendFailed       = "阵容趋势加载失败"
-	compTrendRankWidth    = 24
-	compTrendValueWidth   = 76
+	compTrendRankWidth    = 28
+	compTrendValueWidth   = 88
+	compTrendRowGap       = 16
+	compTrendRowPadV      = 16
+	compTrendRowPadH      = 16
+	compTrendRowBorder    = 1
+	compTrendHeadPadH     = compTrendRowPadH + compTrendRowBorder
+	compTrendNameGap      = 8
+	compTrendHeroLimit    = 6
+	compTrendHeroWidth    = 64
+	compTrendHeroSize     = 46
+	compTrendHeroGap      = 6
+	compTrendGearSize     = 20
+	compTrendGearGap      = 4
+	compTrendGearInnerGap = 2
 	compTrendDeltaNone    = "—"
+	compTrendMetricPref   = "view.trend.metric"
 )
 
 var compTrendMetricLabels = []string{compTrendTop4Label, compTrendPickLabel, compTrendPlaceLabel}
@@ -42,6 +57,16 @@ func compTrendMetricKey(label string) string {
 		return data.TrendMetricPick
 	case compTrendPlaceLabel:
 		return data.TrendMetricPlace
+	}
+	return data.TrendMetricTop4
+}
+
+func compTrendSavedMetric() string {
+	var saved string
+	preferences.Get(compTrendMetricPref, &saved)
+	switch saved {
+	case data.TrendMetricTop4, data.TrendMetricPick, data.TrendMetricPlace:
+		return saved
 	}
 	return data.TrendMetricTop4
 }
@@ -82,13 +107,7 @@ func compTrendSubtitle(state compTrendKey) string {
 }
 
 func compTrendCount(res *data.CompTrendsResult) int {
-	count := 0
-	for _, comp := range res.Comps {
-		if len(comp.Points) > 0 {
-			count++
-		}
-	}
-	return count
+	return len(data.RankTrends(*res, data.TrendMetricTop4))
 }
 
 func compTrendMeta(state compTrendKey) string {
@@ -163,10 +182,10 @@ func compTrendCellStyle(ink s.Color) s.Attr {
 	return s.Of(
 		s.Width(compTrendValueWidth),
 		s.NoShrink(true),
-		s.TextAlign(s.End),
 		s.FontSize(14),
 		s.FontWeight(s.Semibold),
 		s.TextColor(ink),
+		s.FontFeatures("tnum"),
 		s.SingleLine(true),
 	)
 }
@@ -175,7 +194,6 @@ func compTrendHeaderCell(label string) ui.Element {
 	return ui.Text(label).Style(s.Of(
 		s.Width(compTrendValueWidth),
 		s.NoShrink(true),
-		s.TextAlign(s.End),
 		s.FontSize(12),
 		s.TextColor(s.Palette.TextMuted),
 		s.SingleLine(true),
@@ -187,8 +205,8 @@ func compTrendHeaderRow(metric string) ui.Element {
 		s.Width(s.Fill),
 		s.NoShrink(true),
 		s.Align(s.Center),
-		s.Gap(12),
-		s.Padding(0, 16, 0, 16),
+		s.Gap(compTrendRowGap),
+		s.Padding(0, compTrendHeadPadH, 0, compTrendHeadPadH),
 	)).Children(func() {
 		ui.Row().Style(s.Of(s.Width(compTrendRankWidth), s.NoShrink(true)))
 		ui.Row().Style(s.Of(s.Grow(1), s.MinWidth(0)))
@@ -198,15 +216,80 @@ func compTrendHeaderRow(metric string) ui.Element {
 	})
 }
 
+func compTrendHeroEntity(hero data.HeroRef) components.EntityRef {
+	return components.EntityRef{
+		Kind:  components.EntityHero,
+		ID:    string(hero.HeroID),
+		Name:  hero.HeroName,
+		Price: int(hero.Price.Float()),
+	}
+}
+
+func compTrendHeroKey(hero data.HeroRef) string {
+	return string(hero.ID)
+}
+
+func compTrendHeroes(comp data.CompSummary, season *data.OfficialSeason) ui.Element {
+	view := components.BuildCompView(comp)
+	heroes := view.SortedHeroes
+	if len(heroes) > compTrendHeroLimit {
+		heroes = heroes[:compTrendHeroLimit]
+	}
+	return ui.Row().Style(s.Of(s.Wrap(true), s.Align(s.Start), s.Gap(compTrendHeroGap))).Children(func() {
+		ui.For(heroes, compTrendHeroKey, func(hero data.HeroRef) {
+			ui.Column().Style(s.Of(
+				s.Width(compTrendHeroWidth),
+				s.NoShrink(true),
+				s.Align(s.Center),
+				s.Gap(compTrendGearGap),
+			)).Children(func() {
+				components.EntityHover(components.EntityHoverProps{
+					Season: season,
+					Entity: compTrendHeroEntity(hero),
+					Trigger: func() {
+						components.HeroPortrait(components.HeroPortraitProps{
+							Name:    hero.HeroName,
+							Picture: components.CompHeroPicture(hero, season),
+							Price:   int(hero.Price.Float()),
+							Star:    int(hero.HeroStarNum.Float()),
+							Size:    compTrendHeroSize,
+						})
+					},
+				})
+				gears := components.HeroGears(hero, view.GearMap, season)
+				if len(gears) == 0 {
+					return
+				}
+				ui.Row().Style(s.Of(
+					s.Align(s.Center),
+					s.Justify(s.Center),
+					s.Gap(compTrendGearInnerGap),
+				)).Children(func() {
+					for index, gear := range gears {
+						if index >= 3 {
+							break
+						}
+						components.ItemIcon(components.IconProps{
+							Name:    gear.Name,
+							Picture: gear.Src,
+							Size:    compTrendGearSize,
+						})
+					}
+				})
+			})
+		})
+	})
+}
+
 func compTrendRow(index int, row data.TrendRow, metric string, season *data.OfficialSeason, gameVersion string, a *app.App) ui.Element {
 	comp := row.Comp
 	return ui.Row().Style(s.Of(
 		s.Width(s.Fill),
 		s.Align(s.Center),
-		s.Gap(12),
-		s.Padding(12, 16, 12, 16),
+		s.Gap(compTrendRowGap),
+		s.Padding(compTrendRowPadV, compTrendRowPadH, compTrendRowPadV, compTrendRowPadH),
 		s.Radius(14),
-		s.BorderWidth(1),
+		s.BorderWidth(compTrendRowBorder),
 		s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Surface),
 		s.Cursor(s.CursorPointer),
@@ -220,16 +303,17 @@ func compTrendRow(index int, row data.TrendRow, metric string, season *data.Offi
 			s.FontSize(13),
 			s.FontWeight(s.Semibold),
 			s.TextColor(s.Palette.TextMuted),
+			s.FontFeatures("tnum"),
 			s.SingleLine(true),
 		))
-		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(6))).Children(func() {
+		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(compTrendNameGap))).Children(func() {
 			ui.Text(comp.Name).Style(s.Of(
 				s.FontSize(14),
 				s.FontWeight(s.Medium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 			))
-			components.CompTableCell(comp, season, 2)
+			compTrendHeroes(comp, season)
 		})
 		ui.Text(compTrendFirstText(row, metric)).Style(compTrendCellStyle(s.Palette.Text))
 		ui.Text(compTrendPlacementText(row)).Style(compTrendCellStyle(s.Palette.Text))
@@ -271,7 +355,10 @@ func compTrendBody(current compTrendKey, a *app.App, reload func()) {
 }
 
 func CompTrendPage(a *app.App) ui.Element {
-	metric := ui.NewSignal(compTrendMetricLabels[0])
+	metric := ui.NewSignal(compTrendMetricName(compTrendSavedMetric()))
+	ui.Effect(func() {
+		preferences.Set(compTrendMetricPref, compTrendMetricKey(metric.Get()))
+	})
 	trend := newResource(func(ctx context.Context) (data.CompTrendsResult, error) {
 		return data.FetchCompTrends(ctx, data.DefaultSetID, false)
 	})

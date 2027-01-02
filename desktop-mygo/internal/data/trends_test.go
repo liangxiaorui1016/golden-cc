@@ -18,6 +18,16 @@ func trendPointOf(date string, top4 float64, place float64, pick float64) TrendP
 	}
 }
 
+func trendPointSamples(date string, top4 float64, place float64, pick float64, samples float64) TrendPoint {
+	return TrendPoint{
+		Date:         date,
+		Top4Rate:     Num(top4),
+		AvgPlacement: Num(place),
+		PlayRate:     Num(pick),
+		SampleCount:  Num(samples),
+	}
+}
+
 func trendCompOf(id string, name string, points []TrendPoint) CompTrend {
 	return CompTrend{
 		Comp:   CompSummary{CompID: FlexID(id), Name: name},
@@ -188,6 +198,115 @@ func TestRankTrendsOrderPutsNoDeltaLast(t *testing.T) {
 	}
 	if rows[0].Delta != 5 || rows[1].Delta != -1 {
 		t.Fatalf("Δ 错误：%v %v", rows[0].Delta, rows[1].Delta)
+	}
+}
+
+func TestRankTrendsDropsSmallSamplePoints(t *testing.T) {
+	points := []TrendPoint{
+		trendPointSamples("2026-12-26", 0, 4, 0, 1),
+		trendPointSamples("2026-12-27", 0, 0, 0, 0),
+		trendPointSamples("2026-12-28", 0, 7, 0, 1),
+		trendPointSamples("2026-12-29", 0, 8, 0, 1),
+		trendPointSamples("2026-12-30", 0, 0, 0, 0),
+		trendPointSamples("2026-12-31", 0, 0, 0, 0),
+		trendPointSamples("2027-01-01", 0, 1, 0, 1),
+	}
+	res := CompTrendsResult{Comps: []CompTrend{trendCompOf("154", "月男璐璐", points)}}
+	for _, metric := range []string{TrendMetricTop4, TrendMetricPick, TrendMetricPlace} {
+		if rows := RankTrends(res, metric); len(rows) != 0 {
+			t.Fatalf("%s 小样本点应全部剔除，实际 %v", metric, trendNames(rows))
+		}
+	}
+}
+
+func TestRankTrendsSmallSamplePointsStayOutOfWindow(t *testing.T) {
+	points := []TrendPoint{
+		trendPointSamples("2026-12-25", 0, 0, 0, 1),
+		trendPointOf("2026-12-26", 50, 4.0, 0.10),
+		trendPointOf("2026-12-27", 51, 4.1, 0.11),
+		trendPointOf("2026-12-28", 52, 4.2, 0.12),
+		trendPointOf("2026-12-29", 53, 3.9, 0.13),
+		trendPointOf("2026-12-30", 56, 3.6, 0.20),
+		trendPointOf("2026-12-31", 58, 3.5, 0.21),
+		trendPointOf("2027-01-01", 60, 3.4, 0.22),
+		trendPointSamples("2027-01-02", 0, 0, 0, 0),
+	}
+	res := CompTrendsResult{Comps: []CompTrend{trendCompOf("155", "小样本混排阵容", points)}}
+	top4 := trendRowOf(t, RankTrends(res, TrendMetricTop4), "小样本混排阵容")
+	if len(top4.Points) != 7 {
+		t.Fatalf("有效点数应为 7，实际 %d", len(top4.Points))
+	}
+	if top4.Points[0].Date != "2026-12-26" || top4.Points[6].Date != "2027-01-01" {
+		t.Fatalf("有效点区间错误：%s → %s", top4.Points[0].Date, top4.Points[6].Date)
+	}
+	if top4.Current != 58 || top4.Delta != 7 {
+		t.Fatalf("窗口应只由正常点组成，实际当前值 %v Δ %v", top4.Current, top4.Delta)
+	}
+	place := trendRowOf(t, RankTrends(res, TrendMetricPlace), "小样本混排阵容")
+	if place.Placement != 3.5 || place.Placement < 1 || place.Placement > 8 {
+		t.Fatalf("均排应落在 [1,8] 且为 3.5，实际 %v", place.Placement)
+	}
+	if place.Delta != 0.6 {
+		t.Fatalf("均排 Δ 应为 0.6，实际 %v", place.Delta)
+	}
+}
+
+func TestRankTrendsSmallSampleLeavesSinglePoint(t *testing.T) {
+	points := []TrendPoint{
+		trendPointSamples("2026-12-30", 0, 0, 0, 0),
+		trendPointOf("2026-12-31", 55, 4.4, 0.25),
+		trendPointSamples("2027-01-01", 0, 1, 0, 1),
+	}
+	res := CompTrendsResult{Comps: []CompTrend{trendCompOf("156", "单点阵容", points)}}
+	row := trendRowOf(t, RankTrends(res, TrendMetricPlace), "单点阵容")
+	if len(row.Points) != 1 {
+		t.Fatalf("有效点数应为 1，实际 %d", len(row.Points))
+	}
+	if row.HasDelta {
+		t.Fatalf("只剩 1 点不应有 Δ，实际 %v", row.Delta)
+	}
+	if row.Placement != 4.4 || row.Placement < 1 || row.Placement > 8 {
+		t.Fatalf("均排应为 4.4 且在 [1,8]，实际 %v", row.Placement)
+	}
+}
+
+func TestRankTrendsKeepsPointWithoutSampleCount(t *testing.T) {
+	point := trendPointOf("2026-12-30", 50, 4.0, 0.10)
+	point.SampleCount = Number{}
+	points := []TrendPoint{
+		point,
+		trendPointOf("2026-12-31", 54, 3.8, 0.20),
+	}
+	res := CompTrendsResult{Comps: []CompTrend{trendCompOf("157", "无样本字段阵容", points)}}
+	row := trendRowOf(t, RankTrends(res, TrendMetricTop4), "无样本字段阵容")
+	if !row.HasDelta || row.Delta != 4 {
+		t.Fatalf("缺失 sampleCount 的点应保留并参与计算，实际 Δ %v", row.Delta)
+	}
+}
+
+func TestRankTrendsDropsOutOfRangeMetricValues(t *testing.T) {
+	points := []TrendPoint{
+		trendPointOf("2026-12-26", 50, 0, 0.10),
+		trendPointOf("2026-12-27", 52, 3.0, 0.10),
+		trendPointOf("2026-12-28", 54, 3.0, 0.10),
+		trendPointOf("2026-12-29", 120, 4.0, 0.20),
+		trendPointOf("2026-12-30", 60, 4.0, 0.20),
+		trendPointOf("2026-12-31", 64, 4.0, 0.20),
+	}
+	res := CompTrendsResult{Comps: []CompTrend{trendCompOf("158", "越界阵容", points)}}
+	place := trendRowOf(t, RankTrends(res, TrendMetricPlace), "越界阵容")
+	if place.Placement != 4 {
+		t.Fatalf("均排均值应为 4，实际 %v", place.Placement)
+	}
+	if place.Delta != -1 {
+		t.Fatalf("越界均排 0 不应参与均值，Δ 应为 -1，实际 %v", place.Delta)
+	}
+	top4 := trendRowOf(t, RankTrends(res, TrendMetricTop4), "越界阵容")
+	if top4.Top4 != 62 {
+		t.Fatalf("越界前四率 120 不应参与均值，应为 62，实际 %v", top4.Top4)
+	}
+	if top4.Delta != 10 {
+		t.Fatalf("前四率 Δ 应为 10，实际 %v", top4.Delta)
 	}
 }
 

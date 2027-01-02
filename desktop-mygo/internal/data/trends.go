@@ -16,6 +16,11 @@ const (
 const (
 	trendWindowDays      = 3
 	trendMinWindowPoints = 6
+	trendMinSampleCount  = 10
+	trendPlaceMin        = 1
+	trendPlaceMax        = 8
+	trendRateMin         = 0
+	trendRateMax         = 100
 	compTrendWorkers     = 6
 )
 
@@ -99,20 +104,38 @@ func trendSortedPoints(points []TrendPoint) []TrendPoint {
 	return out
 }
 
+func trendPointValid(point TrendPoint) bool {
+	if point.SampleCount.Valid && point.SampleCount.Value < trendMinSampleCount {
+		return false
+	}
+	return true
+}
+
+func trendFilterPoints(points []TrendPoint) []TrendPoint {
+	out := make([]TrendPoint, 0, len(points))
+	for _, point := range points {
+		if !trendPointValid(point) {
+			continue
+		}
+		out = append(out, point)
+	}
+	return out
+}
+
 func trendPointMetric(point TrendPoint, metric string) (float64, bool) {
 	switch metric {
 	case TrendMetricPick:
-		if !point.PlayRate.Valid {
+		if !point.PlayRate.Valid || point.PlayRate.Value < trendRateMin {
 			return 0, false
 		}
 		return point.PlayRate.Value * 100, true
 	case TrendMetricPlace:
-		if !point.AvgPlacement.Valid {
+		if !point.AvgPlacement.Valid || point.AvgPlacement.Value < trendPlaceMin || point.AvgPlacement.Value > trendPlaceMax {
 			return 0, false
 		}
 		return point.AvgPlacement.Value, true
 	}
-	if !point.Top4Rate.Valid {
+	if !point.Top4Rate.Valid || point.Top4Rate.Value < trendRateMin || point.Top4Rate.Value > trendRateMax {
 		return 0, false
 	}
 	return point.Top4Rate.Value, true
@@ -152,7 +175,7 @@ func trendWindows(points []TrendPoint) ([]TrendPoint, []TrendPoint) {
 func RankTrends(res CompTrendsResult, metric string) []TrendRow {
 	rows := make([]TrendRow, 0, len(res.Comps))
 	for _, comp := range res.Comps {
-		points := trendSortedPoints(comp.Points)
+		points := trendFilterPoints(trendSortedPoints(comp.Points))
 		if len(points) == 0 {
 			continue
 		}
