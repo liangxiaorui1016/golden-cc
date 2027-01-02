@@ -48,8 +48,44 @@ export function goComps() {
   route.set({ name: "comps" });
 }
 
+const compBack = signal<Route | null>(null);
+
+const backLabels: Record<Route["name"], string> = {
+  home: "总览",
+  comps: "阵容排行",
+  comp: "阵容排行",
+  explorer: "数据检索",
+  official: "推荐阵容",
+  "official-detail": "推荐阵容",
+  "hex-detail": "海克斯",
+  news: "公告",
+  "news-detail": "公告",
+  changes: "版本变动",
+  favorites: "我的收藏",
+  profile: "登录",
+  stats: "资料库",
+  "ai-skills": "Skills",
+  "ai-mcp": "MCP",
+  about: "关于",
+  settings: "设置",
+  "equip-quick": "装备速查",
+  overlay: "悬浮窗",
+};
+
 export function openComp(compId: string, gameVersion: string, title: string) {
+  if (route().name !== "comp") compBack.set(route());
   route.set({ name: "comp", compId, gameVersion, title });
+}
+
+export function compBackLabel() {
+  const back = compBack();
+  return `返回${backLabels[back ? back.name : "comps"]}`;
+}
+
+export function backFromComp() {
+  const back = compBack();
+  compBack.set(null);
+  route.set(back ?? { name: "comps" });
 }
 
 export function goExplorer() {

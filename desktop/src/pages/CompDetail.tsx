@@ -26,7 +26,7 @@ import { CompBattleBuilds, CompTrend, Roster } from "../components/DetailExtra";
 import { CompEquipStats, CompHeroStats, CompHexStats } from "../components/DetailSections";
 import { boardUnitsFromComp, compTraitPicture } from "../components/compView";
 import { isFavoriteComp, toggleFavoriteComp } from "../favorites";
-import { goComps } from "../store";
+import { backFromComp, compBackLabel } from "../store";
 import { PageEnter } from "../ui/PageEnter";
 
 function avgTone(value: number | null | undefined): "default" | "up" | "down" {
@@ -82,8 +82,8 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
           variant="ghost"
           iconOnly
           icon="chevron-left"
-          accessibilityLabel="返回阵容排行"
-          onPress={goComps}
+          accessibilityLabel={compBackLabel()}
+          onPress={backFromComp}
         />
         <View class="min-w-0 flex-1 gap-0.5">
           <View class="flex-row items-center gap-2">

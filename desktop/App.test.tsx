@@ -80,6 +80,62 @@ test("阵容详情：站位、关键指标、名次分布、阵容码与补充�
   await app.waitFor("role:button[查看琴女17]");
 });
 
+test("阵容详情返回：阵容排行与我的收藏来源的文案与去向", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+
+  await app.press("role:button[查看琴女17]");
+  await app.waitFor("站位棋盘");
+  await app.press("label:收藏阵容");
+  await app.waitFor("已收藏");
+  await app.press("label:返回阵容排行");
+  await app.waitFor("3 套阵容");
+  await app.waitFor("role:button[查看琴女17]");
+
+  await app.press("role:button[我的收藏]");
+  await app.waitFor("已收藏 1 套阵容");
+  await app.press("label:查看收藏阵容琴女17");
+  await app.waitFor("站位棋盘");
+  await app.press("label:返回我的收藏");
+  await app.waitFor("已收藏 1 套阵容");
+  await app.waitFor("收藏的阵容");
+
+  await app.press("label:取消收藏琴女17");
+  await app.waitFor("还没有收藏阵容。打开阵容详情，点右上角「收藏」即可保存。");
+});
+
+test("阵容详情返回：总览与数据检索来源的文案与去向", async () => {
+  const app = await open("./App.tsx", openOptions);
+  await app.waitFor("琴女17");
+
+  await app.press("role:button[总览]");
+  await app.waitFor("当前版本强势阵容");
+  await app.press("role:button[查看琴女17]");
+  await app.waitFor("站位棋盘");
+  await app.press("label:返回总览");
+  await app.waitFor("赛季概览");
+  await app.waitFor("当前版本强势阵容");
+
+  await app.press("label:打开数据检索");
+  await app.waitFor("检索条件");
+  await app.waitFor("从手牌开始反查");
+  await app.waitFor("label:选择英雄", { timeout: 15000 });
+  await app.wait(400);
+  await app.press("label:选择英雄");
+  await app.waitFor("娑娜", { timeout: 15000 });
+  await app.wait(200);
+  await app.press("娑娜");
+  await app.keyboard.press("escape");
+  await app.waitFor("已选 1 项 · 多条件为「同时满足」", { timeout: 10000 });
+  await app.press("role:button[开始检索]");
+  await app.waitFor("命中阵容");
+  await app.press("role:button[查看琴女17]");
+  await app.waitFor("站位棋盘");
+  await app.press("label:返回数据检索");
+  await app.waitFor("检索条件");
+  await app.waitFor("从手牌开始反查");
+});
+
 test("推荐阵容：列表 → 详情 → 切换阶段 → 复制阵容码 → 返回", async () => {
   const app = await open("./App.tsx", openOptions);
   await app.waitFor("琴女17");
