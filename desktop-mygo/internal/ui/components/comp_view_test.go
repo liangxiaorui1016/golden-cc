@@ -197,6 +197,44 @@ func TestWithBoardPositionsIgnoresUnitsWithoutID(t *testing.T) {
 	}
 }
 
+func TestBoardUnitsFromCompTftUsesPositionCells(t *testing.T) {
+	useTftPlatform(t)
+	comp := data.CompDetail{
+		CompSummary: data.CompSummary{
+			CompID: "t1",
+			Name:   "K/DA 大触打击乐 花式射手 德莱文",
+			Heroes: []data.HeroRef{
+				{ID: "100587", HeroID: "100587", HeroName: "德莱文", Price: data.Num(3), IsCarry: true, IsCore: true},
+				{ID: "100604", HeroID: "100604", HeroName: "卡莎", Price: data.Num(4), IsCore: true},
+				{ID: "100649", HeroID: "100649", HeroName: "崔斯特", Price: data.Num(5), IsCore: true},
+				{ID: "100584", HeroID: "100584", HeroName: "布隆", Price: data.Num(1), IsCore: true},
+			},
+		},
+	}
+	cells := data.TftPositionCells(data.TftCompPositionResult{
+		Positions: []data.TftChampionPosition{
+			{HeroID: "100587", Spots: []data.TftPositionSpot{{Rank: data.Num(1), X: data.Num(7), Y: data.Num(1), UseRate: data.Num(34.81)}}},
+		},
+		FinalPositions: []data.TftFinalPosition{
+			{HeroID: "100604", X: data.Num(6), Y: data.Num(1)},
+			{HeroID: "100649", X: data.Num(2), Y: data.Num(4)},
+		},
+	})
+	units := WithBoardPositions(BoardUnitsFromComp(comp, nil), cells)
+	want := []string{"4,7", "4,6", "1,2", "1,1"}
+	if len(units) != len(want) {
+		t.Fatalf("units = %d, want %d", len(units), len(want))
+	}
+	for index, position := range want {
+		if units[index].Position != position {
+			t.Fatalf("unit %s position = %q, want %q (%+v)", units[index].Name, units[index].Position, position, units)
+		}
+	}
+	if units[0].ID != "100587" || units[0].Name != "德莱文" || !units[0].IsCarry {
+		t.Errorf("unit 0 = %+v", units[0])
+	}
+}
+
 func useTftPlatform(t *testing.T) {
 	t.Helper()
 	data.SetPlatformSource(func() data.Platform { return data.PlatformTft })

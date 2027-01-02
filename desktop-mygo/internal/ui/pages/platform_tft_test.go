@@ -78,6 +78,17 @@ const tftFixtureDetail = `{"result":0,"data":{
 "sub_trait_list":[{"trait_id":"10560","chess_num":"2"}],"main_c_chess":"100602",
 "use_num":"200","avg_rank":"2.2","top_4_rate":"0.7","top_1_rate":"0.25","rank":"1"}]}]}}`
 
+const tftFixturePosition = `{"result":0,"data":{
+"dtstatdate":"20270101","period":"20270101","v_version_id":"",
+"content_pos_data":[{"chess_id":"100593","position_data":[
+{"AssignedBy":0,"position":{"x":"2","y":"4"},"rank":"1","score":"0.643213","use_rate":"0.332578","win_rate":"0.330739"},
+{"AssignedBy":0,"position":{"x":"5","y":"4"},"rank":"2","score":"0.498448","use_rate":"0.205759","win_rate":"0.334906"}]}],
+"final_pos_data":[{"chess_id":"100593","rank":1,"score":0.338552,"x":"2","y":"4"},
+{"chess_id":"100602","rank":1,"score":0.18444,"x":"7","y":"1"}],
+"excessive_content_data":[{"degree":"3","lineup":["100593","100602"],"use_rate":"0.044796","win_rate":"0.5038",
+"equip_data":[],"final_pos_data":[{"chess_id":"100602","rank":1,"score":0.18444,"x":"7","y":"1"}],
+"pos_data":[{"chess_id":"100602","position_data":[{"AssignedBy":0,"position":{"x":"7","y":"1"},"rank":"1","score":"0.18444","use_rate":"0.5","win_rate":"0.4"}]}]}]}}`
+
 const tftFixtureLineupDetail = `{\"line_name\":\"【爵士95】\",\"line_tag\":\"运营\",\"hero_location\":[{\"hero_id\":\"100593\",\"location\":\"1,3\"},{\"hero_id\":\"100602\",\"location\":\"4,2\"}]}`
 
 const tftFixtureLineups = `{"time":"2026-12-20 10:00:00","lineup_list":[
@@ -207,6 +218,7 @@ func newTftPageStub(t *testing.T) *tftPageStub {
 	stub.setAlias("tft_equip_rank", `{"result":0,"data":[{"avg_rank":"3.5","item_id":"DA_Deathblade","build_rate":"0.5","build_s":"1000","top4_cnt":"600","top1_cnt":"200"}]}`)
 	stub.setAlias("tft_trait_rank", `{"result":0,"data":[{"avg_rank":"3.0","trait_id":"10516,2","trait_rate":"0.4","trait_s":"1000","top4_cnt":"600","top1_cnt":"150"}]}`)
 	stub.setAlias("tft_lineup_all_detail", tftFixtureDetail)
+	stub.setAlias("tft_lineup_position", tftFixturePosition)
 	return stub
 }
 
@@ -313,6 +325,77 @@ func TestTftCompDetailShowsCloudDetail(t *testing.T) {
 	waitText(t, tester, "烬")
 	if tester.HasText("阵容详情加载失败") {
 		t.Errorf("云顶阵容详情加载失败, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompDetailBoardPlacesHeroesByPosition(t *testing.T) {
+	newTftPageStub(t)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitFor(t, tester, func() bool {
+		tank, ok := tester.Find("预览加里奥")
+		if !ok {
+			return false
+		}
+		carry, ok := tester.Find("预览烬")
+		if !ok {
+			return false
+		}
+		return carry.Y > tank.Y && carry.X > tank.X
+	})
+	tank, ok := tester.Find("预览加里奥")
+	if !ok {
+		t.Fatalf("站位棋盘没有加里奥，texts %q", tester.Texts())
+	}
+	carry, ok := tester.Find("预览烬")
+	if !ok {
+		t.Fatalf("站位棋盘没有烬，texts %q", tester.Texts())
+	}
+	if carry.Y <= tank.Y {
+		t.Fatalf("烬应在加里奥下方（第 4 排 vs 第 1 排）：烬 %+v，加里奥 %+v", carry, tank)
+	}
+	if carry.X <= tank.X {
+		t.Fatalf("烬应在加里奥右侧（第 7 列 vs 第 2 列）：烬 %+v，加里奥 %+v", carry, tank)
+	}
+}
+
+func TestTftCompDetailBoardFallsBackToFormation(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setAlias("tft_lineup_position", `{"result":101,"err_msg":"白名单未放开"}`)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitFor(t, tester, func() bool {
+		tank, ok := tester.Find("预览加里奥")
+		if !ok {
+			return false
+		}
+		carry, ok := tester.Find("预览烬")
+		if !ok {
+			return false
+		}
+		return carry.Y == tank.Y && carry.X > tank.X
+	})
+	tank, ok := tester.Find("预览加里奥")
+	if !ok {
+		t.Fatalf("站位接口失败后加里奥没上盘，texts %q", tester.Texts())
+	}
+	carry, ok := tester.Find("预览烬")
+	if !ok {
+		t.Fatalf("站位接口失败后烬没上盘，texts %q", tester.Texts())
+	}
+	if carry.Y != tank.Y {
+		t.Fatalf("默认阵型应把两个英雄排在第 1 排：烬 %+v，加里奥 %+v", carry, tank)
+	}
+	if carry.X <= tank.X {
+		t.Fatalf("默认阵型应按顺序补位：烬 %+v，加里奥 %+v", carry, tank)
 	}
 }
 

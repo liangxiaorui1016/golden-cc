@@ -199,12 +199,18 @@ func compStatStrip(comp data.CompDetail) ui.Element {
 	}})
 }
 
-func compBoardPanel(comp data.CompDetail, season *data.OfficialSeason) ui.Element {
+func compBoardPanel(comp data.CompDetail, season *data.OfficialSeason, positions *resource[map[string]string]) ui.Element {
 	return compPanel(0, 0, 12, func() {
 		components.SectionHeader(components.SectionHeaderProps{Title: "站位棋盘"})
-		components.Board(components.BoardProps{
-			Units:  components.BoardUnitsFromComp(comp, season),
-			Season: season,
+		ui.DynamicOn(func() asyncKey[map[string]string] { return asyncKeyOf(positions) }, func(key asyncKey[map[string]string]) {
+			var cells map[string]string
+			if key.Value != nil {
+				cells = *key.Value
+			}
+			components.Board(components.BoardProps{
+				Units:  components.WithBoardPositions(components.BoardUnitsFromComp(comp, season), cells),
+				Season: season,
+			})
 		})
 		ui.Text("描边表示费用 · 角标为推荐装备").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
 	})
@@ -817,6 +823,9 @@ func CompDetail(a *app.App) ui.Element {
 		pieces, err := compDetailPieces(ctx, compID, gameVersion)
 		return pieces.Trend, err
 	})
+	position := newResource(func(ctx context.Context) (map[string]string, error) {
+		return compDetailPositions(ctx, compID)
+	})
 	copyCode := func() {
 		comp := compDetailValue(detail.loaded())
 		if comp == nil || comp.GameCode == "" {
@@ -880,12 +889,12 @@ func CompDetail(a *app.App) ui.Element {
 			compDetailHeader(current, title, backLabel, back, copyCode, favorite)
 		})
 		ui.DynamicOn(func() compDetailKey { return state() }, func(current compDetailKey) {
-			compDetailState(current, copyCode, detail.reload, season, heroes, hexes, equips, builds, trend)
+			compDetailState(current, copyCode, detail.reload, season, heroes, hexes, equips, builds, trend, position)
 		})
 	})
 }
 
-func compDetailState(current compDetailKey, copyCode func(), reload func(), season *resource[*data.OfficialSeason], heroes *resource[data.CompHeroesPiece], hexes *resource[data.CompHexesPiece], equips *resource[data.CompEquipsPiece], builds *resource[[]data.BattleBuildGroup], trend *resource[data.CompTrendPiece]) {
+func compDetailState(current compDetailKey, copyCode func(), reload func(), season *resource[*data.OfficialSeason], heroes *resource[data.CompHeroesPiece], hexes *resource[data.CompHexesPiece], equips *resource[data.CompEquipsPiece], builds *resource[[]data.BattleBuildGroup], trend *resource[data.CompTrendPiece], position *resource[map[string]string]) {
 	if current.DetailErr != nil {
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Padding(16, 24, 0, 24))).Children(func() {
 			pageAlert("阵容详情加载失败", current.DetailErr, reload)
@@ -905,7 +914,7 @@ func compDetailState(current compDetailKey, copyCode func(), reload func(), seas
 		})
 		return
 	}
-	compDetailBody(*current.Detail, current.Season, copyCode, season, heroes, hexes, equips, builds, trend)
+	compDetailBody(*current.Detail, current.Season, copyCode, season, heroes, hexes, equips, builds, trend, position)
 }
 
 type compDetailKey struct {
@@ -962,7 +971,18 @@ func compDetailPieces(ctx context.Context, compID string, gameVersion string) (d
 	return result.Pieces, nil
 }
 
-func compDetailBody(comp data.CompDetail, season *data.OfficialSeason, copyCode func(), seasonRes *resource[*data.OfficialSeason], heroes *resource[data.CompHeroesPiece], hexes *resource[data.CompHexesPiece], equips *resource[data.CompEquipsPiece], builds *resource[[]data.BattleBuildGroup], trend *resource[data.CompTrendPiece]) {
+func compDetailPositions(ctx context.Context, compID string) (map[string]string, error) {
+	if !platformTft() || compID == "" {
+		return nil, nil
+	}
+	result, err := data.PlatformCompPosition(ctx, data.PlatformQuery{}, compID)
+	if err != nil {
+		return nil, err
+	}
+	return data.TftPositionCells(result), nil
+}
+
+func compDetailBody(comp data.CompDetail, season *data.OfficialSeason, copyCode func(), seasonRes *resource[*data.OfficialSeason], heroes *resource[data.CompHeroesPiece], hexes *resource[data.CompHexesPiece], equips *resource[data.CompEquipsPiece], builds *resource[[]data.BattleBuildGroup], trend *resource[data.CompTrendPiece], position *resource[map[string]string]) {
 	ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
 		ui.Column().Style(s.Of(
 			s.Width(s.Fill),
@@ -975,7 +995,7 @@ func compDetailBody(comp data.CompDetail, season *data.OfficialSeason, copyCode 
 			compStatStrip(comp)
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16), s.Align(s.Start))).Children(func() {
 				ui.Column().Style(s.Of(s.MinWidth(420), s.Grow(1), s.Gap(16))).Children(func() {
-					compBoardPanel(comp, season)
+					compBoardPanel(comp, season, position)
 					compRosterPanel(comp, season)
 				})
 				ui.Column().Style(s.Of(s.Width(288), s.NoShrink(true), s.Gap(16))).Children(func() {
