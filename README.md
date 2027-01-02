@@ -154,7 +154,7 @@ cd /e/workspace/golden-cc
 | `tft hero [名称] [--limit]` | `tft_hero_rank`（+`tft_hero_ranking`） | 英雄排行；命中唯一英雄时附近 10 日趋势 |
 | `tft equip [名称] [--limit]` | `tft_equip_rank`（+`tft_equip_ranking`） | 装备排行；命中唯一装备时附趋势 |
 | `tft trait [名称] [--limit]` | `tft_trait_rank` | 羁绊排行 |
-| `tft augment` | `tft_augment_rank` | 该接口恒返回 `result=101`，只报「访问受限」，不伪造数据 |
+| `tft augment [--limit --date --version --refresh]` | 自算：`tft_match_overview` + `augment` 筛选 | 强化符文排行：按 `hex.js` 的每个强化符文 key 逐个查对局概览，均排升序；首次约 9 分钟，带断点续跑与 24 小时缓存 |
 | `tft static champions/equips/hexes/traits [--search --limit]` | `chess.js` / `equip.js` / `hex.js` / `job.js`+`race.js` | 官方静态表 |
 | `tft mcp` | — | 启动 stdio MCP 服务器（同 `tft-mcp`） |
 
@@ -163,11 +163,41 @@ cd /e/workspace/golden-cc
 ## 限制与口径
 
 - **B 组统计接口的 `tier` 只接受空值**（等于全部段位）：`overview/comps/hero/equip/trait` 的 `--tier` 只允许空（或 `all` / `255`），其它值直接报错而不是静默返回全部。按段位过滤请用 A 组的 `tier_part`：`groups` 与 `comp` 的 `--tier`（`255` 全部 / `0` 大师+ / `1` 钻石+ / `2` 黄金铂金翡翠 / `3` 黄金以下）。
-- **`tft_augment_rank` 恒 101**（`not in white list`）：CLI 与 MCP 都只返回受限错误。
+- **`tft_augment_rank` 官方接口恒 101**（`not in white list`）：不伪造数据，改为自算（见下节「强化符文排行（自算）」）。`service.augment_stats` 保留为官方接口的受限探测，CLI 与 MCP 走 `service.augment_rank`。
 - **`tft comp` 四项参数必须同时给出**（`--champions` / `--traits` / `--carry` / `--minors`，即 `champion_content_id` / `main_traits_id` / `mc_champion_id` / `minor_traits_id`）。缺任一项会报错，不做猜测；最省事的用法是从 `tft comps` / `tft groups` 输出的 `params` 行直接拷贝。
 - **日期与版本**：`--date` 为 `YYYY-MM-DD`，默认当天；`--version` 缺省取最新统计版本。显式指定的日期若不在该版本区间内直接报错；**什么都不指定且当天不在任何版本区间时**，回退到最新版本的 `endDate`，并在文本输出首行打印 `提示: …`、JSON/MCP 里带 `note` 字段。
 - **缓存与节流**：默认缓存 `%LOCALAPPDATA%\tft-cli\cache`（`TFT_CACHE_DIR` 覆盖，`TFT_NO_CACHE=1` 关闭），写盘走临时文件 + `os.replace`；`--no-cache` 不读不写，`--refresh` 忽略旧值重新请求，`--cache-ttl N` 对各条目的固定 TTL 取较小值（`0` 等于每次都重新请求）。同进程两次请求间隔 ≥1s（`TFT_MIN_INTERVAL` 可调），失败按 429/5xx 与网络错误重试 2 次。
 - 未接入 `tft_trait_strength_trend` 与 `tft_excessive_lineup_matchup`（响应语义未确认）。
+
+## 强化符文排行（自算）
+
+`tft_augment_rank` 官方接口匿名恒 `101`，所以改用已有观测口径自算：
+
+1. 读 `hex.js` 拿到当前赛季全部 `DA_*` 强化符文（s19 共 361 个，带中文名、品质 `type`、图标 `imgUrl`）；
+2. 先查一次**无筛选**的同窗口 `tft_match_overview`，`total_games` 作为全量分母；
+3. 再按每个强化符文 key 逐个查同窗口 `tft_match_overview`，`req_params.filterOptions` 传 `[{"type":"augment","key":"DA_XXXX"}]`；
+4. 行动字段对齐官方 `augment_rank`：`augment_id`、`aug_s`（= 该符文的 `total_games`）、`top4_rate`（= `top4_cnt/aug_s`）、`top1_rate`（= `top1_cnt/aug_s`）、`avg_rank`、`aug_rate`（= `aug_s/全量 total_games`），另加 `name` / `rarity` / `icon`；均排升序，`aug_s=0` 的行过滤掉。
+
+```bash
+./tft.cmd augment --limit 10              # 首次会联网扫描，约 9 分钟
+./tft.cmd --json augment --limit 0        # 全部行（JSON 走 stdout，进度走 stderr）
+./tft.cmd augment --refresh --date 2027-01-01   # 强制重建
+```
+
+文本输出样例：
+
+```
+版本 19.2.6202275 日期 2027-01-01 强化符文排行（自算） | 全量样本 417839 | 扫描 361 个 | 有效 … 个 | 显示 10 个
+#  强化符文    品质  均排   前四率  登顶率  登场率  样本
+-  ----------  ----  -----  ------  ------  ------  -----
+1  高级贷款    2     4.289  54.3%   14.2%   1.28%   5348
+```
+
+（示意：`全量样本 417839` 与 `高级贷款` 那一行的 `aug_s=5348`、`avg_rank=4.289`、`aug_rate=5348/417839≈1.28%` 取自真实接口的单点冒烟；`有效 … 个` 是完整扫描跑完才有的计数。）
+
+- **耗时与进度**：单个 key 响应约 370B、间隔 ≥1s（沿用 `http.py` 的统一节流与重试），361 个约 9 分钟。构建过程每 20 个在 stderr 打一行 `进度 40/361` 并落盘一次；异常中断也会先把已取到的部分写盘。
+- **断点续跑**：部分结果落在缓存目录的 `augment\<版本>-<日期>.json`（`TFT_CACHE_DIR` 下），键是强化符文 key。中断后重跑自动跳过已取的 key，进度从已完成处继续；整个文件 24 小时内有效（每次落盘都会刷新时间戳），过期或 `--refresh` 则重建。
+- **MCP 的慢处理**：`tft_augment_stats` 默认**只读本地缓存**（`build=false`），命中就秒回，默认最多 50 行（`limit` 可调，`0` 为全部）；缓存缺失或没构建完时直接返回错误并提示先跑 `tft augment`，不在工具调用里闷头跑 9 分钟。要重建必须显式传 `refresh=true`（会真的联网扫描全部 361 个，慎用）。
 
 ## MCP（tft）
 
@@ -188,3 +218,5 @@ stdio、换行分隔 JSON-RPC 2.0（无第三方依赖）。共 15 个工具：
 ```
 
 `tools/call` 前按 `inputSchema` 校验参数：缺必填项、类型不符、布尔值不是 `true/false`（或 `1/0`、`yes/no`）都直接返回 `isError: true` 并以文本说明；`tft_comp` 的四项参数同样是必需的。工具内部异常一律转成 `isError: true` 文本，不让进程退出。
+
+`tft_augment_stats` 是自算的强化符文排行（`version` / `date` / `limit` 默认 50 / `refresh`）：默认只读 `tft augment` 构建好的本地缓存，缓存没有就返回「请先运行 `tft augment`」的错误文本，不会在工具调用里跑 9 分钟；只有显式 `refresh=true` 才会联网重建。

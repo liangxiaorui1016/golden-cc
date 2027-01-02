@@ -262,14 +262,14 @@ def test_cli_static_text_render(monkeypatch):
     assert "烬" in result.output
 
 
-def test_cli_augment_reports_restricted(monkeypatch):
+def test_cli_augment_reports_error(monkeypatch):
     def boom(*args, **kwargs):
-        raise ParamError("tft_augment_rank 访问受限（result=101）")
+        raise ParamError("强化符文排行尚未构建")
 
-    monkeypatch.setattr(service, "augment_stats", boom)
+    monkeypatch.setattr(service, "augment_rank", boom)
     result = CliRunner().invoke(cli, ["augment"])
     assert result.exit_code == 1
-    assert "访问受限" in result.output
+    assert "尚未构建" in result.output
 
 
 @pytest.mark.parametrize("command", ["status", "info"])

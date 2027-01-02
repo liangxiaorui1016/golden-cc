@@ -363,6 +363,39 @@ def _render_rank_rows(data: dict[str, Any], kind: str) -> str:
     return "\n".join(lines)
 
 
+def _render_augments(data: dict[str, Any]) -> str:
+    rows = []
+    for i, row in enumerate(data.get("rows") or [], 1):
+        rows.append(
+            [
+                i,
+                row.get("name") or row.get("augment_id"),
+                row.get("rarity"),
+                fnum(row.get("avg_rank"), 3),
+                fpct(row.get("top4_rate")),
+                fpct(row.get("top1_rate")),
+                fpct(row.get("aug_rate"), 2),
+                row.get("aug_s"),
+            ]
+        )
+    head = (
+        f"版本 {data.get('version')} 日期 {data.get('date')} 强化符文排行（自算）"
+        f" | 全量样本 {data.get('totalGames')} | 扫描 {data.get('scanned')} 个"
+        f" | 有效 {data.get('total')} 个 | 显示 {data.get('count')} 个"
+    )
+    return head + "\n" + render_table(
+        ["#", "强化符文", "品质", "均排", "前四率", "登顶率", "登场率", "样本"],
+        rows,
+    )
+
+
+def _augment_progress(done: int, total: int) -> None:
+    if done <= 0:
+        click.echo(f"开始扫描 {total} 个强化符文，每个约 1.15s，每 20 个报一次进度并落盘", err=True)
+        return
+    click.echo(f"进度 {done}/{total}", err=True)
+
+
 def _render_static(data: dict[str, Any]) -> str:
     rows = []
     kind = data.get("kind")
@@ -554,11 +587,34 @@ def mcp_cmd(state: State) -> None:
     mcp.serve(cache=state.cache)
 
 
-@cli.command("augment", help="强化符文排行（掌盟接口受限，仅暴露错误提示）")
+@cli.command(
+    "augment",
+    help=(
+        "强化符文排行（自算：tft_match_overview + augment 筛选）；\n\n"
+        "tft_augment_rank 官方接口恒 101，改为按 hex.js 的每个强化符文 key 逐个查对局概览，\n"
+        "全量分母取同窗口无筛选的对局概览。首次扫描 361 个约 9 分钟（1.15s/个），\n"
+        "每 20 个报一次进度并落盘，中断后重跑自动续跑；结果缓存 24 小时，--refresh 强制重建。"
+    ),
+)
 @click.option("--version", "version", default=None, metavar="V", help="统计版本，默认最新")
 @click.option("--date", "day", default=None, metavar="YYYY-MM-DD", help="统计日期，默认当天")
+@click.option("--limit", type=int, default=20, show_default=True, metavar="N", help="显示条数，0 为全部")
+@click.option("--refresh", "augment_refresh", is_flag=True, help="忽略已有扫描缓存，强制重建（约 9 分钟）")
 @click.pass_obj
 @guard
-def augment_cmd(state: State, version: str | None, day: str | None) -> None:
-    data = service.augment_stats(state.cache, version=version, day=day, tier=None, limit=None)
-    _emit(state, data, lambda d: render_table(["id"], [[r.get("rune_id")] for r in d.get("rows") or []]))
+def augment_cmd(
+    state: State,
+    version: str | None,
+    day: str | None,
+    limit: int,
+    augment_refresh: bool,
+) -> None:
+    data = service.augment_rank(
+        state.cache,
+        version=version,
+        day=day,
+        limit=limit,
+        refresh=augment_refresh,
+        progress=_augment_progress,
+    )
+    _emit(state, data, _render_augments)
