@@ -24,6 +24,10 @@ import { SettingsPage } from "./src/pages/SettingsPage";
 import { EquipQuickPage } from "./src/pages/EquipQuickPage";
 import { OverlayPage } from "./src/pages/OverlayPage";
 import { currentRoute, initAppearance } from "./src/store";
+import { debugMode, initDebugMode } from "./src/debug/mode";
+import { DebugLayer } from "./src/debug/DebugLayer";
+import { rootMouseLeave, rootMouseMove, rootMouseUp } from "./src/debug/session";
+import { initAnnotations } from "./src/debug/store";
 import { loadFavorites } from "./src/favorites";
 import { initProfile } from "./src/profile";
 import { initArtwork } from "./src/data/artwork";
@@ -173,7 +177,12 @@ function App() {
     void registerHotkeys();
   });
   return (
-    <View class="min-h-0 flex-1 flex-col bg-background">
+    <View
+      class="min-h-0 flex-1 flex-col bg-background"
+      onMouseMove={rootMouseMove}
+      onMouseUp={rootMouseUp}
+      onMouseLeave={rootMouseLeave}
+    >
       <AppTitleBar />
       <View class="min-h-0 min-w-0 flex-1 flex-row">
         <Sidebar />
@@ -182,6 +191,7 @@ function App() {
         </View>
         <Toaster />
       </View>
+      {debugMode() ? <DebugLayer /> : null}
     </View>
   );
 }
@@ -190,6 +200,8 @@ void loadFavorites();
 void initProfile();
 void initArtwork();
 void initAppearance();
+void initDebugMode();
+void initAnnotations();
 
 mount(() => (
   <Window

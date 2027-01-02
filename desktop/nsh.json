@@ -37,6 +37,8 @@
     },
     "openUrl": { "schemes": ["https"] },
     "clipboard": true,
+    "fs": { "read": ["."], "write": ["."] },
+    "process": { "execute": ["git", "nsh"], "env": ["RUSTUP_TOOLCHAIN", "RUSTC_WRAPPER", "INCLUDE", "LIB", "LIBPATH"] },
     "windows": {
       "kinds": ["normal", "dialog", "panel", "popup", "overlay"],
       "levels": ["floating"],

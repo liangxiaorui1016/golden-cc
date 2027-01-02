@@ -133,6 +133,10 @@ export function goOverlay() {
   route.set({ name: "overlay" });
 }
 
+export function goRoute(next: Route) {
+  route.set(next);
+}
+
 export type Appearance = "system" | "light" | "dark";
 
 const APPEARANCE_KEY = "appearance";

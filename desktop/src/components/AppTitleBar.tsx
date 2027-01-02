@@ -3,6 +3,7 @@ import { Image, signal, View, type JSX } from "nsh";
 import { Button, Icon } from "nsh-ui";
 import { TitleBar } from "nsh/base";
 import { currentWindow, windowState } from "nsh/desktop";
+import { DebugControls } from "../debug/DebugControls";
 import logo from "../../assets/jcc-logo.png";
 import { sidebarCollapsed, toggleSidebar } from "../store";
 
@@ -66,7 +67,9 @@ export function AppTitleBar() {
         </Button>
       </View>
 
-      <View class="min-w-0 flex-1" />
+      <View testID="titlebar-space" class="min-w-0 flex-1" />
+
+      <DebugControls />
 
       <View class="flex-row items-stretch">
         <ControlButton control="minimize" label="最小化">
