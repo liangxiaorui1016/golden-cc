@@ -200,8 +200,12 @@ func aiCountText(value Number) string {
 }
 
 func AiRankOrder(comps []CompSummary) []CompSummary {
-	out := make([]CompSummary, len(comps))
-	copy(out, comps)
+	out := make([]CompSummary, 0, len(comps))
+	for _, comp := range comps {
+		if CompEnoughSamples(comp) {
+			out = append(out, comp)
+		}
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		left := out[i]
 		right := out[j]

@@ -467,3 +467,22 @@ func TestStarMarksFormatting(t *testing.T) {
 		t.Errorf("nil stat marks = %v", none)
 	}
 }
+
+func TestRankAndFavoriteListsSkipShortSamples(t *testing.T) {
+	comps := []data.CompSummary{
+		{CompID: "910", Name: "九场阵容", SampleCount: data.Num(9)},
+		{CompID: "911", Name: "十场阵容", SampleCount: data.Num(10)},
+	}
+	rank := RankList(comps, "19.2d")
+	if len(rank) != 1 || rank[0].CompID != "911" {
+		t.Fatalf("rank list = %+v", rank)
+	}
+	nine, ten := 9.0, 10.0
+	favorites := FavoriteList([]app.FavoriteComp{
+		{CompID: "910", GameVersion: "19.2d", Name: "九场阵容", SampleCount: &nine},
+		{CompID: "911", GameVersion: "19.2d", Name: "十场阵容", SampleCount: &ten},
+	})
+	if len(favorites) != 1 || favorites[0].CompID != "911" {
+		t.Fatalf("favorites = %+v", favorites)
+	}
+}

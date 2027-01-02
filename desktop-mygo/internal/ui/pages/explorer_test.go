@@ -16,6 +16,8 @@ const fixtureExplorerResult = `{"overview":{"battleCount":21613,"avgPlacement":3
 
 const fixtureExplorerEmpty = `{"overview":{"battleCount":0},"comps":[]}`
 
+const fixtureExplorerShort = `{"overview":{"battleCount":21613,"avgPlacement":3.82,"top4Rate":58.41,"topRate":21.35},"comps":[` + fixtureCompNine + `,` + fixtureCompTen + `]}`
+
 type explorerRecorder struct {
 	routes map[string]stubReply
 	body   string
@@ -105,6 +107,27 @@ func TestExplorerSearchFlow(t *testing.T) {
 	waitGone(t, tester, "琴女17")
 	waitText(t, tester, "已选 0 项 · 多条件为「同时满足」")
 	waitText(t, tester, "从手牌开始反查")
+}
+
+func TestExplorerHidesShortSamples(t *testing.T) {
+	routes := fixtureRoutes()
+	routes[fixtureAPI+"/explorer/query"] = stubReply{body: datajBody(fixtureExplorerShort)}
+	useExplorerNetwork(t, routes)
+	a := app.New()
+	tester := pageTester(t, func() {
+		Explorer(a)
+	})
+	waitText(t, tester, "选择英雄（可多选）")
+	explorerPick(t, tester, "选择英雄（可多选）", "娑娜")
+	waitText(t, tester, "已选 1 项 · 多条件为「同时满足」")
+	if err := tester.Click("开始检索"); err != nil {
+		t.Fatalf("start search: %v", err)
+	}
+	waitText(t, tester, "检索结果")
+	waitText(t, tester, "命中阵容")
+	waitText(t, tester, "1 套")
+	waitText(t, tester, "十场阵容")
+	waitGone(t, tester, "九场阵容")
 }
 
 func TestExplorerEmptyResult(t *testing.T) {

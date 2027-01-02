@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -152,6 +153,45 @@ func TestCompDetailBuildHeroIDFormsMatch(t *testing.T) {
 	}
 	if !bytes.Equal(render("17553"), render("7553")) {
 		t.Fatal("official id and base id render different build heroes")
+	}
+}
+
+func detailRoutesWithSamples(compID string, name string, samples string) map[string]stubReply {
+	body := strings.Replace(fixtureDetailS, `"compId":"150","name":"琴女17"`, `"compId":"`+compID+`","name":"`+name+`"`, 1)
+	body = strings.Replace(body, `"sampleCount":4471`, `"sampleCount":`+samples, 1)
+	routes := fixtureRoutes()
+	routes[detailURL(compID)] = stubReply{body: datajBody(body)}
+	routes[pieceURL(compID, "heroes")] = stubReply{body: datajBody(fixtureCompHeroes)}
+	routes[pieceURL(compID, "hexes")] = stubReply{body: datajBody(fixtureCompHexes)}
+	routes[pieceURL(compID, "equips")] = stubReply{body: datajBody(fixtureCompEquips)}
+	routes[pieceURL(compID, "battle-builds")] = stubReply{body: datajBody(fixtureCompBuilds)}
+	routes[trendURL(compID)] = stubReply{body: datajBody(fixtureCompTrend)}
+	return routes
+}
+
+func TestCompDetailShortSampleNotice(t *testing.T) {
+	useNetwork(t, detailRoutesWithSamples("910", "九场阵容", "9"))
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenComp("910", fixtureVersion, "九场阵容")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitText(t, tester, "样本不足（仅 9 场），已从榜单隐藏")
+	waitText(t, tester, "平均排名")
+	waitText(t, tester, "阵容码")
+}
+
+func TestCompDetailEnoughSamplesNoNotice(t *testing.T) {
+	useNetwork(t, detailRoutesWithSamples("911", "十场阵容", "10"))
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenComp("911", fixtureVersion, "十场阵容")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	if tester.HasText("样本不足") {
+		t.Errorf("10 场阵容不该提示样本不足，texts %q", tester.Texts())
 	}
 }
 

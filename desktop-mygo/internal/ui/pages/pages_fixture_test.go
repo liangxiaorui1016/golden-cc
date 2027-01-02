@@ -160,6 +160,10 @@ const fixtureCompA = `{"compId":"126","name":"6护卫","heroes":[` + fixtureRell
 
 const fixtureCompNone = `{"compId":"777","name":"未定级阵","heroes":[` + fixtureSona + `],"traits":[{"id":"85760102","name":"爵士乐"}],"equips":[],"conditions":[],"top4Rate":51.2,"topRate":8.3,"pickRate":0.12,"avgPlacement":4.49,"sampleCount":96,"tier":null,"dataMode":"stats"}`
 
+const fixtureCompNine = `{"compId":"910","name":"九场阵容","heroes":[` + fixtureSona + `],"traits":[{"id":"85760102","name":"爵士乐"}],"equips":[],"conditions":[],"top4Rate":60.1,"topRate":20.2,"pickRate":0.2,"avgPlacement":3.6,"sampleCount":9,"tier":"C","dataMode":"stats"}`
+
+const fixtureCompTen = `{"compId":"911","name":"十场阵容","heroes":[` + fixtureGaren + `],"traits":[{"id":"84770103","name":"护卫"}],"equips":[],"conditions":[],"top4Rate":55.5,"topRate":18.1,"pickRate":0.4,"avgPlacement":4.1,"sampleCount":10,"tier":"B","dataMode":"stats"}`
+
 const fixtureDetailS = `{"compId":"150","name":"琴女17","heroes":[` +
 	`{"id":"2631","heroId":"7553","heroName":"娑娜","heroType":0,"isCarry":true,"isCore":true,"price":5,"heroStarNum":null,"position":"4,7"},` +
 	`{"id":"2632","heroId":"5563","heroName":"盖伦","heroType":0,"isCarry":false,"isCore":true,"price":4,"heroStarNum":2,"position":"1,2"}` +

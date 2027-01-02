@@ -388,10 +388,7 @@ type homeQuickTileProps struct {
 }
 
 func homeFavoriteBadge(list *app.FavoriteList) string {
-	if list == nil {
-		return ""
-	}
-	count := list.Count()
+	count := favoritesOf(list).Count()
 	if count <= 0 {
 		return ""
 	}
@@ -451,8 +448,7 @@ func homeQuickTile(props homeQuickTileProps) ui.Element {
 }
 
 func homeTopComps(comps []data.CompSummary) []data.CompSummary {
-	sorted := make([]data.CompSummary, len(comps))
-	copy(sorted, comps)
+	sorted := data.CompVisible(comps)
 	sort.SliceStable(sorted, func(i, j int) bool {
 		left, right := sorted[i], sorted[j]
 		if lt, rt := tierRankValue(left.Tier), tierRankValue(right.Tier); lt != rt {
@@ -550,7 +546,9 @@ func homeHeroButton(label string, onTap func()) ui.Element {
 func homeBanner(state homeState, onComps func()) ui.Element {
 	topName := "正在读取强势阵容"
 	heroes := []data.HeroRef(nil)
+	compCount := 0
 	if state.Rank != nil {
+		compCount = len(data.CompVisible(state.Rank.Comps))
 		if top := homeTopComps(state.Rank.Comps); len(top) > 0 {
 			topName = top[0].Name
 			heroes = components.BuildCompView(top[0]).SortedHeroes
@@ -609,10 +607,6 @@ func homeBanner(state homeState, onComps func()) ui.Element {
 					s.SingleLine(true),
 				))
 				ui.Row().Style(s.Of(s.Wrap(true), s.Gap(8), s.PaddingTop(4))).Children(func() {
-					compCount := 0
-					if state.Rank != nil {
-						compCount = len(state.Rank.Comps)
-					}
 					homeHeroChip("阵容", homeCountText(compCount, "套"))
 					homeHeroChip("英雄", homeCountText(heroCount, "位"))
 					homeHeroChip("装备", homeCountText(equipCount, "件"))

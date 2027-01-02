@@ -32,6 +32,9 @@ const (
 	compDetailCopyEmpty = "复制失败，请手动选择阵容码"
 	compDetailBackPre   = "返回"
 
+	compDetailShortPre  = "样本不足（仅 "
+	compDetailShortTail = " 场），已从榜单隐藏"
+
 	compDetailFavoriteLabel   = "收藏"
 	compDetailUnfavoriteLabel = "取消收藏"
 )
@@ -175,6 +178,13 @@ func compDetailHeader(state compDetailKey, title string, backLabel string, onBac
 				})
 			})
 		}
+	})
+}
+
+func compDetailShortAlert(comp data.CompDetail) ui.Element {
+	text := compDetailShortPre + components.FormatCompact(comp.SampleCount.Ptr()) + compDetailShortTail
+	return ui.Row().Style(s.Of(s.Width(s.Fill))).Children(func() {
+		feedback.Alert(feedback.ToneWarning, text, "")
 	})
 }
 
@@ -883,6 +893,9 @@ func compDetailBody(comp data.CompDetail, season *data.OfficialSeason, copyCode 
 			s.Gap(16),
 			s.Padding(16, 24, 24, 24),
 		)).Children(func() {
+			if data.CompShortSamples(comp.SampleCount) {
+				compDetailShortAlert(comp)
+			}
 			compStatStrip(comp)
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16), s.Align(s.Start))).Children(func() {
 				ui.Column().Style(s.Of(s.MinWidth(420), s.Grow(1), s.Gap(16))).Children(func() {

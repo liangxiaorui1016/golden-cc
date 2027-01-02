@@ -526,3 +526,28 @@ func TestResolveVersionPicksNewest(t *testing.T) {
 		t.Fatalf("应取 startTime 最新的版本：%v", newest.GameVersion)
 	}
 }
+
+func TestCompMinSamplesGate(t *testing.T) {
+	if CompMinSamples != 10 {
+		t.Fatalf("门槛应为 10 场，实际 %d", CompMinSamples)
+	}
+	comps := []CompSummary{
+		{CompID: "910", Name: "九场阵容", SampleCount: Num(9)},
+		{CompID: "911", Name: "十场阵容", SampleCount: Num(10)},
+		{CompID: "912", Name: "无场次阵容"},
+	}
+	if CompEnoughSamples(comps[0]) {
+		t.Fatalf("9 场阵容应被判定为样本不足")
+	}
+	if !CompEnoughSamples(comps[1]) || !CompEnoughSamples(comps[2]) {
+		t.Fatalf("10 场与缺失场次不该算样本不足")
+	}
+	visible := CompVisible(comps)
+	if len(visible) != 2 || visible[0].CompID != "911" || visible[1].CompID != "912" {
+		t.Fatalf("过滤结果错误：%+v", visible)
+	}
+	nine, ten, zero := 9.0, 10.0, 0.0
+	if !CompShortCount(&nine) || CompShortCount(&ten) || !CompShortCount(&zero) || CompShortCount(nil) {
+		t.Fatalf("收藏场次门槛判断错误")
+	}
+}

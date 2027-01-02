@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/ui/components"
 )
 
@@ -33,11 +34,24 @@ const (
 	favoritesRowRadius    = 10
 )
 
+func favoritesVisibleComps(items []app.FavoriteComp) []app.FavoriteComp {
+	out := make([]app.FavoriteComp, 0, len(items))
+	for _, item := range items {
+		if data.CompShortCount(item.SampleCount) {
+			continue
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
 func favoritesOf(list *app.FavoriteList) app.FavoriteList {
 	if list == nil {
 		return app.FavoriteList{Comps: []app.FavoriteComp{}, Official: []app.FavoriteOfficial{}}
 	}
-	return *list
+	filtered := *list
+	filtered.Comps = favoritesVisibleComps(list.Comps)
+	return filtered
 }
 
 func favoritesCountText(list app.FavoriteList) string {

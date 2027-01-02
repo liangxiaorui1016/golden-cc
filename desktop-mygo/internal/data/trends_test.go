@@ -515,3 +515,19 @@ func TestFetchCompTrendsPartialFailure(t *testing.T) {
 		t.Fatalf("三列展示值应取 rank 的 comp 累计字段 63.4/1.36/4.64，实际 %v/%v/%v", row.Top4, row.Pick, row.Placement)
 	}
 }
+
+func TestRankTrendsSkipsShortSamples(t *testing.T) {
+	points := make([]TrendPoint, 0, len(trendDates()))
+	for _, date := range trendDates() {
+		points = append(points, trendPointOf(date, 58, 4.2, 1.36))
+	}
+	nine := trendCompOf("910", "九场阵容", points)
+	nine.Comp.SampleCount = Num(9)
+	ten := trendCompOf("911", "十场阵容", points)
+	ten.Comp.SampleCount = Num(10)
+	res := CompTrendsResult{SetID: 19, GameVersion: "19.2d", Comps: []CompTrend{nine, ten}}
+	rows := RankTrends(res, TrendMetricTop4)
+	if got := trendNames(rows); len(got) != 1 || got[0] != "十场阵容" {
+		t.Fatalf("9 场阵容应被剔除、10 场阵容应保留：%v", got)
+	}
+}

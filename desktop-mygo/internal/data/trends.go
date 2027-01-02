@@ -189,6 +189,9 @@ func trendCompValue(value Number) (float64, bool) {
 func RankTrends(res CompTrendsResult, metric string) []TrendRow {
 	rows := make([]TrendRow, 0, len(res.Comps))
 	for _, comp := range res.Comps {
+		if !CompEnoughSamples(comp.Comp) {
+			continue
+		}
 		points := trendFilterPoints(trendSortedPoints(comp.Points))
 		if len(points) < trendMinWindowPoints {
 			continue

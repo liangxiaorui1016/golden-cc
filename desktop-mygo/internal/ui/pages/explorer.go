@@ -431,7 +431,7 @@ func explorerConditions(options *explorerOptions, picks map[explorerKind]*ui.Sig
 	})
 }
 
-func explorerStatStrip(result *data.ExplorerResult) ui.Element {
+func explorerStatStrip(result *data.ExplorerResult, compCount int) ui.Element {
 	var battles, avg, top4, top *float64
 	if result.Overview != nil {
 		battles = result.Overview.BattleCount.Ptr()
@@ -440,7 +440,7 @@ func explorerStatStrip(result *data.ExplorerResult) ui.Element {
 		top = result.Overview.TopRate.Ptr()
 	}
 	return components.StatStrip(components.StatStripProps{Items: []components.StatStripItem{
-		{Label: explorerHitLabel, Value: strconv.Itoa(len(result.Comps)) + explorerCompUnit},
+		{Label: explorerHitLabel, Value: strconv.Itoa(compCount) + explorerCompUnit},
 		{Label: explorerBattleLabel, Value: components.FormatCompact(battles)},
 		{Label: explorerAvgLabel, Value: components.FormatNumber(avg)},
 		{Label: explorerTop4Label, Value: components.FormatPercent(top4)},
@@ -508,15 +508,16 @@ func explorerPickScale(comp data.CompSummary) data.CompSummary {
 }
 
 func explorerResultsBody(result *data.ExplorerResult, a *app.App, season *data.OfficialSeason) {
+	comps := data.CompVisible(result.Comps)
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
 		components.SectionHeader(components.SectionHeaderProps{Title: explorerResultsHead})
-		explorerStatStrip(result)
-		if len(result.Comps) == 0 {
+		explorerStatStrip(result, len(comps))
+		if len(comps) == 0 {
 			components.EmptyHint(components.EmptyHintProps{Text: explorerNoMatch})
 			return
 		}
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16))).Children(func() {
-			for _, comp := range result.Comps {
+			for _, comp := range comps {
 				item := explorerPickScale(comp)
 				components.CompCard(components.CompCardProps{
 					Comp:   item,

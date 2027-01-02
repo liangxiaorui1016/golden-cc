@@ -75,11 +75,12 @@ type Carry struct {
 }
 
 func RankList(comps []data.CompSummary, gameVersion string) []app.OverlayComp {
-	if len(comps) > app.OverlayRankLimit {
-		comps = comps[:app.OverlayRankLimit]
+	visible := data.CompVisible(comps)
+	if len(visible) > app.OverlayRankLimit {
+		visible = visible[:app.OverlayRankLimit]
 	}
-	out := make([]app.OverlayComp, 0, len(comps))
-	for _, comp := range comps {
+	out := make([]app.OverlayComp, 0, len(visible))
+	for _, comp := range visible {
 		out = append(out, app.OverlayComp{
 			CompID:      string(comp.CompID),
 			GameVersion: gameVersion,
@@ -92,6 +93,9 @@ func RankList(comps []data.CompSummary, gameVersion string) []app.OverlayComp {
 func FavoriteList(comps []app.FavoriteComp) []app.OverlayComp {
 	out := make([]app.OverlayComp, 0, len(comps))
 	for _, comp := range comps {
+		if data.CompShortCount(comp.SampleCount) {
+			continue
+		}
 		out = append(out, app.OverlayComp{
 			CompID:      comp.CompID,
 			GameVersion: comp.GameVersion,

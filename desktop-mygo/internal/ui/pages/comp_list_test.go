@@ -5,7 +5,31 @@ import (
 	"time"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
+
+func TestCompListHidesShortSamples(t *testing.T) {
+	data.ResetCompTrendCache()
+	t.Cleanup(data.ResetCompTrendCache)
+	routes := fixtureRoutes()
+	routes[rankURL()] = stubReply{body: datajBody(`[` + fixtureCompNine + `,` + fixtureCompTen + `]`)}
+	useNetwork(t, routes)
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "1 套阵容")
+	waitText(t, tester, "十场阵容")
+	waitGone(t, tester, "九场阵容")
+	waitGone(t, tester, "2 套阵容")
+	if err := tester.Click("梯队筛选"); err != nil {
+		t.Fatalf("tier select: %v", err)
+	}
+	waitText(t, tester, "B 级阵容")
+	if tester.HasText("C 级阵容") {
+		t.Errorf("9 场阵容的梯队不该出现在筛选里，texts %q", tester.Texts())
+	}
+}
 
 func TestCompListTierFilter(t *testing.T) {
 	useNetwork(t, fixtureRoutes())

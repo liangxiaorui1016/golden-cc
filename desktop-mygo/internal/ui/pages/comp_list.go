@@ -143,6 +143,9 @@ func compListRows(comps []data.CompSummary, query string, tier string, sortKey s
 	needle := strings.ToLower(strings.TrimSpace(query))
 	out := make([]data.CompSummary, 0, len(comps))
 	for _, comp := range comps {
+		if !data.CompEnoughSamples(comp) {
+			continue
+		}
 		if tierValue != "all" && strings.ToUpper(strings.TrimSpace(comp.Tier)) != tierValue {
 			continue
 		}
@@ -179,7 +182,7 @@ func compListSubtitle(state compListKey) string {
 	if state.RankErr != nil || state.Rank == nil {
 		return compListWaiting
 	}
-	return strconv.Itoa(len(state.Rank.Comps)) + " 套阵容"
+	return strconv.Itoa(len(data.CompVisible(state.Rank.Comps))) + " 套阵容"
 }
 
 func compListMeta(state compListKey) string {
@@ -311,7 +314,7 @@ func CompList(a *app.App) ui.Element {
 	}
 	options := func() []string {
 		if loaded := rank.loaded(); loaded != nil {
-			return compTierLabels(loaded.Comps)
+			return compTierLabels(data.CompVisible(loaded.Comps))
 		}
 		return []string{compTierAll}
 	}

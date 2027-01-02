@@ -236,6 +236,36 @@ type CompRankResult struct {
 	Comps       []CompSummary `json:"comps"`
 }
 
+const CompMinSamples = 10
+
+func CompShortSamples(count Number) bool {
+	if !count.Valid {
+		return false
+	}
+	return count.Value < CompMinSamples
+}
+
+func CompShortCount(count *float64) bool {
+	if count == nil {
+		return false
+	}
+	return *count < CompMinSamples
+}
+
+func CompEnoughSamples(comp CompSummary) bool {
+	return !CompShortSamples(comp.SampleCount)
+}
+
+func CompVisible(comps []CompSummary) []CompSummary {
+	out := make([]CompSummary, 0, len(comps))
+	for _, comp := range comps {
+		if CompEnoughSamples(comp) {
+			out = append(out, comp)
+		}
+	}
+	return out
+}
+
 var (
 	rankCache    = newOrderCache[CompRankResult](compCacheTTL, 20)
 	rankInflight = newInflightGroup[CompRankResult]()

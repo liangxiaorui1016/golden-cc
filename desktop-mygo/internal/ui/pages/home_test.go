@@ -4,7 +4,25 @@ import (
 	"testing"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
+
+func TestHomeHidesShortSamples(t *testing.T) {
+	data.ResetCompTrendCache()
+	t.Cleanup(data.ResetCompTrendCache)
+	routes := fixtureRoutes()
+	routes[rankURL()] = stubReply{body: datajBody(`[` + fixtureCompNine + `,` + fixtureCompTen + `]`)}
+	useNetwork(t, routes)
+	a := app.New()
+	tester := pageTester(t, func() {
+		Home(a)
+	})
+	waitText(t, tester, "当前版本强势阵容")
+	waitText(t, tester, "十场阵容")
+	waitGone(t, tester, "九场阵容")
+	waitText(t, tester, "金铲铲国服 · 十场阵容")
+	waitText(t, tester, "1 套")
+}
 
 func TestHomeOverview(t *testing.T) {
 	useNetwork(t, fixtureRoutes())

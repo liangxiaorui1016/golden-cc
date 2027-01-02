@@ -96,6 +96,33 @@ func TestFavoritesPageRowsAndRemoval(t *testing.T) {
 	}
 }
 
+func TestFavoritesPageHidesShortSamples(t *testing.T) {
+	store := app.UseFavorites(newFavoritePageKV())
+	store.AddComp(app.FavoriteComp{
+		CompID:       "910",
+		GameVersion:  fixtureVersion,
+		Name:         "九场阵容",
+		Tier:         "C",
+		AvgPlacement: ptrFloat(3.6),
+		Top4Rate:     ptrFloat(60.1),
+		SampleCount:  ptrFloat(9),
+	})
+	store.AddComp(favoriteNumbers(3.7, 60.7, 10))
+	a := app.New()
+	tester := pageTester(t, func() {
+		Favorites(a)
+	})
+	waitText(t, tester, "我的收藏")
+	waitText(t, tester, "已收藏 1 套阵容")
+	waitText(t, tester, "均排 3.70 · 前四 60.7% · 10 场")
+	waitGone(t, tester, "九场阵容")
+	waitGone(t, tester, "已收藏 2 套阵容")
+}
+
+func ptrFloat(value float64) *float64 {
+	return &value
+}
+
 func TestFavoritesPageEmptyAndShortcuts(t *testing.T) {
 	app.UseFavorites(newFavoritePageKV())
 	a := app.New()

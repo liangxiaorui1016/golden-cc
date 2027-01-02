@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
 type overlayPageKV struct {
@@ -179,6 +180,24 @@ func TestOverlayPageCardStats(t *testing.T) {
 	if word := hasAnyText(tester, bannedWords()); word != "" {
 		t.Errorf("出现禁用词 %q", word)
 	}
+}
+
+func TestOverlayPageHidesShortSamples(t *testing.T) {
+	data.ResetCompTrendCache()
+	t.Cleanup(data.ResetCompTrendCache)
+	routes := overlayPageRoutes()
+	routes[rankURL()] = stubReply{body: datajBody(`[` + fixtureCompNine + `,` + fixtureCompTen + `]`)}
+	useLaneFNetwork(t, routes)
+	app.UseOverlay(newOverlayPageKV())
+	app.UseFavorites(newFavoritePageKV())
+	a := app.New()
+	tester := pageTester(t, func() {
+		Overlay(a)
+	})
+	waitText(t, tester, "对局悬浮窗")
+	waitText(t, tester, "第 1 / 共 1 套")
+	waitText(t, tester, "十场阵容")
+	waitGone(t, tester, "九场阵容")
 }
 
 func TestOverlayPageFavoritesCards(t *testing.T) {

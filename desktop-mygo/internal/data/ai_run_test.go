@@ -444,3 +444,22 @@ func TestAiContextLimitConstant(t *testing.T) {
 		t.Fatalf("上下文上限应为 6000，实际 %d", AiContextRuneLimit)
 	}
 }
+
+func TestAiRankLinesSkipShortSamples(t *testing.T) {
+	comps := []CompSummary{
+		{CompID: "910", Name: "九场阵容", AvgPlacement: Num(3.4), Top4Rate: Num(62), TopRate: Num(24), PickRate: Num(0.3), SampleCount: Num(9)},
+		{CompID: "911", Name: "十场阵容", AvgPlacement: Num(4.1), Top4Rate: Num(55), TopRate: Num(12), PickRate: Num(0.5), SampleCount: Num(10)},
+	}
+	lines := aiCompRankLines(CompRankResult{SetID: 19, GameVersion: aiTestVersion, Comps: comps})
+	text := strings.Join(lines, "\n")
+	if strings.Contains(text, "九场阵容") {
+		t.Fatalf("9 场阵容不该进入排行行：\n%s", text)
+	}
+	if !strings.Contains(text, "共 1 套阵容") || !strings.Contains(text, "1. 十场阵容") {
+		t.Fatalf("10 场阵容应保留：\n%s", text)
+	}
+	best, ok := AiStrongest(comps)
+	if !ok || best.Name != "十场阵容" {
+		t.Fatalf("最强阵容应取达标的十场阵容：%+v", best)
+	}
+}
