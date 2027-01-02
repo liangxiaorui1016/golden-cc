@@ -149,6 +149,13 @@ func (c *orderCache[T]) set(key string, value T) {
 	}
 }
 
+func (c *orderCache[T]) reset() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = map[string]cacheEntry[T]{}
+	c.order = nil
+}
+
 type pending[T any] struct {
 	done  chan struct{}
 	value T

@@ -151,8 +151,9 @@ type HeroRef struct {
 }
 
 type TraitRef struct {
-	ID   FlexID `json:"id"`
-	Name string `json:"name"`
+	ID    FlexID `json:"id"`
+	Name  string `json:"name"`
+	Count Number `json:"count,omitempty"`
 }
 
 type EquipRef struct {
@@ -479,6 +480,14 @@ type OfficialLineupUnit struct {
 	HeroID      FlexID `json:"hero_id"`
 	IsCarryHero bool   `json:"is_carry_hero,omitempty"`
 	Location    string `json:"location,omitempty"`
+	NumStar     Number `json:"numStar,omitempty"`
+}
+
+type OfficialLineupContact struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Num  Number `json:"num,omitempty"`
 }
 
 type OfficialLineupHexBuff struct {
@@ -528,6 +537,10 @@ type OfficialLineupDetail struct {
 	CardList              OfficialLineupCardList          `json:"card_list,omitempty"`
 	CardListInfo          string                          `json:"card_list_info,omitempty"`
 	HeroReplace           []OfficialLineupHeroReplace     `json:"hero_replace,omitempty"`
+	Contact               []OfficialLineupContact         `json:"contact,omitempty"`
+	NeedLevel             Number                          `json:"needLevel,omitempty"`
+	EarlyRound            string                          `json:"early_round,omitempty"`
+	MetaphaseRound        string                          `json:"metaphase_round,omitempty"`
 	ShareCode             string                          `json:"shareCode,omitempty"`
 }
 
@@ -539,6 +552,7 @@ type OfficialLineup struct {
 	Like      RawValue             `json:"like,omitempty"`
 	ModeType  string               `json:"mode_type,omitempty"`
 	Channel   string               `json:"channel,omitempty"`
+	Quality   string               `json:"quality,omitempty"`
 	ShareCode string               `json:"shareCode"`
 	Detail    OfficialLineupDetail `json:"detail"`
 }
