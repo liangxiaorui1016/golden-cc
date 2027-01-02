@@ -100,7 +100,7 @@ func aiSkillCard(a *app.App, skill data.AiSkill, season *data.OfficialSeason) ui
 	return components.HoverCard(components.HoverCardProps{
 		Label:  skill.Name,
 		Anchor: anchor,
-		Side:   ui.SideTop,
+		Side:   ui.SideRight,
 		Align:  s.Start,
 		Width:  aiSkillsHoverW,
 		Content: func() {

@@ -117,11 +117,80 @@ func TestAiSkillsHoverPreview(t *testing.T) {
 	if tester.HasText("点击卡片进入技能页") {
 		t.Errorf("悬停卡不该再写点击说明")
 	}
+	tester.MoveTo(ui.Point{X: 2, Y: 2})
+	tester.Frame()
+	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click("进入装备分配技能页"); err != nil {
 		t.Fatalf("点技能卡片：%v", err)
 	}
 	if got := a.Current(); got.Name != app.NavAiSkill || got.SkillID != "equip-plan" {
 		t.Fatalf("路由 = %+v，want skill equip-plan", got)
+	}
+}
+
+func aiSkillsHoverPanel(t *testing.T, tester *ui.Tester, skill data.AiSkill) (ui.Rect, ui.Rect) {
+	t.Helper()
+	if err := tester.Hover(aiSkillCardLabel(skill)); err != nil {
+		t.Fatalf("悬停 %s 技能卡片：%v", skill.Name, err)
+	}
+	tester.Frame()
+	tester.Advance(400 * time.Millisecond)
+	if !tester.HasText(skill.Prompt) {
+		t.Fatalf("%s 悬停卡没显示提示词", skill.Name)
+	}
+	anchor, ok := tester.Find(aiSkillCardLabel(skill))
+	if !ok {
+		t.Fatalf("找不到 %s 技能卡片", skill.Name)
+	}
+	panel, ok := tester.Find(skill.Name)
+	if !ok {
+		t.Fatalf("找不到 %s 悬停卡", skill.Name)
+	}
+	tester.MoveTo(ui.Point{X: 2, Y: 2})
+	tester.Frame()
+	tester.Advance(400 * time.Millisecond)
+	return anchor, panel
+}
+
+func TestAiSkillsHoverPanelOpensBesideCard(t *testing.T) {
+	const windowWidth = 1280
+	tester, _ := aiSkillsTester(t)
+	if len(data.AiSkills) < 3 {
+		t.Fatalf("技能不足三张：%d", len(data.AiSkills))
+	}
+	for _, index := range []int{0, 1} {
+		anchor, panel := aiSkillsHoverPanel(t, tester, data.AiSkills[index])
+		if panel.W < aiSkillsHoverW {
+			t.Fatalf("第 %d 张卡悬停卡宽 = %v，want %v", index+1, panel.W, aiSkillsHoverW)
+		}
+		if panel.X < anchor.X+anchor.W {
+			t.Fatalf("第 %d 张卡悬停卡应在卡片右侧：卡片 %+v，悬停卡 %+v", index+1, anchor, panel)
+		}
+		if panel.X+panel.W > windowWidth {
+			t.Fatalf("第 %d 张卡悬停卡越出窗口右缘：悬停卡 %+v", index+1, panel)
+		}
+	}
+	anchor, panel := aiSkillsHoverPanel(t, tester, data.AiSkills[2])
+	if panel.X+panel.W > anchor.X {
+		t.Fatalf("第 3 张卡悬停卡应翻到卡片左侧：卡片 %+v，悬停卡 %+v", anchor, panel)
+	}
+	if panel.X < 0 || panel.X+panel.W > windowWidth {
+		t.Fatalf("第 3 张卡悬停卡越出窗口：悬停卡 %+v", panel)
+	}
+}
+
+func TestAiSkillsHoverPanelFitsNarrowWindow(t *testing.T) {
+	const windowWidth = 816
+	tester, _ := aiSkillsTester(t)
+	tester.Resize(windowWidth, 820)
+	for _, index := range []int{0, 1} {
+		anchor, panel := aiSkillsHoverPanel(t, tester, data.AiSkills[index])
+		if panel.X < 0 || panel.X+panel.W > windowWidth {
+			t.Fatalf("最小窗口下第 %d 张卡悬停卡越出窗口：卡片 %+v，悬停卡 %+v", index+1, anchor, panel)
+		}
+		if panel.X < anchor.X+anchor.W && panel.X+panel.W > anchor.X {
+			t.Fatalf("最小窗口下第 %d 张卡悬停卡压住了卡片：卡片 %+v，悬停卡 %+v", index+1, anchor, panel)
+		}
 	}
 }
 

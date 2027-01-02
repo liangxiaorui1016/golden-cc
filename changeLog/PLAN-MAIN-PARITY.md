@@ -39,11 +39,13 @@
 ### T7 悬浮窗关掉再开保持上次选中的阵容
 - 照 main `2c6314b`：不按 index 记忆改成按 compId 记忆，关开不跳回第 1 套；jcc/云顶共用。
 
-### T8 错误文案分级
-- 照 main `errorText.ts`：接口不可用 / 接口异常 / 网络 三档；适配 Go 数据层错误类型。
+### T8 错误文案分级（已随 T3 关闭）
+- components.ErrorText 已改走 data.TftErrorText 三档（T2 移植 + T3 接入各页）；jcc 非 TftError 仍走「请检查网络连接后重试。」。**关闭，不再单独做。**
 
-### T9 AI Skills 悬浮框位置（先确认）
-- 先看 mygo 页面布局里 SideTop 是否真挡内容；要改照 main 改右侧并验证不溢出。
+### T9 AI Skills 悬浮框位置（已做完）
+- 实测旧 `SideTop` 在两行网格里上下都没位置：第 1 行卡上方只有约 86（卡高 98），全部翻到卡下方 Y=209/204 压住第 2 行卡；第 2 行翻到上方 Y=111/115 压住第 1 行卡。照 main `c5c8ca7`（`placement="right" align="start" class="w-96"`）改 `ai_skills.go` 的 `Side: ui.SideRight`。
+- 改后实测 1280 宽三列：第 1/2 列悬停卡在卡右侧（X=432 / 848，右缘 1232 ≤ 1280），第 3 列 mygo Placement 自动翻左（X=464，右缘 848 ≤ 卡片 856）；最小窗口 1024（内容 816）两列都不裁切。jcc/云顶共用 `pages.AiSkills`，无平台分支。
+- 测试：`ai_skills_test.go` 加 `TestAiSkillsHoverPanelOpensBesideCard`（第 1/2 张右侧、第 3 张翻左、不越窗）和 `TestAiSkillsHoverPanelFitsNarrowWindow`（816 最小内容宽）；原 `TestAiSkillsHoverPreview` 悬停断言后加移开指针，右侧面板会盖住第 2 张卡，直接点会被挡。
 
 ### T10 官方阵容详情版式 + 空站位文案（先确认）
 - 对照 main c5c8ca7：双栏版式、空站位文案改为条件文案；只补确有差的部分。
