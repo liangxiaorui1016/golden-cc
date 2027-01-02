@@ -26,6 +26,7 @@ import {
   type SelectItem,
 } from "nsh-ui";
 import { activePlatform, platformCompRankData, platformSeasonData } from "../data/platform";
+import { compVisible } from "../data/dataj";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import type { CompSummary } from "../data/types";
 import { clockShort } from "../format";
@@ -71,7 +72,7 @@ export function CompList() {
   const tierItems = computed<SelectItem[]>(() => {
     const tiers = new Set<string>();
     let hasNull = false;
-    for (const comp of data()?.comps ?? []) {
+    for (const comp of compVisible(data()?.comps ?? [])) {
       if (comp.tier) tiers.add(comp.tier.toUpperCase());
       else hasNull = true;
     }
@@ -87,7 +88,7 @@ export function CompList() {
   });
 
   const rows = computed(() => {
-    const all = data()?.comps ?? [];
+    const all = compVisible(data()?.comps ?? []);
     const query = compQuery().trim().toLowerCase();
     const tier = compTier();
     const key = compSort();
@@ -126,7 +127,7 @@ export function CompList() {
   const subtitle = () => {
     const result = data();
     if (!result) return "正在读取阵容…";
-    return `${result.comps.length} 套阵容`;
+    return `${compVisible(result.comps).length} 套阵容`;
   };
 
   const clearFilters = () => {

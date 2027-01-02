@@ -40,6 +40,24 @@ export interface CompRankResult {
   comps: CompSummary[];
 }
 
+export const COMP_MIN_SAMPLES = 10;
+
+export interface SampleCounted {
+  sampleCount?: number | null;
+}
+
+export function compShortSamples(count: number | null | undefined): boolean {
+  return typeof count === "number" && Number.isFinite(count) && count < COMP_MIN_SAMPLES;
+}
+
+export function compEnoughSamples(comp: SampleCounted): boolean {
+  return !compShortSamples(comp.sampleCount);
+}
+
+export function compVisible<T extends SampleCounted>(comps: readonly T[]): T[] {
+  return comps.filter((comp) => compEnoughSamples(comp));
+}
+
 interface VersionCache {
   setId: number;
   gameVersion: string;

@@ -10,6 +10,7 @@ import {
   toast,
 } from "nsh-ui";
 import { activePlatform, platformCompDetailData, platformSeasonData } from "../data/platform";
+import { compShortSamples } from "../data/dataj";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { formatCompact, formatNumber, formatPercent } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -156,6 +157,13 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
       <If when={comp()}>
         {(item) => (
           <Scroll class="flex-1" contentClass="gap-4 p-6 pt-4" fadingEdgeLength={12}>
+            <If when={compShortSamples(item().sampleCount)}>
+              <Alert variant="warning" icon="triangle-alert" class="w-auto">
+                <AlertTitle>
+                  {`样本不足（仅 ${formatCompact(item().sampleCount)} 场），已从榜单隐藏`}
+                </AlertTitle>
+              </Alert>
+            </If>
             <StatStrip
               items={[
                 { label: "平均排名", value: formatNumber(item().avgPlacement), tone: avgTone(item().avgPlacement) },

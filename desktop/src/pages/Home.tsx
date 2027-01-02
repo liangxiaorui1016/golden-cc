@@ -22,6 +22,7 @@ import {
   platformSupports,
 } from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork, statsArtworkUrls } from "../data/artwork";
+import { compVisible } from "../data/dataj";
 import type { EntityRef } from "../data/entity";
 import type {
   EquipStatsRow,
@@ -262,13 +263,15 @@ export function Home() {
   const topComps = computed(() => {
     const order: Record<string, number> = { S: 0, A: 1, B: 2, C: 3, D: 4 };
     const tierRank = (tier: string | null | undefined) => (tier ? (order[tier.toUpperCase()] ?? 9) : 10);
-    return [...(rankRes()?.comps ?? [])]
+    return compVisible(rankRes()?.comps ?? [])
       .sort(
         (left, right) =>
           tierRank(left.tier) - tierRank(right.tier) || (left.avgPlacement ?? 99) - (right.avgPlacement ?? 99),
       )
       .slice(0, 4);
   });
+
+  const compCount = computed(() => compVisible(rankRes()?.comps ?? []).length);
 
   const latestNews = computed(() =>
     (newsRes()?.items ?? []).slice(0, 4).map((item) => ({ id: item.id, item, badge: newsBadge(item.title) })),
@@ -377,7 +380,7 @@ export function Home() {
                     <HeroStat label="对局" value={formatCompact(overview()?.totalGames ?? null)} />
                   )}
                 </If>
-                <HeroStat label="阵容" value={rankRes() ? `${rankRes()?.comps.length ?? 0} 套` : "—"} />
+                <HeroStat label="阵容" value={rankRes() ? `${compCount()} 套` : "—"} />
                 <HeroStat label="英雄" value={statsRes() ? `${statsRes()?.hero.length ?? 0} 位` : "—"} />
                 <HeroStat label="装备" value={statsRes() ? `${statsRes()?.equip.length ?? 0} 件` : "—"} />
               </View>
@@ -443,7 +446,7 @@ export function Home() {
             title="我的收藏"
             tone="bg-chart-3/10"
             ink="text-chart-3"
-            badge={`${favorites().comps.length + favorites().official.length}`}
+            badge={`${compVisible(favorites().comps).length + favorites().official.length}`}
             onPress={goFavorites}
           />
         </View>

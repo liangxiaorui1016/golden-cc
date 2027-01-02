@@ -1,5 +1,6 @@
 import { keymap, signal, Storage } from "nsh";
 import { displays, GlobalShortcut, isAvailable, Window, type WindowRef } from "nsh/desktop";
+import { compVisible } from "./data/dataj";
 import type { CompSummary } from "./data/types";
 import type { FavoriteComp } from "./favorites";
 import { OverlayContent } from "./components/overlay/OverlayContent";
@@ -231,15 +232,17 @@ function applyOverlayMode(): void {
 }
 
 export function rankComps(comps: CompSummary[], gameVersion: string): OverlayComp[] {
-  return comps.slice(0, RANK_LIMIT).map((comp) => ({
-    compId: comp.compId,
-    gameVersion,
-    name: comp.name,
-  }));
+  return compVisible(comps)
+    .slice(0, RANK_LIMIT)
+    .map((comp) => ({
+      compId: comp.compId,
+      gameVersion,
+      name: comp.name,
+    }));
 }
 
 export function favoriteComps(comps: FavoriteComp[]): OverlayComp[] {
-  return comps.map((comp) => ({
+  return compVisible(comps).map((comp) => ({
     compId: comp.compId,
     gameVersion: comp.gameVersion,
     name: comp.name,

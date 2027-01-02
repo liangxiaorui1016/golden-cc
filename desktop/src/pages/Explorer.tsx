@@ -18,6 +18,7 @@ import {
   platformStatsData,
 } from "../data/platform";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
+import { compVisible } from "../data/dataj";
 import { errorText } from "../ui/errorText";
 import type {
   EquipStatsRow,
@@ -186,7 +187,8 @@ export function Explorer() {
 
   const resultsReady = computed(() => {
     const current = result();
-    return current && current.comps ? current : null;
+    if (!current || !current.comps) return null;
+    return { ...current, comps: compVisible(current.comps) };
   });
 
   effect(() => {

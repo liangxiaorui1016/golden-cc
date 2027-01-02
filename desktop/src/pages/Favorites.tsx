@@ -1,6 +1,7 @@
 /** 我的收藏：本地保存的阵容与推荐阵容，可回看详情或取消收藏。 */
 import { Scroll, Text, View } from "nsh";
 import { Button } from "nsh-ui";
+import { compVisible } from "../data/dataj";
 import {
   favorites,
   toggleFavoriteComp,
@@ -15,7 +16,7 @@ import { goComps, goOfficial, openComp, openOfficial } from "../store";
 import { PageEnter } from "../ui/PageEnter";
 
 export function Favorites() {
-  const comps = () => favorites().comps;
+  const comps = () => compVisible(favorites().comps);
   const official = () => favorites().official;
 
   return (
