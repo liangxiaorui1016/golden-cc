@@ -12,7 +12,6 @@ import (
 
 const (
 	TitleBarHeight float32 = 40
-	titleBarTitle          = "金铲铲助手"
 	brandLabelOpen         = "收起侧边栏"
 	brandLabelShut         = "展开侧边栏"
 	brandFoldIcon          = "panel-left"
@@ -67,13 +66,6 @@ func TitleBar(a *app.App) ui.Element {
 			)
 		})).Children(func() {
 			brand(a)
-			ui.Text(titleBarTitle).Style(s.Of(
-				s.AlignSelf(s.Center),
-				s.FontWeight(s.Semibold),
-				s.FontSize(14),
-				s.SingleLine(true),
-				s.Padding(0, 0, 0, brandInset),
-			))
 			ui.Box().Style(s.Grow(1))
 		})
 		ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(s.Palette.Border))

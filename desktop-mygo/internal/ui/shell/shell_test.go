@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/preferences"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
@@ -197,5 +198,26 @@ func TestBrandLogoCollapsesSidebar(t *testing.T) {
 	tt.Advance(300 * time.Millisecond)
 	if a.Collapsed().Peek() {
 		t.Fatal("sidebar collapsed after resizing")
+	}
+}
+
+func TestTitleBarHidesAppName(t *testing.T) {
+	mygo.App.SetPath(mygo.PathUserData, t.TempDir())
+	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	a := app.New()
+	tt := ui.NewTester(Root(a), 1280, 820)
+	for _, p := range []app.Platform{app.PlatformJcc, app.PlatformTft} {
+		a.SetPlatform(p)
+		tt.Frame()
+		tt.Advance(300 * time.Millisecond)
+		if tt.HasText("金铲铲助手") {
+			t.Errorf("title bar still shows the app name on %s, texts %q", p, tt.Texts())
+		}
+		if _, ok := tt.Find("收起侧边栏"); !ok {
+			t.Errorf("brand logo missing on %s, texts %q", p, tt.Texts())
+		}
+		if !tt.DragRegionAt(ui.Point{X: 600, Y: TitleBarHeight / 2}) {
+			t.Errorf("title bar is not draggable on %s", p)
+		}
 	}
 }
