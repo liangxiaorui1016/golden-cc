@@ -61,7 +61,11 @@ func useNetwork(t *testing.T, routes map[string]stubReply) {
 	t.Helper()
 	previous := data.HTTPClient
 	data.HTTPClient = &http.Client{Transport: &stubTransport{routes: routes}}
-	t.Cleanup(func() { data.HTTPClient = previous })
+	data.ResetCompDetailCache()
+	t.Cleanup(func() {
+		data.HTTPClient = previous
+		data.ResetCompDetailCache()
+	})
 }
 
 func pageTester(t *testing.T, view func()) *ui.Tester {

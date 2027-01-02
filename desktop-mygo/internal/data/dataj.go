@@ -311,6 +311,11 @@ var (
 	detailInflight = newInflightGroup[CompDetail]()
 )
 
+func ResetCompDetailCache() {
+	detailCache = newOrderCache[CompDetail](compCacheTTL, 60)
+	detailInflight = newInflightGroup[CompDetail]()
+}
+
 func FetchCompDetail(ctx context.Context, compID string, gameVersion string, setId int, force bool) (CompDetail, error) {
 	key := fmt.Sprintf("%d:%s:%s", setId, gameVersion, compID)
 	if !force {

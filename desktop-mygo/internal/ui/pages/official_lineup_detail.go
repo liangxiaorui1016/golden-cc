@@ -135,10 +135,9 @@ func officialFavoriteButton(favorite officialFavorite) ui.Element {
 }
 
 type officialDetailKey struct {
-	Lineups  *data.LineupResult
-	Err      error
-	Season   *data.OfficialSeason
-	Selected string
+	Lineups *data.LineupResult
+	Err     error
+	Season  *data.OfficialSeason
 }
 
 func officialLineupOf(lineups *data.LineupResult, lineupID string) *data.OfficialLineup {
@@ -407,6 +406,18 @@ func officialHexGroup(title string, ids []string, season *data.OfficialSeason) u
 	})
 }
 
+func officialStageRegion(levels []components.LineupLevel, season *data.OfficialSeason, level *ui.Signal[string]) {
+	ui.DynamicOn(func() string {
+		if level == nil {
+			return ""
+		}
+		return level.Get()
+	}, func(selected string) {
+		label := officialLevelLabel(officialAvailableLevels(levels), selected)
+		officialStagePanel(levels, label, season, level)
+	})
+}
+
 func officialStagePanel(levels []components.LineupLevel, label string, season *data.OfficialSeason, level *ui.Signal[string]) ui.Element {
 	available := officialAvailableLevels(levels)
 	labels := officialLevelLabels(available)
@@ -516,15 +527,10 @@ func officialDetailHeader(lineup *data.OfficialLineup, title string, back func()
 
 func officialDetailBody(lineup data.OfficialLineup, season *data.OfficialSeason, level *ui.Signal[string], copy func()) {
 	levels := components.LineupLevels(lineup)
-	selected := ""
-	if level != nil {
-		selected = level.Get()
-	}
-	label := officialLevelLabel(officialAvailableLevels(levels), selected)
 	ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(16, 24, 24, 24))).Children(func() {
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16), s.Align(s.Start))).Children(func() {
-				officialStagePanel(levels, label, season, level)
+				officialStageRegion(levels, season, level)
 				ui.Column().Style(s.Of(s.Width(officialDetailSideW), s.NoShrink(true), s.Gap(16))).Children(func() {
 					components.Panel(components.PanelProps{
 						Extra: []s.Attr{s.Gap(12), s.Padding(16)},
@@ -622,15 +628,10 @@ func OfficialLineupDetail(a *app.App) ui.Element {
 	})
 	var level *ui.Signal[string]
 	stateKey := func() officialDetailKey {
-		selected := ""
-		if level != nil {
-			selected = level.Get()
-		}
 		return officialDetailKey{
-			Lineups:  lineups.loaded(),
-			Err:      lineups.failed(),
-			Season:   deref(season.loaded()),
-			Selected: selected,
+			Lineups: lineups.loaded(),
+			Err:     lineups.failed(),
+			Season:  deref(season.loaded()),
 		}
 	}
 	copyCode := func() {
