@@ -221,7 +221,46 @@ func TestTftCompTrendsSkipsShortCurrentSamples(t *testing.T) {
 	}
 }
 
-func TestTftCompTrendsClipsToVersionRange(t *testing.T) {
+func TestTftCompTrendsResolvesVersionPerDay(t *testing.T) {
+	stub := newTftStub(t)
+	days := map[string][]string{}
+	want := []string{"2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"}
+	for index, day := range want {
+		days[day] = []string{tftTrendRowJSON(
+			"100602",
+			1000,
+			600+10*index,
+			fmt.Sprintf("%.1f", 4.0-0.1*float64(index)),
+			"0.12",
+		)}
+	}
+	tftTrendStubDays(t, stub, days)
+	res, err := TftCompTrends(context.Background(), TftCompTrendsOptions{
+		TftWindowOptions: TftWindowOptions{Date: "2026-12-12"},
+	})
+	if err != nil {
+		t.Fatalf("云顶趋势失败：%v", err)
+	}
+	calls := stub.proxyParams("tft_lineup_rank")
+	if len(calls) != len(want) {
+		t.Fatalf("跨版本区间应仍逐日请求 %d 次，实际 %d", len(want), len(calls))
+	}
+	versions := []string{"16.23", "16.23", "16.23", "16.23", "16.24", "16.24", "16.24"}
+	for index, day := range want {
+		if calls[index]["stime"] != day || calls[index]["version"] != versions[index] {
+			t.Fatalf("第 %d 天应按当日所属版本 %s 查询：%v", index, versions[index], calls[index])
+		}
+	}
+	if len(res.Comps) != 1 || len(res.Comps[0].Points) != len(want) {
+		t.Fatalf("跨版本区间应保留全部 %d 个日点：%+v", len(want), res.Comps)
+	}
+	row := tftTrendRowOf(t, PlatformRankTrends(PlatformTft, res, TrendMetricTop4), tftTrendKeyA)
+	if len(row.Points) != len(want) || row.Delta != 4 {
+		t.Fatalf("跨版本区间仍应成行并算出 Δ=4：%+v", row)
+	}
+}
+
+func TestTftCompTrendsSkipsDaysOutsideVersions(t *testing.T) {
 	stub := newTftStub(t)
 	days := map[string][]string{}
 	for _, day := range []string{"2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"} {
@@ -237,7 +276,7 @@ func TestTftCompTrendsClipsToVersionRange(t *testing.T) {
 	got := tftTrendDayStimes(stub)
 	want := []string{"2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"}
 	if len(got) != len(want) {
-		t.Fatalf("跨版本区间应裁剪到版本起始日，实际请求 %v", got)
+		t.Fatalf("无版本覆盖的日期应跳过，实际请求 %v", got)
 	}
 	for index, day := range want {
 		if got[index] != day {
@@ -246,14 +285,45 @@ func TestTftCompTrendsClipsToVersionRange(t *testing.T) {
 	}
 	for _, call := range stub.proxyParams("tft_lineup_rank") {
 		if call["version"] != "16.23" {
-			t.Fatalf("应按裁剪后的版本查询：%v", call)
+			t.Fatalf("应按当日所属版本查询：%v", call)
 		}
 	}
 	if len(res.Comps) != 1 || len(res.Comps[0].Points) != len(want) {
-		t.Fatalf("裁剪后应有 4 个日点：%+v", res.Comps)
+		t.Fatalf("应有 4 个日点：%+v", res.Comps)
 	}
 	if rows := PlatformRankTrends(PlatformTft, res, TrendMetricTop4); len(rows) != 0 {
-		t.Fatalf("裁剪后不足 6 个有效日点不应成行：%v", trendNames(rows))
+		t.Fatalf("不足 6 个有效日点不应成行：%v", trendNames(rows))
+	}
+}
+
+func TestTftCompTrendsDedupsSameKeyWithinDay(t *testing.T) {
+	stub := newTftStub(t)
+	days := map[string][]string{}
+	for _, day := range []string{"2026-12-18", "2026-12-19", "2026-12-20"} {
+		days[day] = []string{
+			tftTrendRowJSON("100602", 90, 400, "4.6", "0.12"),
+			tftTrendRowJSON("100602", 900, 600, "4.0", "0.12"),
+		}
+	}
+	tftTrendStubDays(t, stub, days)
+	res, err := TftCompTrends(context.Background(), TftCompTrendsOptions{TftWindowOptions: TftWindowOptions{Date: "2026-12-20"}})
+	if err != nil {
+		t.Fatalf("云顶趋势失败：%v", err)
+	}
+	if len(res.Comps) != 1 {
+		t.Fatalf("同一阵容键跨日应只出一条：%+v", res.Comps)
+	}
+	points := res.Comps[0].Points
+	if len(points) != 3 {
+		t.Fatalf("同一天同一键应只保留一个日点，实际 %d", len(points))
+	}
+	for index, point := range points {
+		if point.SampleCount.Float() != 900 || point.Top4Rate.Float() != tftRound(600.0/900*100, 2) {
+			t.Fatalf("第 %d 点应取样本更大的那条：%+v", index, point)
+		}
+	}
+	if rows := PlatformRankTrends(PlatformTft, res, TrendMetricTop4); len(rows) != 0 {
+		t.Fatalf("去重后只有 3 个日点，不应成行：%v", trendNames(rows))
 	}
 }
 

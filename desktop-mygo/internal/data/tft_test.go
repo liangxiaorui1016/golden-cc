@@ -451,7 +451,7 @@ func TestTftParamsKeyRoundTrip(t *testing.T) {
 	}
 	query := tftDetailQuery(request)
 	if query["champion_content_id"] != "100593,100602" || query["mc_champion_id"] != "100602" ||
-		query["queue_id"] != "1100" || query["tier_part"] != "255" || query["time_type"] != "d_grouping_v3" {
+		query["queue_id"] != "1100" || query["tier_part"] != "255" || query["time_type"] != "d_grouping_v5" {
 		t.Fatalf("详情查询参数错误：%v", query)
 	}
 	built := TftParamsKey(tftBuildDetailParams(
@@ -676,7 +676,7 @@ func TestTftCompDetail(t *testing.T) {
 	query := stub.lastProxyParams("tft_lineup_all_detail")
 	if query["champion_content_id"] != "100593,100602" || query["main_traits_id"] != "10516,2" ||
 		query["mc_champion_id"] != "100602" || query["minor_traits_id"] != "10560,2" ||
-		query["queue_id"] != "1100" || query["tier_part"] != "255" || query["time_type"] != "d_grouping_v3" {
+		query["queue_id"] != "1100" || query["tier_part"] != "255" || query["time_type"] != "d_grouping_v5" {
 		t.Fatalf("详情查询参数错误：%v", query)
 	}
 	if !result.Found || result.Params != TftParamsKey(params) {
@@ -823,7 +823,7 @@ func TestTftCompPosition(t *testing.T) {
 	if err != nil {
 		t.Fatalf("站位失败：%v", err)
 	}
-	if params := stub.lastProxyParams("tft_lineup_position"); params["time_type"] != "d_grouping_v3" {
+	if params := stub.lastProxyParams("tft_lineup_position"); params["time_type"] != "d_grouping_v5" {
 		t.Fatalf("站位查询参数错误：%v", params)
 	}
 	if result.Params != TftParamsKey(request.TftDetailParams) {

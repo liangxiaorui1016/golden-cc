@@ -34,7 +34,7 @@ const (
 	TftVersionID      = "v1"
 	TftVersionIDGroup = "dgroup_v5"
 	TftTimeTypeGroup  = "d_grouping_v5"
-	TftTimeTypeDetail = "d_grouping_v3"
+	TftTimeTypeDetail = "d_grouping_v5"
 
 	TftAliasRecentVersions = "tft_recent_versions"
 	TftAliasMatchOverview  = "tft_match_overview"

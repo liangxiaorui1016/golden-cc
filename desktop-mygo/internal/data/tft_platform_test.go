@@ -411,7 +411,7 @@ func TestPlatformCompPositionRouting(t *testing.T) {
 	if calls := stub.proxyParams("tft_lineup_position"); len(calls) != 1 {
 		t.Fatalf("云顶应请求一次站位接口：%v", calls)
 	}
-	if got := stub.lastProxyParams("tft_lineup_position")["time_type"]; got != "d_grouping_v3" {
+	if got := stub.lastProxyParams("tft_lineup_position")["time_type"]; got != "d_grouping_v5" {
 		t.Fatalf("站位查询参数错误：%q", got)
 	}
 	cells := TftPositionCells(result)

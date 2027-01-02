@@ -27,17 +27,9 @@ func tftTrendDates(window TftWindow) []string {
 	if err != nil {
 		return []string{window.Date}
 	}
-	start, startErr := time.Parse(tftTrendLayout, strings.TrimSpace(window.StartDate))
 	days := make([]string, 0, tftTrendDays)
 	for offset := tftTrendDays - 1; offset >= 0; offset-- {
-		day := end.AddDate(0, 0, -offset)
-		if startErr == nil && day.Before(start) {
-			continue
-		}
-		days = append(days, day.Format(tftTrendLayout))
-	}
-	if len(days) == 0 {
-		return []string{window.Date}
+		days = append(days, end.AddDate(0, 0, -offset).Format(tftTrendLayout))
 	}
 	return days
 }
@@ -68,7 +60,7 @@ func tftCompTrendsBuild(ctx context.Context, window TftWindow) (CompTrendsResult
 	var lastErr error
 	for _, day := range days {
 		rank, err := TftCompRank(ctx, TftCompRankOptions{
-			TftWindowOptions: TftWindowOptions{Version: window.Version, Date: day},
+			TftWindowOptions: TftWindowOptions{Date: day},
 			Limit:            tftTrendRankCap,
 		})
 		if err != nil {
@@ -76,11 +68,24 @@ func tftCompTrendsBuild(ctx context.Context, window TftWindow) (CompTrendsResult
 			continue
 		}
 		loaded++
+		chosen := make(map[string]TftCompSummary, len(rank.Comps))
+		sequence := make([]string, 0, len(rank.Comps))
 		for _, comp := range rank.Comps {
 			key := tftTrendCompKey(comp)
 			if key == "" {
 				continue
 			}
+			kept, seen := chosen[key]
+			if !seen {
+				sequence = append(sequence, key)
+			}
+			if seen && kept.SampleCount.Float() >= comp.SampleCount.Float() {
+				continue
+			}
+			chosen[key] = comp
+		}
+		for _, key := range sequence {
+			comp := chosen[key]
 			if _, seen := points[key]; !seen {
 				order = append(order, key)
 			}
