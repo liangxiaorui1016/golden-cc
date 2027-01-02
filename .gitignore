@@ -8,7 +8,3 @@ build/
 
 # Local scratch / evidence
 tmp/
-desktop/shots/
-desktop/run-fps.log
-desktop/test-run.log
-desktop/shots-run.log
