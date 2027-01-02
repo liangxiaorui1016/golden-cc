@@ -213,6 +213,45 @@ func TestCompDetailFailureThenRetry(t *testing.T) {
 	waitText(t, tester, "琴女17")
 }
 
+func TestJccCompDetailBoardShowsDataPositions(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenComp("150", fixtureVersion, "琴女17")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitFor(t, tester, func() bool {
+		_, sona := boardHeroRect(tester, "娑娜")
+		_, garen := boardHeroRect(tester, "盖伦")
+		return sona && garen
+	})
+	sona, _ := boardHeroRect(tester, "娑娜")
+	garen, _ := boardHeroRect(tester, "盖伦")
+	if sona.Y <= garen.Y {
+		t.Fatalf("金铲铲站位应按数据坐标（娑娜 4,7 vs 盖伦 1,2）：娑娜 %+v，盖伦 %+v", sona, garen)
+	}
+	if sona.X <= garen.X {
+		t.Fatalf("金铲铲站位应按数据坐标（娑娜 4,7 vs 盖伦 1,2）：娑娜 %+v，盖伦 %+v", sona, garen)
+	}
+}
+
+func TestJccBoardUnitsDoNotWaitForPosition(t *testing.T) {
+	data.SetPlatformSource(func() data.Platform { return data.PlatformJcc })
+	t.Cleanup(func() { data.SetPlatformSource(nil) })
+	comp := data.CompDetail{Heroes: []data.HeroRef{
+		{ID: "2631", HeroID: "7553", HeroName: "娑娜", Position: "4,7"},
+		{ID: "2632", HeroID: "5563", HeroName: "盖伦", Position: "1,2"},
+	}}
+	units := compBoardUnits(comp, nil, asyncKey[map[string]string]{})
+	if len(units) != 2 {
+		t.Fatalf("金铲铲棋盘在站位资源未返回时也该有英雄：%+v", units)
+	}
+	if units[0].Position != "4,7" || units[1].Position != "1,2" {
+		t.Fatalf("金铲铲站位应保持数据坐标：%+v", units)
+	}
+}
+
 func TestCompDetailBackToComps(t *testing.T) {
 	useNetwork(t, fixtureRoutes())
 	a := app.New()

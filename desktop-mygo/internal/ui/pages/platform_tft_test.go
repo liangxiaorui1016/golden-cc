@@ -399,6 +399,94 @@ func TestTftCompDetailBoardFallsBackToFormation(t *testing.T) {
 	}
 }
 
+func boardHeroRect(tester *ui.Tester, name string) (ui.Rect, bool) {
+	header, ok := tester.Find("站位棋盘")
+	if !ok {
+		return ui.Rect{}, false
+	}
+	roster, ok := tester.Find("英雄与装备")
+	if !ok {
+		return ui.Rect{}, false
+	}
+	rect, ok := tester.Find("预览" + name)
+	if !ok || rect.W <= 0 || rect.H <= 0 {
+		return ui.Rect{}, false
+	}
+	if rect.Y <= header.Y || rect.Y >= roster.Y {
+		return ui.Rect{}, false
+	}
+	return rect, true
+}
+
+func TestTftCompDetailBoardWaitsForPosition(t *testing.T) {
+	stub := newTftPageStub(t)
+	release := make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
+	t.Cleanup(unblock)
+	stub.setHook(func(alias string, params map[string]string) (string, bool) {
+		if alias == "tft_lineup_position" {
+			<-release
+		}
+		return "", false
+	})
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitText(t, tester, "英雄与装备")
+	waitText(t, tester, "加里奥")
+	for i := 0; i < 30; i++ {
+		tester.Advance(16 * time.Millisecond)
+		time.Sleep(time.Millisecond)
+	}
+	for _, name := range []string{"加里奥", "烬", "娑娜"} {
+		if rect, ok := boardHeroRect(tester, name); ok {
+			t.Fatalf("站位接口未返回就先按默认阵型把 %s 画上盘：%+v", name, rect)
+		}
+	}
+	unblock()
+	waitFor(t, tester, func() bool {
+		_, tank := boardHeroRect(tester, "加里奥")
+		_, carry := boardHeroRect(tester, "烬")
+		return tank && carry
+	})
+	tank, _ := boardHeroRect(tester, "加里奥")
+	carry, _ := boardHeroRect(tester, "烬")
+	if carry.Y <= tank.Y {
+		t.Fatalf("站位返回后烬应在加里奥下方（第 4 排 vs 第 1 排）：烬 %+v，加里奥 %+v", carry, tank)
+	}
+	if carry.X <= tank.X {
+		t.Fatalf("站位返回后烬应在加里奥右侧（第 7 列 vs 第 2 列）：烬 %+v，加里奥 %+v", carry, tank)
+	}
+}
+
+func TestTftCompDetailBoardFallsBackWithoutPositionData(t *testing.T) {
+	stub := newTftPageStub(t)
+	stub.setAlias("tft_lineup_position", `{"result":0,"data":{}}`)
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		a.OpenComp(tftFixtureCompKey, "16.24", "烬 · 运营")
+		CompDetail(a)
+	})
+	waitText(t, tester, "站位棋盘")
+	waitFor(t, tester, func() bool {
+		_, tank := boardHeroRect(tester, "加里奥")
+		_, carry := boardHeroRect(tester, "烬")
+		return tank && carry
+	})
+	tank, _ := boardHeroRect(tester, "加里奥")
+	carry, _ := boardHeroRect(tester, "烬")
+	if carry.Y != tank.Y {
+		t.Fatalf("站位数据为空时默认阵型应把两个英雄排在第 1 排：烬 %+v，加里奥 %+v", carry, tank)
+	}
+	if carry.X <= tank.X {
+		t.Fatalf("站位数据为空时默认阵型应按顺序补位：烬 %+v，加里奥 %+v", carry, tank)
+	}
+}
+
 func TestTftCompDetailMissingCompShowsHint(t *testing.T) {
 	stub := newTftPageStub(t)
 	stub.setAlias("tft_lineup_all_detail", `{"result":0,"data":{"lineup_data":{}}}`)

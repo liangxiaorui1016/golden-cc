@@ -199,16 +199,23 @@ func compStatStrip(comp data.CompDetail) ui.Element {
 	}})
 }
 
+func compBoardUnits(comp data.CompDetail, season *data.OfficialSeason, key asyncKey[map[string]string]) []components.BoardUnit {
+	units := components.BoardUnitsFromComp(comp, season)
+	if key.Value != nil {
+		return components.WithBoardPositions(units, *key.Value)
+	}
+	if key.Err != nil || !platformTft() {
+		return components.WithBoardPositions(units, nil)
+	}
+	return nil
+}
+
 func compBoardPanel(comp data.CompDetail, season *data.OfficialSeason, positions *resource[map[string]string]) ui.Element {
 	return compPanel(0, 0, 12, func() {
 		components.SectionHeader(components.SectionHeaderProps{Title: "站位棋盘"})
 		ui.DynamicOn(func() asyncKey[map[string]string] { return asyncKeyOf(positions) }, func(key asyncKey[map[string]string]) {
-			var cells map[string]string
-			if key.Value != nil {
-				cells = *key.Value
-			}
 			components.Board(components.BoardProps{
-				Units:  components.WithBoardPositions(components.BoardUnitsFromComp(comp, season), cells),
+				Units:  compBoardUnits(comp, season, key),
 				Season: season,
 			})
 		})
