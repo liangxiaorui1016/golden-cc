@@ -18,6 +18,7 @@ import {
   goProfile,
   goSettings,
   goStats,
+  goTrends,
   sidebarCollapsed,
 } from "../store";
 import { platformFeatures, platformSupports, type PlatformFeature } from "../data/platform";
@@ -45,6 +46,7 @@ const GROUPS: NavGroup[] = [
     label: "阵容",
     items: [
       { key: "comps", label: "阵容排行", icon: "file", onPress: goComps },
+      { key: "trend", label: "阵容趋势", icon: "activity", onPress: goTrends, feature: "trends" },
       { key: "explorer", label: "数据检索", icon: "search", onPress: goExplorer, feature: "explorer" },
       { key: "official", label: "推荐阵容", icon: "archive", onPress: goOfficial, feature: "officialLineups" },
     ],

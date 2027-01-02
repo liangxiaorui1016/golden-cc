@@ -12,6 +12,7 @@ import {
   type CompRankResult,
   type PieceResultMap,
 } from "./dataj";
+import { fetchCompTrends, type CompTrendsResult } from "./trends";
 import {
   CHANGE_CATEGORIES,
   CATEGORY_LABELS,
@@ -156,6 +157,7 @@ export type PlatformFeature =
   | "overview"
   | "comps"
   | "compDetail"
+  | "trends"
   | "statsHero"
   | "statsEquip"
   | "statsTrait"
@@ -176,6 +178,7 @@ export const PLATFORM_FEATURES: Record<Platform, Record<PlatformFeature, boolean
     overview: true,
     comps: true,
     compDetail: true,
+    trends: true,
     statsHero: true,
     statsEquip: true,
     statsTrait: true,
@@ -195,6 +198,7 @@ export const PLATFORM_FEATURES: Record<Platform, Record<PlatformFeature, boolean
     overview: true,
     comps: true,
     compDetail: true,
+    trends: false,
     statsHero: true,
     statsEquip: true,
     statsTrait: true,
@@ -268,6 +272,16 @@ export async function platformCompPiece<K extends PieceKind>(
   }
   const pieces: TftCompPieces = requireTftDetail(await tftCompDetail(compId, signal, true)).pieces;
   return ok(pieces[piece as keyof TftCompPieces] as unknown as PieceResultMap[K]);
+}
+
+export async function platformCompTrends(
+  signal?: AbortSignal,
+  force = false,
+): Promise<PlatformOutcome<CompTrendsResult>> {
+  if (activePlatform() === "jcc") {
+    return ok(await fetchCompTrends(signal, force));
+  }
+  return unsupported("阵容趋势页按日拉云顶排行还没接入");
 }
 
 export async function platformCompPosition(
@@ -595,6 +609,10 @@ export async function platformCompTrendData(
   force = false,
 ): Promise<CompTrendPiece> {
   return platformCompPieceData(compId, "trend", "", signal, force);
+}
+
+export async function platformCompTrendsData(signal?: AbortSignal, force = false): Promise<CompTrendsResult> {
+  return need(await platformCompTrends(signal, force));
 }
 
 export async function platformStatsData<K extends StatsKind>(
@@ -1078,6 +1096,7 @@ function routeAllowed(target: Platform): boolean {
   if (route.name === "news" || route.name === "news-detail") return features.news;
   if (route.name === "profile") return features.profile;
   if (route.name === "hex-detail") return features.statsHex;
+  if (route.name === "trend") return features.trends;
   if (route.name === "stats") return route.kind !== "hex" || features.statsHex;
   return true;
 }

@@ -6,6 +6,7 @@ import { AppTitleBar } from "./src/components/AppTitleBar";
 import { Sidebar } from "./src/components/Sidebar";
 import { Home } from "./src/pages/Home";
 import { CompList } from "./src/pages/CompList";
+import { TrendsPage } from "./src/pages/TrendsPage";
 import { CompDetail } from "./src/pages/CompDetail";
 import { Explorer } from "./src/pages/Explorer";
 import { OfficialLineups } from "./src/pages/OfficialLineups";
@@ -120,6 +121,8 @@ function CurrentPage() {
     <View class="min-h-0 min-w-0 flex-1">
       {page() === "home" ? (
         <Home />
+      ) : page() === "trend" ? (
+        <TrendsPage />
       ) : compRoute() ? (
         <CompDetail compId={compRoute()!.compId} gameVersion={compRoute()!.gameVersion} title={compRoute()!.title} />
       ) : page() === "explorer" ? (

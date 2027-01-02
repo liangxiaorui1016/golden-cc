@@ -2,12 +2,14 @@
 
 import { LayoutAnimation, reduceMotion, setColorScheme, signal, Storage } from "nsh";
 import type { StatsKind } from "./data/types";
+import type { TrendMetric } from "./data/trends";
 
 export type StatsRouteKind = StatsKind;
 
 export type Route =
   | { name: "home" }
   | { name: "comps" }
+  | { name: "trend" }
   | { name: "comp"; compId: string; gameVersion: string; title: string }
   | { name: "explorer" }
   | { name: "official" }
@@ -48,11 +50,16 @@ export function goComps() {
   route.set({ name: "comps" });
 }
 
+export function goTrends() {
+  route.set({ name: "trend" });
+}
+
 const compBack = signal<Route | null>(null);
 
 const backLabels: Record<Route["name"], string> = {
   home: "总览",
   comps: "阵容排行",
+  trend: "阵容趋势",
   comp: "阵容排行",
   explorer: "数据检索",
   official: "推荐阵容",
@@ -210,6 +217,7 @@ export function activeNav() {
   const r = route();
   if (r.name === "home") return "home";
   if (r.name === "comps" || r.name === "comp") return "comps";
+  if (r.name === "trend") return "trend";
   if (r.name === "explorer") return "explorer";
   if (r.name === "official" || r.name === "official-detail") return "official";
   if (r.name === "hex-detail") return "stats:hex";
@@ -231,6 +239,29 @@ export const compQuery = signal("");
 export const compTier = signal("all");
 export const compSort = signal("avgPlacement");
 export const compView = signal("card");
+
+export const TREND_METRIC_KEY = "golden-cc.view.trend.metric";
+
+export const trendMetric = signal<TrendMetric>("top4");
+
+let trendMetricChosen = false;
+
+export function setTrendMetric(value: TrendMetric) {
+  trendMetricChosen = true;
+  trendMetric.set(value);
+  void Storage.setItem(TREND_METRIC_KEY, value).catch(() => {});
+}
+
+function initTrendMetric() {
+  void (async () => {
+    const saved = await Storage.getItem(TREND_METRIC_KEY).catch(() => null);
+    if (trendMetricChosen) return;
+    if (saved !== "top4" && saved !== "pick" && saved !== "place") return;
+    trendMetric.set(saved);
+  })();
+}
+
+initTrendMetric();
 
 /** 官方阵容库搜索词。 */
 export const officialQuery = signal("");
