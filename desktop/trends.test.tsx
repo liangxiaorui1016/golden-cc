@@ -3,7 +3,7 @@ import { rankTrends, type CompTrend, type CompTrendsResult, type TrendMetric } f
 import { TREND_METRIC_KEY } from "./src/store";
 import type { CompSummary, TrendPoint } from "./src/data/types";
 import { DATAJ, compA, compNull, compS, network, openOptions } from "./test-fixtures";
-import { tftNetwork } from "./tft-network";
+import { tftTrendNetwork } from "./tft-network";
 
 const TREND_DATES = [
   "2026-12-26",
@@ -225,6 +225,38 @@ test("趋势 Δ 方向与排序：均排反转、只留有 Δ 的行、Δ 降序
   expect(rows.every((row) => row.hasDelta)).toBe(true);
 });
 
+test("趋势 Δ 规则：云顶出场率按 0-100 量纲成行，金铲铲 0-8 口径不给行", () => {
+  const tftComp = (compId: string, name: string, pick: number): CompSummary => ({
+    ...named(compId, name, 900),
+    pickRate: pick,
+    top4Rate: 55,
+    avgPlacement: 4,
+  });
+  const tftPoints = (
+    headPick: number,
+    tailPick: number,
+    headTop4: number,
+    tailTop4: number,
+  ): TrendPoint[] =>
+    TREND_DATES.map((date, index) =>
+      pointOf(date, index >= 4 ? tailTop4 : headTop4, 4, index >= 4 ? tailPick : headPick, 900),
+    );
+  const result = trendResult([
+    trendCompOf(tftComp("771", "云顶阵容A", 60), tftPoints(51.2, 60, 50, 56)),
+    trendCompOf(tftComp("772", "云顶阵容B", 20.1), tftPoints(20.1, 20.1, 55, 55)),
+    trendCompOf(tftComp("773", "云顶阵容C", 25), tftPoints(30.5, 25, 60, 50)),
+  ]);
+
+  const pickRows = rankTrends(result, "pick", "tft");
+  expect(names(pickRows)).toEqual(["云顶阵容A", "云顶阵容B", "云顶阵容C"]);
+  expect(pickRows.map((row) => row.delta)).toEqual([8.8, 0, -5.5]);
+  expect(pickRows.map((row) => row.pick)).toEqual([60, 20.1, 25]);
+  expect(pickRows.map((row) => row.current)).toEqual([60, 20.1, 25]);
+  expect(pickRows.every((row) => row.points.length === 7)).toBe(true);
+  expect(rankTrends(result, "pick").length).toBe(0);
+  expect(rankTrends(result, "top4", "tft").map((row) => row.delta)).toEqual([6, 0, -10]);
+});
+
 test("阵容趋势：三列渲染、指标切换与偏好落库", async () => {
   const app = await open("./App.tsx", { ...openOptions, network: trendNetwork });
   await app.waitFor("阵容排行");
@@ -308,20 +340,92 @@ test("阵容趋势：三列左对齐且同宽同距", async () => {
   expect(Math.abs(delta.x - first.x - 208)).toBeLessThan(0.5);
 });
 
-test("阵容趋势：入口按平台门控，金铲铲有、云顶隐藏", async () => {
+test("阵容趋势：两平台都有入口，云顶也能进趋势页", async () => {
   const jcc = await open("./App.tsx", { ...openOptions, network: trendNetwork });
   await jcc.waitFor("阵容排行");
   expect(jcc.count("role:button[阵容趋势]")).toBe(1);
+  expect(jcc.count("role:button[阵容排行]")).toBe(1);
 
   const tft = await open("./App.tsx", {
     ...openOptions,
-    network: { ...trendNetwork, ...tftNetwork() },
+    network: { ...openOptions.network, ...tftTrendNetwork() },
     storage: { "golden-cc.platform": "tft" },
   });
   await tft.waitFor("阵容排行");
-  await tft.wait(300);
-  expect(tft.count("role:button[阵容趋势]")).toBe(0);
+  await tft.waitUntil(() => tft.texts().some((text) => text.includes("烬 · 8级D牌")), {
+    timeout: 60000,
+  });
+  expect(tft.count("role:button[阵容趋势]")).toBe(1);
   expect(tft.count("role:button[阵容排行]")).toBe(1);
+  await tft.press("role:button[阵容趋势]");
+  await tft.waitFor("云顶之弈 · 当前版本");
+});
+
+test("阵容趋势：云顶按日拼点后出场率走百分比，Δ 按云顶口径出多行", async () => {
+  const app = await open("./App.tsx", {
+    ...openOptions,
+    network: { ...openOptions.network, ...tftTrendNetwork() },
+    storage: { "golden-cc.platform": "tft" },
+  });
+  await app.waitFor("阵容排行");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("烬 · 8级D牌")), {
+    timeout: 60000,
+  });
+  await app.press("role:button[阵容趋势]");
+  await app.waitFor("云顶之弈 · 当前版本");
+  await app.waitUntil(() => app.texts().includes("近 3 天对比前 3 天"), { timeout: 60000 });
+  await app.waitUntil(() => app.texts().includes("前四率变化"), { timeout: 60000 });
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("3 套阵容 · 更新于")), {
+    timeout: 60000,
+  });
+  await app.waitFor("56.0%");
+  await app.waitFor("3.80");
+  await app.waitFor("+6.0%");
+  await app.waitFor("-5.0%");
+  expectOrder(app, ["烬 · 8级D牌", "烬 · 快速上分", "烬 · 9级成型"]);
+
+  await app.press("label:按出场率");
+  await app.waitFor("出场率变化");
+  await app.waitFor("60.0%");
+  await app.waitFor("25.0%");
+  await app.waitFor("+8.8%");
+  await app.waitFor("-5.5%");
+  expectOrder(app, ["烬 · 8级D牌", "烬 · 快速上分", "烬 · 9级成型"]);
+  expect(app.texts().join(" ")).not.toContain("/8");
+
+  await app.press("label:按场均排名");
+  await app.waitFor("场均排名变化");
+  await app.waitFor("56.0%");
+  await app.waitFor("+0.20");
+  await app.waitFor("-0.20");
+  expectOrder(app, ["烬 · 8级D牌", "烬 · 快速上分", "烬 · 9级成型"]);
+});
+
+test("阵容趋势：云顶点行进详情，返回仍回趋势页且指标保留", async () => {
+  const app = await open("./App.tsx", {
+    ...openOptions,
+    network: { ...openOptions.network, ...tftTrendNetwork() },
+    storage: { "golden-cc.platform": "tft" },
+  });
+  await app.waitFor("阵容排行");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("烬 · 8级D牌")), {
+    timeout: 60000,
+  });
+  await app.press("role:button[阵容趋势]");
+  await app.waitUntil(() => app.texts().includes("前四率变化"), { timeout: 60000 });
+  await app.press("label:按出场率");
+  await app.waitUntil(() => app.texts().some((text) => text === "+8.8%"), { timeout: 60000 });
+
+  await app.press("label:查看烬 · 8级D牌");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("平均排名")), {
+    timeout: 60000,
+  });
+  await app.press("label:返回阵容趋势");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("出场率变化")), {
+    timeout: 60000,
+  });
+  await app.waitUntil(() => app.texts().some((text) => text === "+8.8%"), { timeout: 60000 });
+  await app.waitUntil(() => app.texts().some((text) => text === "60.0%"), { timeout: 60000 });
 });
 
 test("阵容趋势：日点不足给空态，梯队失败给错误并可重试", async () => {

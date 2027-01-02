@@ -1,6 +1,14 @@
 import { expect, open, test } from "nsh/test";
 import { openOptions } from "./test-fixtures";
-import { tftCallOf, tftNetwork, tftProxyCalls } from "./tft-network";
+import {
+  TFT_TREND_NEW_VERSION,
+  TFT_TREND_OLD_VERSION,
+  tftCallOf,
+  tftNetwork,
+  tftProxyCalls,
+  tftTrendDays,
+  tftTrendNetwork,
+} from "./tft-network";
 import {
   TFT_QUEUE_ID,
   TFT_TIER_PART_ALL,
@@ -345,4 +353,83 @@ test("云顶统计窗口：今天不在任何版本区间时回退到版本末�
   expect(text).toContain("note:今天 ");
   expect(text).toContain("已回退到 2020-01-01");
   expect(text).toContain("版本 18.1.1000000");
+});
+
+function trendCompPoints(text: string, name: string): { count: number; points: string[] } {
+  const line = text.split("\n").find((item) => item.startsWith(`comp:${name}|`));
+  if (!line) throw new Error(`缺少云顶趋势阵容行：${name}`);
+  const parts = line.split("|");
+  return { count: Number(parts[1]), points: parts[2].split(",") };
+}
+
+test("云顶阵容趋势：逐日拉 7 天排行拼日点、按当日所属版本查询、同日同键留样本最大", async () => {
+  const app = await open("./TftTrendsHarness.tsx", {
+    ...openOptions,
+    network: tftTrendNetwork(),
+    storage: { "golden-cc.platform": "tft" },
+  });
+  await app.waitUntil(() => app.texts().some((text) => text.includes("platform:tft")), { timeout: 30000 });
+  await app.press("role:button[跑云顶趋势]");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("trends:done")), { timeout: 120000 });
+  const text = app.texts().join("\n");
+  const days = tftTrendDays();
+
+  expect(text).toContain("trends:supported:tft");
+  expect(text).toContain(`result:0|${TFT_TREND_NEW_VERSION}|3|0`);
+
+  const calls = tftProxyCalls(app.requests()).filter((call) => call.alias === "tft_lineup_rank");
+  expect(calls.length).toBe(7);
+  expect(calls.map((call) => call.params["stime"])).toEqual(days);
+  expect(calls.map((call) => call.params["etime"])).toEqual(days);
+  expect(calls.map((call) => call.params["version"])).toEqual([
+    TFT_TREND_OLD_VERSION,
+    TFT_TREND_OLD_VERSION,
+    TFT_TREND_OLD_VERSION,
+    TFT_TREND_OLD_VERSION,
+    TFT_TREND_NEW_VERSION,
+    TFT_TREND_NEW_VERSION,
+    TFT_TREND_NEW_VERSION,
+  ]);
+  expect(calls.every((call) => call.params["limit"] === "100")).toBe(true);
+
+  const lineA = trendCompPoints(text, "烬 · 8级D牌");
+  expect(lineA.count).toBe(7);
+  expect(lineA.points.length).toBe(7);
+  expect(lineA.points[0]).toBe(`${days[0]}:1000:50:51.2:4`);
+  expect(lineA.points[3]).toBe(`${days[3]}:1000:53:55:3.9`);
+  expect(lineA.points[6]).toBe(`${days[6]}:1000:56:60:3.8`);
+  expect(lineA.points.every((point) => point.split(":")[1] === "1000")).toBe(true);
+
+  const lineB = trendCompPoints(text, "烬 · 9级成型");
+  expect(lineB.count).toBe(7);
+  expect(lineB.points.join(",")).toBe(
+    days
+      .map((day, index) => {
+        const head = index <= 2;
+        const tail = index >= 4;
+        const top4 = tail ? 55 : head ? 60 : 58;
+        const pick = tail ? 25 : head ? 30.5 : 28;
+        const avg = tail ? 3.7 : head ? 3.5 : 3.6;
+        return `${day}:1000:${top4}:${pick}:${avg}`;
+      })
+      .join(","),
+  );
+
+  const lineC = trendCompPoints(text, "烬 · 快速上分");
+  expect(lineC.count).toBe(7);
+  expect(lineC.points.join(",")).toBe(days.map((day) => `${day}:1000:55:20.1:4`).join(","));
+
+  expect(text).toContain(
+    "rows:top4:烬 · 8级D牌=6/56/60/56/3.8,烬 · 快速上分=0/55/20.1/55/4,烬 · 9级成型=-5/55/25/55/3.7",
+  );
+  expect(text).toContain(
+    "rows:pick:烬 · 8级D牌=8.8/60/60/56/3.8,烬 · 快速上分=0/20.1/20.1/55/4,烬 · 9级成型=-5.5/25/25/55/3.7",
+  );
+  expect(text).toContain(
+    "rows:place:烬 · 8级D牌=0.2/3.8/60/56/3.8,烬 · 快速上分=0/4/20.1/55/4,烬 · 9级成型=-0.2/3.7/25/55/3.7",
+  );
+  expect(text).toContain("rows:jccpick:0");
+
+  const elapsed = Number(/elapsed:(\d+)/.exec(text)?.[1] ?? 0);
+  expect(elapsed).toBeGreaterThan(6000);
 });

@@ -28,7 +28,9 @@ import type {
   StarBreakdown,
   StatsRowMap,
   TraitRef,
+  TrendPoint,
 } from "./types";
+import type { CompTrend, CompTrendsResult } from "./trends";
 import { normalizeStatsRows } from "./dataj";
 import { fetchJson } from "./http";
 import { NEWS_DETAIL_URL, NEWS_LIST_URL, htmlToText, type LineupResult } from "./official";
@@ -1081,6 +1083,123 @@ export async function tftCompRank(options: TftCompRankOptions = {}): Promise<Tft
     total: comps.length,
     comps,
   };
+}
+
+export interface TftCompTrendsOptions extends TftWindowOptions {
+  limit?: number;
+  force?: boolean;
+}
+
+const TFT_TREND_DAYS = 7;
+const TFT_TREND_RANK_CAP = 100;
+
+const trendCache = new Map<string, TimedEntry<CompTrendsResult>>();
+const trendInflight = new Map<string, Promise<CompTrendsResult>>();
+
+function trendDayBefore(day: string, offset: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return day;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const base = new Date(year, month, Number(match[3]));
+  return isoDate(new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset));
+}
+
+export function tftTrendDates(window: TftWindow): string[] {
+  const end = str(window.date).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(end)) return [end];
+  const days: string[] = [];
+  for (let offset = TFT_TREND_DAYS - 1; offset >= 0; offset -= 1) {
+    days.push(trendDayBefore(end, offset));
+  }
+  return days;
+}
+
+function tftTrendCompKey(comp: TftCompSummary): string {
+  const key = str(comp.params).trim();
+  if (key) return key;
+  return str(comp.compId).trim();
+}
+
+function tftTrendPointOf(day: string, comp: TftCompSummary): TrendPoint {
+  return {
+    date: day,
+    playRate: comp.pickRate ?? null,
+    avgPlacement: comp.avgPlacement ?? null,
+    top4Rate: comp.top4Rate ?? null,
+    sampleCount: comp.sampleCount ?? null,
+  };
+}
+
+async function tftCompTrendsBuild(window: TftWindow, limit: number): Promise<CompTrendsResult> {
+  const days = tftTrendDates(window);
+  const points = new Map<string, TrendPoint[]>();
+  const current = new Map<string, TftCompSummary>();
+  const order: string[] = [];
+  let loaded = 0;
+  let lastError: unknown = null;
+  for (const day of days) {
+    let rank: TftCompRankResult;
+    try {
+      rank = await tftCompRank({ date: day, limit });
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+    loaded += 1;
+    const chosen = new Map<string, TftCompSummary>();
+    const sequence: string[] = [];
+    for (const comp of rank.comps) {
+      const key = tftTrendCompKey(comp);
+      if (!key) continue;
+      const kept = chosen.get(key);
+      if (!kept) sequence.push(key);
+      if (kept && (kept.sampleCount ?? 0) >= (comp.sampleCount ?? 0)) continue;
+      chosen.set(key, comp);
+    }
+    for (const key of sequence) {
+      const comp = chosen.get(key);
+      if (!comp) continue;
+      const list = points.get(key);
+      if (!list) order.push(key);
+      const next = list ?? [];
+      next.push(tftTrendPointOf(day, comp));
+      points.set(key, next);
+      current.set(key, comp);
+    }
+  }
+  if (loaded === 0) {
+    if (lastError) throw lastError;
+    throw new TftError("云顶阵容趋势没有可用数据");
+  }
+  const comps: CompTrend[] = order.map((key) => ({
+    comp: current.get(key) as TftCompSummary,
+    points: points.get(key) ?? [],
+  }));
+  return { setId: 0, gameVersion: window.version, comps, failed: 0 };
+}
+
+function resetTrendCache(): void {
+  trendCache.clear();
+  for (const key of Array.from(proxyCache.keys())) {
+    if (key.includes(`|${TFT_ALIAS.lineupRank}|`)) proxyCache.delete(key);
+  }
+}
+
+export async function tftCompTrends(options: TftCompTrendsOptions = {}): Promise<CompTrendsResult> {
+  const window = await tftResolveWindow(options);
+  if (options.force) resetTrendCache();
+  const key = `${window.version}|${window.date}`;
+  const hit = trendCache.get(key);
+  if (hit && Date.now() - hit.at < TFT_STAT_TTL) return hit.value;
+  const limit = options.limit ?? TFT_TREND_RANK_CAP;
+  const task = sharedTask(trendInflight, key, async () => {
+    const result = await tftCompTrendsBuild(window, limit);
+    trendCache.set(key, { at: Date.now(), value: result });
+    trimCache(trendCache, TFT_CACHE_LIMIT);
+    return result;
+  });
+  return abortableTask(task, options.signal);
 }
 
 export interface TftCompPieces {
@@ -2744,6 +2863,8 @@ export async function tftNewsDetail(
 export function resetTftCaches(): void {
   proxyCache.clear();
   proxyInflight.clear();
+  trendCache.clear();
+  trendInflight.clear();
   staticRows.clear();
   staticInflight.clear();
   staticIndexInflight.clear();

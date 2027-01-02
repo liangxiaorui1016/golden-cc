@@ -169,6 +169,125 @@ function newsDetailRoute(request: StubRequest): StubResponse {
   return { body: tftNewsDetailPayload };
 }
 
+function isoDayOf(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function tftTrendDays(): string[] {
+  const now = new Date();
+  const days: string[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    days.push(isoDayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset)));
+  }
+  return days;
+}
+
+export const TFT_TREND_OLD_VERSION = "17.2.2000000";
+export const TFT_TREND_NEW_VERSION = "17.3.3000000";
+
+export function tftTrendVersionsPayload(): unknown {
+  const days = tftTrendDays();
+  const compact = (day: string): string => day.replace(/-/g, "");
+  return {
+    result: 0,
+    data: {
+      list: [
+        {
+          version_id: TFT_TREND_OLD_VERSION,
+          start_time: `${compact(days[0])}0000`,
+          end_time: `${compact(days[3])}2359`,
+        },
+        {
+          version_id: TFT_TREND_NEW_VERSION,
+          start_time: `${compact(days[4])}0000`,
+          end_time: `${compact(days[6])}2359`,
+        },
+      ],
+    },
+  };
+}
+
+const TFT_TREND_IDS = (((tftRankRows as Record<string, unknown>[])[0]["champion_content_id_num"] ??
+  []) as string[]).slice();
+
+interface TrendRowSpec {
+  ids: string[];
+  tag: string;
+  pick: string;
+  top4: number;
+  avg: string;
+  sample: number;
+}
+
+function trendRowOf(spec: TrendRowSpec): Record<string, unknown> {
+  return {
+    ...(tftRankRows as Record<string, unknown>[])[0],
+    lineup_tag: spec.tag,
+    champion_content_id_num: spec.ids,
+    comp_s: String(spec.sample),
+    comp_rate: spec.pick,
+    avg_rank: spec.avg,
+    top4_cnt: String(Math.round(spec.sample * spec.top4)),
+    top1_cnt: String(Math.round(spec.sample * spec.top4 * 0.4)),
+  };
+}
+
+export function tftTrendRowsOf(dayIndex: number): Record<string, unknown>[] {
+  const head = dayIndex <= 2;
+  const tail = dayIndex >= 4;
+  const idsA = [...TFT_TREND_IDS];
+  const idsB = [...TFT_TREND_IDS, "100101"];
+  const idsC = [...TFT_TREND_IDS, "100102"];
+  return [
+    trendRowOf({
+      ids: idsA,
+      tag: "8级D牌",
+      pick: tail ? "0.6" : head ? "0.512" : "0.55",
+      top4: tail ? 0.56 : head ? 0.5 : 0.53,
+      avg: tail ? "3.800" : head ? "4.000" : "3.900",
+      sample: 1000,
+    }),
+    trendRowOf({ ids: idsA, tag: "8级D牌", pick: "0.123", top4: 0.3, avg: "4.900", sample: 90 }),
+    trendRowOf({ ids: idsB, tag: "9级成型", pick: "0.111", top4: 0.3, avg: "4.900", sample: 90 }),
+    trendRowOf({
+      ids: idsB,
+      tag: "9级成型",
+      pick: tail ? "0.25" : head ? "0.305" : "0.28",
+      top4: tail ? 0.55 : head ? 0.6 : 0.58,
+      avg: tail ? "3.700" : head ? "3.500" : "3.600",
+      sample: 1000,
+    }),
+    trendRowOf({ ids: idsC, tag: "快速上分", pick: "0.201", top4: 0.55, avg: "4.000", sample: 1000 }),
+  ];
+}
+
+function trendProxyRoute(request: StubRequest): StubResponse {
+  let body: Record<string, unknown> = {};
+  try {
+    body = JSON.parse(request.body ?? "{}") as Record<string, unknown>;
+  } catch {
+    body = {};
+  }
+  const alias = String(body["req_alias"] ?? "");
+  const params = (body["req_params"] ?? {}) as Record<string, unknown>;
+  if (alias === "tft_recent_versions") return { body: tftTrendVersionsPayload() };
+  if (alias === "tft_lineup_rank") {
+    const day = String(params["stime"] ?? "");
+    const index = tftTrendDays().indexOf(day);
+    return { body: { result: 0, data: index < 0 ? [] : tftTrendRowsOf(index) } };
+  }
+  if (alias === "tft_lineup_all_detail") return { body: { result: 0, data: tftDetailData } };
+  if (alias === "tft_lineup_position") return { body: { result: 0, data: tftPositionData } };
+  return { error: `未预置的 req_alias：${alias}` };
+}
+
+export function tftTrendNetwork(): Record<string, Route> {
+  return { ...tftNetwork(), [`POST ${TFT_PROXY}`]: trendProxyRoute };
+}
+
 export function tftNetwork(options: { past?: boolean; extra?: Record<string, Route> } = {}): Record<string, Route> {
   const past = options.past === true;
   return {

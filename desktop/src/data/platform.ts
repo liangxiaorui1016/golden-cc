@@ -76,6 +76,7 @@ import {
   tftCompDetail,
   tftCompPosition,
   tftCompRank,
+  tftCompTrends,
   tftEquipStats,
   tftExplorer,
   tftExplorerChoices,
@@ -198,7 +199,7 @@ export const PLATFORM_FEATURES: Record<Platform, Record<PlatformFeature, boolean
     overview: true,
     comps: true,
     compDetail: true,
-    trends: false,
+    trends: true,
     statsHero: true,
     statsEquip: true,
     statsTrait: true,
@@ -281,7 +282,7 @@ export async function platformCompTrends(
   if (activePlatform() === "jcc") {
     return ok(await fetchCompTrends(signal, force));
   }
-  return unsupported("阵容趋势页按日拉云顶排行还没接入");
+  return ok(await tftCompTrends({ signal, force }));
 }
 
 export async function platformCompPosition(
