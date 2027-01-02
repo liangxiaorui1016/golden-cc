@@ -59,3 +59,7 @@
 ## 完成记录（2027-01-02）
 - 全部 ticket 完成；另加修既有偶发 TestOfficialLineupDetailStagesAndCopy 的真因（3665727）。
 - 未做项：云顶下「阵容趋势」页仍为占位（main 无此页，属 mygo 独有功能，无对应云顶数据源）。
+
+## T12 云顶阵容趋势（mygo 独有页在 tft 下解锁）
+- 实测：掌盟云顶排行 tft_lineup_rank 按日查询（stime=etime=某天）每天返回不同数据（2027-01-02/01、2026-12-31/28 各不同）。
+- 做法：数据层按当前版本区间取最近 7 天逐日调 TftCompRank，按阵容归一化键拼每日点（sampleCount/top4Rate/pickRate/avgPlacement），复用 jcc 趋势口径（≥6 有效日点、前后窗样本各 ≥100、行需 ≥10 场），展示值取云顶排行同源；comp_trend 页走平台分派；摘掉占位；测试无头。

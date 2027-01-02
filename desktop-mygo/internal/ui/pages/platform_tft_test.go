@@ -1,10 +1,13 @@
 package pages
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -242,7 +245,7 @@ func TestPlatformSignalFollowsAppSwitch(t *testing.T) {
 func TestPlatformPendingSkipsWiredRoutes(t *testing.T) {
 	wired := []app.Route{
 		{Name: app.NavHome}, {Name: app.NavComps}, {Name: app.NavComp},
-		{Name: app.NavExplorer}, {Name: app.NavOfficial}, {Name: app.NavOfficialDetail},
+		{Name: app.NavExplorer}, {Name: app.NavTrend}, {Name: app.NavOfficial}, {Name: app.NavOfficialDetail},
 		{Name: app.NavNews}, {Name: app.NavNewsDetail}, {Name: app.NavHexDetail},
 		{Name: app.NavStats, Kind: app.StatsHero}, {Name: app.NavStats, Kind: app.StatsHex},
 		{Name: app.NavEquipQuick}, {Name: app.NavFavorites}, {Name: app.NavOverlay},
@@ -255,7 +258,7 @@ func TestPlatformPendingSkipsWiredRoutes(t *testing.T) {
 			t.Errorf("金铲铲页面 %v 不该占位", route.Name)
 		}
 	}
-	pending := []app.Route{{Name: app.NavTrend}, {Name: app.NavChanges}, {Name: app.NavProfile}}
+	pending := []app.Route{{Name: app.NavChanges}, {Name: app.NavProfile}}
 	for _, route := range pending {
 		if !PlatformPending(app.PlatformTft, route) {
 			t.Errorf("未接入的页面 %v 应保持占位", route.Name)
@@ -572,4 +575,184 @@ func TestTftFavoritesPageUsesCloudBucket(t *testing.T) {
 	tester.Advance(100 * time.Millisecond)
 	waitGone(t, tester, "烬 · 运营")
 	waitText(t, tester, "0 套阵容")
+}
+
+func tftPageTrendRow(carry string, sample int, top4 int, avg string, rate string) string {
+	return fmt.Sprintf(`{"comp_s":"%d","top4_cnt":"%d","top1_cnt":"0","avg_rank":"%s","comp_rate":"%s","tier":"A",`+
+		`"lineup":{"chess_ids":["100593","100602","100639"],"main_c_chess_id":"%s"},`+
+		`"assist_chess_id":"100639","second_assist_chess_id":"100593",`+
+		`"champion_content_id_num":["100593","100602","100639"],`+
+		`"main_traits_num":[{"trait_id":"10516","chess_num":"2"}],`+
+		`"minor_traits_num":[{"trait_id":"10560","chess_num":"2"}],`+
+		`"mc_champion_id_num":"%s",`+
+		`"main_traits":[{"trait_id":"10516","chess_num":"2"}],`+
+		`"minor_traits":[{"trait_id":"10560","chess_num":"2"}],`+
+		`"lineup_tag":"运营"}`, sample, top4, avg, rate, carry, carry)
+}
+
+func tftPageTrendDay(day string, withSteady bool) (string, bool) {
+	if len(day) != 10 {
+		return "", false
+	}
+	number, err := strconv.Atoi(day[8:10])
+	if err != nil {
+		return "", false
+	}
+	rows := tftPageTrendRow("100602", 1000, 500+10*number, fmt.Sprintf("%.2f", 5.00-0.05*float64(number)), fmt.Sprintf("%.2f", 0.01*float64(number)))
+	if !withSteady {
+		return rows, true
+	}
+	return rows + "," + tftPageTrendRow("100639", 1000, 400, "4.50", "0.10"), true
+}
+
+func tftPageTrendStub(t *testing.T, stub *tftPageStub, withSteady bool) {
+	t.Helper()
+	stub.setHook(func(alias string, params map[string]string) (string, bool) {
+		if alias != "tft_lineup_rank" {
+			return "", false
+		}
+		rows, ok := tftPageTrendDay(params["stime"], withSteady)
+		if !ok {
+			return "", false
+		}
+		return `{"result":0,"data":[` + rows + `]}`, true
+	})
+}
+
+func tftPageTrendDayNumber(t *testing.T) (string, int) {
+	t.Helper()
+	window, err := data.TftResolveWindow(context.Background(), data.TftWindowOptions{})
+	if err != nil {
+		t.Fatalf("解析云顶窗口失败：%v", err)
+	}
+	number, err := strconv.Atoi(window.Date[8:10])
+	if err != nil {
+		t.Fatalf("窗口日期错误：%s", window.Date)
+	}
+	return window.Date, number
+}
+
+func TestTftCompTrendPageRendersDailyRows(t *testing.T) {
+	resetCompTrend(t)
+	stub := newTftPageStub(t)
+	tftPageTrendStub(t, stub, true)
+	a := tftTestApp(t)
+	_, number := tftPageTrendDayNumber(t)
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	waitText(t, tester, "阵容趋势")
+	waitText(t, tester, "云顶之弈 · 当前版本")
+	waitText(t, tester, "近 3 天对比前 3 天")
+	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendTop4Label + compTrendDeltaSuffix})
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "娑娜 · 运营")
+	waitText(t, tester, "2 套阵容")
+	waitText(t, tester, "+4.0%")
+	waitText(t, tester, fmt.Sprintf("%d.0%%", 50+number))
+	waitText(t, tester, fmt.Sprintf("%.2f", float64(5*100-5*number)/100))
+	compTrendOrder(t, tester, []string{"烬 · 运营", "娑娜 · 运营"})
+	if tester.HasText("金铲铲国服 · 当前版本") {
+		t.Errorf("云顶趋势页仍显示金铲铲 eyebrow, texts %q", tester.Texts())
+	}
+	if tester.HasText(pendingText) {
+		t.Errorf("云顶趋势页仍占位, texts %q", tester.Texts())
+	}
+}
+
+func TestTftCompTrendPageMetricSwitchKeepsPreference(t *testing.T) {
+	resetCompTrend(t)
+	stub := newTftPageStub(t)
+	tftPageTrendStub(t, stub, false)
+	a := tftTestApp(t)
+	_, number := tftPageTrendDayNumber(t)
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendTop4Label + compTrendDeltaSuffix})
+	tester.Advance(400 * time.Millisecond)
+	if err := tester.Click(compTrendPickLabel); err != nil {
+		t.Fatalf("pick metric: %v", err)
+	}
+	compTrendWaitHeader(t, tester, []string{compTrendPickLabel, compTrendPlaceLabel, compTrendPickLabel + compTrendDeltaSuffix})
+	waitText(t, tester, fmt.Sprintf("%d.00/8", number))
+	waitText(t, tester, "+4.00")
+	var saved string
+	if !preferences.Get(compTrendMetricPref, &saved) || saved != data.TrendMetricPick {
+		t.Fatalf("出场率偏好未保存：%q", saved)
+	}
+	tester.Advance(400 * time.Millisecond)
+	if err := tester.Click(compTrendPlaceLabel); err != nil {
+		t.Fatalf("place metric: %v", err)
+	}
+	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendPlaceLabel + compTrendDeltaSuffix})
+	waitText(t, tester, "+0.20")
+	if !preferences.Get(compTrendMetricPref, &saved) || saved != data.TrendMetricPlace {
+		t.Fatalf("场均排名偏好未保存：%q", saved)
+	}
+}
+
+func TestTftCompTrendPageRowOpensCompDetail(t *testing.T) {
+	resetCompTrend(t)
+	stub := newTftPageStub(t)
+	tftPageTrendStub(t, stub, false)
+	a := tftTestApp(t)
+	_, number := tftPageTrendDayNumber(t)
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "+4.0%")
+	if err := tester.Click(fmt.Sprintf("%d.0%%", 50+number)); err != nil {
+		t.Fatalf("click row value: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	route := a.Current()
+	if route.Name != app.NavComp || route.CompID != "100593,100602,100639|10516,2|100602|10560,2" || route.Title != "烬 · 运营" {
+		t.Fatalf("行点击后的路由错误：%+v", route)
+	}
+}
+
+func TestTftCompTrendPageFailureThenRetry(t *testing.T) {
+	resetCompTrend(t)
+	stub := newTftPageStub(t)
+	stub.setHook(func(alias string, params map[string]string) (string, bool) {
+		if alias != "tft_lineup_rank" {
+			return "", false
+		}
+		return `{"result":100,"err_msg":"参数不对"}`, true
+	})
+	a := tftTestApp(t)
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	waitText(t, tester, "阵容趋势")
+	waitText(t, tester, "阵容趋势加载失败")
+	if tester.HasText("烬 · 运营") {
+		t.Errorf("失败时仍列出阵容, texts %q", tester.Texts())
+	}
+	tftPageTrendStub(t, stub, false)
+	if err := tester.Click("重试"); err != nil {
+		t.Fatalf("retry click: %v", err)
+	}
+	waitText(t, tester, "烬 · 运营")
+	waitText(t, tester, "+4.0%")
+}
+
+func TestTftCompTrendPageKeepsJccAfterSwitch(t *testing.T) {
+	resetCompTrend(t)
+	stub := newTftPageStub(t)
+	tftPageTrendStub(t, stub, false)
+	useNetwork(t, compTrendRoutes())
+	a := tftTestApp(t)
+	a.SetPlatform(app.PlatformJcc)
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	waitText(t, tester, "金铲铲国服 · 当前版本")
+	waitText(t, tester, "六法阵容")
+	waitText(t, tester, "+6.0%")
+	if tester.HasText("烬 · 运营") {
+		t.Errorf("切回金铲铲后仍显示云顶趋势, texts %q", tester.Texts())
+	}
 }

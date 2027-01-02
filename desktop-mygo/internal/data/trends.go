@@ -22,10 +22,22 @@ const (
 	trendPlaceMax        = 8
 	trendPickMin         = 0
 	trendPickMax         = 8
+	trendPickMaxTft      = 100
 	trendRateMin         = 0
 	trendRateMax         = 100
 	compTrendWorkers     = 6
 )
+
+type trendLimits struct {
+	pickMax float64
+}
+
+func trendLimitsOf(platform Platform) trendLimits {
+	if platform == PlatformTft {
+		return trendLimits{pickMax: trendPickMaxTft}
+	}
+	return trendLimits{pickMax: trendPickMax}
+}
 
 type CompTrend struct {
 	Comp   CompSummary  `json:"comp"`
@@ -125,10 +137,10 @@ func trendFilterPoints(points []TrendPoint) []TrendPoint {
 	return out
 }
 
-func trendPointMetric(point TrendPoint, metric string) (float64, bool) {
+func trendPointMetric(point TrendPoint, metric string, limits trendLimits) (float64, bool) {
 	switch metric {
 	case TrendMetricPick:
-		if !point.PlayRate.Valid || point.PlayRate.Value < trendPickMin || point.PlayRate.Value > trendPickMax {
+		if !point.PlayRate.Valid || point.PlayRate.Value < trendPickMin || point.PlayRate.Value > limits.pickMax {
 			return 0, false
 		}
 		return point.PlayRate.Value, true
@@ -144,11 +156,11 @@ func trendPointMetric(point TrendPoint, metric string) (float64, bool) {
 	return point.Top4Rate.Value, true
 }
 
-func trendMean(points []TrendPoint, metric string) (float64, bool) {
+func trendMean(points []TrendPoint, metric string, limits trendLimits) (float64, bool) {
 	total := 0.0
 	count := 0
 	for _, point := range points {
-		value, ok := trendPointMetric(point, metric)
+		value, ok := trendPointMetric(point, metric, limits)
 		if !ok {
 			continue
 		}
@@ -187,6 +199,11 @@ func trendCompValue(value Number) (float64, bool) {
 }
 
 func RankTrends(res CompTrendsResult, metric string) []TrendRow {
+	return PlatformRankTrends(PlatformJcc, res, metric)
+}
+
+func PlatformRankTrends(platform Platform, res CompTrendsResult, metric string) []TrendRow {
+	limits := trendLimitsOf(platform)
 	rows := make([]TrendRow, 0, len(res.Comps))
 	for _, comp := range res.Comps {
 		if !CompEnoughSamples(comp.Comp) {
@@ -200,8 +217,8 @@ func RankTrends(res CompTrendsResult, metric string) []TrendRow {
 		if !trendWindowSampled(head) || !trendWindowSampled(tail) {
 			continue
 		}
-		headMean, headOK := trendMean(head, metric)
-		tailMean, tailOK := trendMean(tail, metric)
+		headMean, headOK := trendMean(head, metric, limits)
+		tailMean, tailOK := trendMean(tail, metric, limits)
 		if !headOK || !tailOK {
 			continue
 		}

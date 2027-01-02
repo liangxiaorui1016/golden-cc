@@ -3,6 +3,7 @@ package pages
 import (
 	"context"
 	"strconv"
+	"sync/atomic"
 
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/choice"
@@ -23,7 +24,6 @@ const (
 	compTrendPlaceLabel   = "场均排名"
 	compTrendDeltaSuffix  = "变化"
 	compTrendTitle        = "阵容趋势"
-	compTrendEyebrow      = "金铲铲国服 · 当前版本"
 	compTrendSubtitleText = "近 3 天对比前 3 天"
 	compTrendMetaSuffix   = " 套阵容 · 更新于 "
 	compTrendWaiting      = "正在读取趋势…"
@@ -108,7 +108,7 @@ func compTrendSubtitle(state compTrendKey) string {
 }
 
 func compTrendCount(res *data.CompTrendsResult) int {
-	return len(data.RankTrends(*res, data.TrendMetricTop4))
+	return len(data.PlatformRankTrends(data.CurrentPlatform(), *res, data.TrendMetricTop4))
 }
 
 func compTrendMeta(state compTrendKey) string {
@@ -354,7 +354,7 @@ func compTrendBody(current compTrendKey, a *app.App, reload func()) {
 			return
 		}
 		metric := compTrendMetricKey(current.Metric)
-		rows := data.RankTrends(*current.Trend, metric)
+		rows := data.PlatformRankTrends(data.CurrentPlatform(), *current.Trend, metric)
 		if len(rows) == 0 {
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Center), s.Justify(s.Center))).Children(func() {
 				feedback.EmptyState("activity", compTrendEmpty, compTrendEmptyHint, "", nil)
@@ -370,11 +370,16 @@ func CompTrendPage(a *app.App) ui.Element {
 	ui.Effect(func() {
 		preferences.Set(compTrendMetricPref, compTrendMetricKey(metric.Get()))
 	})
+	var force atomic.Bool
 	trend := newResource(func(ctx context.Context) (data.CompTrendsResult, error) {
-		return data.FetchCompTrends(ctx, data.DefaultSetID, false)
+		return data.PlatformCompTrends(ctx, data.PlatformQuery{Force: force.Swap(false)})
 	})
+	refresh := func() {
+		force.Store(true)
+		trend.reload()
+	}
 	season := newResource(func(ctx context.Context) (*data.OfficialSeason, error) {
-		return data.LoadOfficialSeason(ctx, false)
+		return data.PlatformSeason(ctx, data.PlatformQuery{})
 	})
 	state := func() compTrendKey {
 		return compTrendKey{
@@ -390,10 +395,10 @@ func CompTrendPage(a *app.App) ui.Element {
 				components.PageHeader(components.Head{
 					Title:    compTrendTitle,
 					Subtitle: compTrendSubtitle(current),
-					Eyebrow:  compTrendEyebrow,
+					Eyebrow:  platformRegionVersion(),
 					Meta:     compTrendMeta(current),
 					Actions: func() {
-						button.Ghost("刷新", trend.reload)
+						button.Ghost("刷新", refresh)
 					},
 				})
 			})
@@ -402,7 +407,7 @@ func CompTrendPage(a *app.App) ui.Element {
 			})
 		})
 		ui.DynamicOn(func() compTrendKey { return state() }, func(current compTrendKey) {
-			compTrendBody(current, a, trend.reload)
+			compTrendBody(current, a, refresh)
 		})
 	})
 }

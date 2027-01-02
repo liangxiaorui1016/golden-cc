@@ -67,8 +67,14 @@ func TestSettingsPlatformSwitchGatesSidebar(t *testing.T) {
 	if got := a.Current().Name; got != app.NavTrend {
 		t.Fatalf("route = %v, want %v", got, app.NavTrend)
 	}
-	if !tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
-		t.Errorf("trend placeholder missing, texts %q", tt.Texts())
+	if tt.HasText("云顶之弈的数据还在接入，先切回金铲铲之战查看") {
+		t.Errorf("trend still shows the placeholder, texts %q", tt.Texts())
+	}
+	if !tt.HasExactText("阵容趋势") {
+		t.Errorf("trend title missing on tft, texts %q", tt.Texts())
+	}
+	if !tt.HasExactText("云顶之弈 · 当前版本") {
+		t.Errorf("trend eyebrow missing on tft, texts %q", tt.Texts())
 	}
 
 	navClick(t, tt, "设置")

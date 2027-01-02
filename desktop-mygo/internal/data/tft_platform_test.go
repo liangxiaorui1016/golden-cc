@@ -9,6 +9,7 @@ import (
 func stubJccHooks(t *testing.T) {
 	compRank, compDetail, compHeroes := platformCompRankJcc, platformCompDetailJcc, platformCompHeroesJcc
 	compHexes, compEquips, compBuilds, compTrend := platformCompHexesJcc, platformCompEquipsJcc, platformCompBuildsJcc, platformCompTrendJcc
+	compTrends := platformCompTrendsJcc
 	heroStats, equipStats, traitStats, hexStats := platformHeroStatsJcc, platformEquipStatsJcc, platformTraitStatsJcc, platformHexStatsJcc
 	explorer, lineups, season := platformExplorerJcc, platformLineupsJcc, platformSeasonJcc
 	news, newsDetail := platformNewsJcc, platformNewsDetailJcc
@@ -16,6 +17,7 @@ func stubJccHooks(t *testing.T) {
 		platformCompRankJcc, platformCompDetailJcc, platformCompHeroesJcc = compRank, compDetail, compHeroes
 		platformCompHexesJcc, platformCompEquipsJcc = compHexes, compEquips
 		platformCompBuildsJcc, platformCompTrendJcc = compBuilds, compTrend
+		platformCompTrendsJcc = compTrends
 		platformHeroStatsJcc, platformEquipStatsJcc = heroStats, equipStats
 		platformTraitStatsJcc, platformHexStatsJcc = traitStats, hexStats
 		platformExplorerJcc, platformLineupsJcc, platformSeasonJcc = explorer, lineups, season
@@ -415,5 +417,51 @@ func TestPlatformCompPositionRouting(t *testing.T) {
 	cells := TftPositionCells(result)
 	if len(cells) != 3 || cells["100593"] != "2,5" || cells["100639"] != "3,7" || cells["100611"] != "2,2" {
 		t.Fatalf("站位坐标分配错误：%v", cells)
+	}
+}
+
+func TestPlatformCompTrendsRouting(t *testing.T) {
+	stubJccHooks(t)
+	stub := newTftStub(t)
+	days := tftTrendRisingDays()
+	tftTrendStubDays(t, stub, days)
+	ctx := context.Background()
+
+	SetPlatformSource(func() Platform { return PlatformTft })
+	tftResult, err := PlatformCompTrends(ctx, PlatformQuery{Date: "2026-12-20"})
+	if err != nil {
+		t.Fatalf("云顶阵容趋势失败：%v", err)
+	}
+	if len(tftResult.Comps) != 1 || len(tftResult.Comps[0].Points) != 7 {
+		t.Fatalf("云顶趋势点数错误：%+v", tftResult)
+	}
+	if calls := len(stub.proxyParams("tft_lineup_rank")); calls != 7 {
+		t.Fatalf("云顶趋势应逐日请求 7 次，实际 %d", calls)
+	}
+
+	platformCompTrendsJcc = func(ctx context.Context, setId int, force bool) (CompTrendsResult, error) {
+		if setId != 21 || !force {
+			t.Fatalf("金铲铲趋势参数错误：setId=%d force=%v", setId, force)
+		}
+		return CompTrendsResult{
+			SetID:       setId,
+			GameVersion: "19.19.4",
+			Comps:       []CompTrend{{Comp: CompSummary{CompID: "90001", Name: "琴女17"}}},
+		}, nil
+	}
+	jccResult, err := PlatformCompTrends(ctx, PlatformQuery{Platform: PlatformJcc, SetID: 21, Force: true})
+	if err != nil {
+		t.Fatalf("金铲铲阵容趋势失败：%v", err)
+	}
+	if jccResult.SetID != 21 || jccResult.GameVersion != "19.19.4" ||
+		len(jccResult.Comps) != 1 || jccResult.Comps[0].Comp.Name != "琴女17" {
+		t.Fatalf("金铲铲趋势内容错误：%+v", jccResult)
+	}
+	platformCompTrendsJcc = func(ctx context.Context, setId int, force bool) (CompTrendsResult, error) {
+		return CompTrendsResult{}, errors.New("金铲铲趋势失败")
+	}
+	if _, err := PlatformCompTrends(ctx, PlatformQuery{Platform: PlatformJcc}); err == nil ||
+		err.Error() != "金铲铲趋势失败" {
+		t.Fatalf("金铲铲错误应原样透传：%v", err)
 	}
 }

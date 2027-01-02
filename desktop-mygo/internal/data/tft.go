@@ -1563,6 +1563,8 @@ func ResetTftCaches() {
 	tftStaticIndexInflight = newInflightGroup[*tftStaticIndex]()
 	tftLineupCache.reset()
 	tftLineupInflight = newInflightGroup[LineupResult]()
+	tftTrendCache.reset()
+	tftTrendInflight = newInflightGroup[CompTrendsResult]()
 	tftProxyGate.Lock()
 	tftLastProxyAt = time.Time{}
 	tftProxyGate.Unlock()

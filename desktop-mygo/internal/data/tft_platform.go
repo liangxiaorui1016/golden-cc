@@ -22,6 +22,7 @@ var (
 	platformCompEquipsJcc = FetchCompEquips
 	platformCompBuildsJcc = FetchCompBattleBuilds
 	platformCompTrendJcc  = FetchCompTrend
+	platformCompTrendsJcc = FetchCompTrends
 	platformHeroStatsJcc  = FetchHeroStats
 	platformEquipStatsJcc = FetchEquipStats
 	platformTraitStatsJcc = FetchTraitStats
@@ -234,6 +235,16 @@ func PlatformCompPosition(ctx context.Context, query PlatformQuery, params strin
 		return TftCompPositionResult{}, nil
 	}
 	return TftCompPosition(ctx, TftDetailRequestOf(TftParseParamsKey(params).TftDetailParams))
+}
+
+func PlatformCompTrends(ctx context.Context, query PlatformQuery) (CompTrendsResult, error) {
+	if query.resolved() == PlatformTft {
+		return TftCompTrends(ctx, TftCompTrendsOptions{
+			TftWindowOptions: query.window(),
+			Force:            query.Force,
+		})
+	}
+	return platformCompTrendsJcc(ctx, query.setID(), query.Force)
 }
 
 func PlatformHeroStats(ctx context.Context, query PlatformQuery) ([]HeroStatsRow, error) {
