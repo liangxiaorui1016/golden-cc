@@ -193,6 +193,102 @@ func TestRunAiChatNeedsBaseURLAndModel(t *testing.T) {
 	}
 }
 
+type aiModelsCapture struct {
+	mu     sync.Mutex
+	path   string
+	accept string
+	auth   string
+	method string
+	status int
+	reply  string
+}
+
+func (c *aiModelsCapture) server(t *testing.T) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c.mu.Lock()
+		c.path = r.URL.Path
+		c.accept = r.Header.Get("Accept")
+		c.auth = r.Header.Get("Authorization")
+		c.method = r.Method
+		status := c.status
+		reply := c.reply
+		c.mu.Unlock()
+		if status == 0 {
+			status = http.StatusOK
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(reply))
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func TestAiModelsEndpoint(t *testing.T) {
+	if got := AiModelsEndpoint("https://api.openai.com/v1/"); got != "https://api.openai.com/v1/models" {
+		t.Fatalf("接口地址拼接错误：%q", got)
+	}
+	if got := AiModelsEndpoint(" http://127.0.0.1:3425/v1 "); got != "http://127.0.0.1:3425/v1/models" {
+		t.Fatalf("接口地址去空格错误：%q", got)
+	}
+}
+
+func TestAiConfigOKProbesModelsList(t *testing.T) {
+	capture := &aiModelsCapture{reply: `{"object":"list","data":[{"id":"deepseek-chat"}]}`}
+	server := capture.server(t)
+	cfg := AiConfig{BaseURL: server.URL + "/v1/", APIKey: "sk-test", Model: "deepseek-chat"}
+	if err := TestAiConfig(context.Background(), cfg); err != nil {
+		t.Fatalf("测试连接失败：%v", err)
+	}
+	if capture.method != http.MethodGet {
+		t.Errorf("请求方法错误：%q", capture.method)
+	}
+	if capture.path != "/v1/models" {
+		t.Errorf("请求路径错误：%q", capture.path)
+	}
+	if capture.auth != "Bearer sk-test" {
+		t.Errorf("鉴权头错误：%q", capture.auth)
+	}
+	if !strings.Contains(capture.accept, "application/json") {
+		t.Errorf("Accept 头错误：%q", capture.accept)
+	}
+}
+
+func TestAiConfigFailOnHTTPError(t *testing.T) {
+	capture := &aiModelsCapture{status: http.StatusInternalServerError, reply: strings.Repeat("服务炸了", 100)}
+	server := capture.server(t)
+	err := TestAiConfig(context.Background(), AiConfig{BaseURL: server.URL, APIKey: "sk-test", Model: "m"})
+	if err == nil {
+		t.Fatalf("HTTP 500 应当报错")
+	}
+	if !strings.HasPrefix(err.Error(), "接口返回 500：") {
+		t.Fatalf("错误信息不符：%v", err)
+	}
+	if strings.Contains(err.Error(), strings.Repeat("服务炸了", 60)) {
+		t.Fatalf("错误信息里的响应体应被截断：%v", err)
+	}
+	if strings.Contains(err.Error(), "sk-test") {
+		t.Fatalf("错误信息不该回传 API Key：%v", err)
+	}
+}
+
+func TestAiConfigNeedsEveryField(t *testing.T) {
+	cfg := AiConfig{BaseURL: "http://127.0.0.1:1/v1", APIKey: "sk-test", Model: "m"}
+	for name, broken := range map[string]AiConfig{
+		"缺接口地址": {APIKey: cfg.APIKey, Model: cfg.Model},
+		"缺 API Key": {BaseURL: cfg.BaseURL, Model: cfg.Model},
+		"缺模型":    {BaseURL: cfg.BaseURL, APIKey: cfg.APIKey},
+		"全是空格":   {BaseURL: " ", APIKey: " ", Model: " "},
+	} {
+		if err := TestAiConfig(context.Background(), broken); err == nil {
+			t.Errorf("%s 应当报错", name)
+		} else if err.Error() != "请先填写接口地址、API Key 和模型" {
+			t.Errorf("%s 的错误信息不符：%v", name, err)
+		}
+	}
+}
+
 func TestAiRankOrderAndStrongest(t *testing.T) {
 	comps := []CompSummary{
 		{CompID: "1", Name: "弱的", AvgPlacement: Num(4.6)},

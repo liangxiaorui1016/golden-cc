@@ -25,6 +25,8 @@ const (
 
 	AiChatTimeout       = 120 * time.Second
 	AiChatErrorRunes    = 200
+	AiTestTimeout       = 15 * time.Second
+	AiTestErrorRunes    = 120
 	AiContextRuneLimit  = 6000
 	aiChatDrainLimit    = 1 << 20
 	aiTrendRankLimit    = 12
@@ -33,6 +35,8 @@ const (
 )
 
 var aiChatClient = &http.Client{Timeout: AiChatTimeout}
+
+var aiTestClient = &http.Client{Timeout: AiTestTimeout}
 
 type AiConfig struct {
 	BaseURL string `json:"baseUrl"`
@@ -73,6 +77,40 @@ type aiChatResponse struct {
 
 func AiChatEndpoint(baseURL string) string {
 	return strings.TrimRight(strings.TrimSpace(baseURL), "/") + "/chat/completions"
+}
+
+func AiModelsEndpoint(baseURL string) string {
+	return strings.TrimRight(strings.TrimSpace(baseURL), "/") + "/models"
+}
+
+func TestAiConfig(ctx context.Context, cfg AiConfig) error {
+	trimmed := AiConfig{
+		BaseURL: strings.TrimSpace(cfg.BaseURL),
+		APIKey:  strings.TrimSpace(cfg.APIKey),
+		Model:   strings.TrimSpace(cfg.Model),
+	}
+	if !trimmed.Ready() {
+		return errors.New("请先填写接口地址、API Key 和模型")
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, AiModelsEndpoint(trimmed.BaseURL), nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Accept", "application/json")
+	request.Header.Set("Authorization", "Bearer "+trimmed.APIKey)
+	response, err := aiTestClient.Do(request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(response.Body, aiChatDrainLimit))
+	if err != nil {
+		return err
+	}
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		return fmt.Errorf("接口返回 %d：%s", response.StatusCode, aiClipText(string(raw), AiTestErrorRunes))
+	}
+	return nil
 }
 
 func aiClipText(text string, limit int) string {

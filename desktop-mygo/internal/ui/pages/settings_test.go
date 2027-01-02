@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -127,6 +129,83 @@ func TestSettingsSavesAiModelConfig(t *testing.T) {
 	if raw, _ := kv.Get(app.AiConfigKey); !strings.Contains(raw, "deepseek-chat") {
 		t.Errorf("配置应写进 %q，实际 %q", app.AiConfigKey, raw)
 	}
+}
+
+func settingsAiStub(t *testing.T, status int, reply string) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("not found"))
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer sk-test-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte("bad key"))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(reply))
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func settingsAiType(t *testing.T, tester *ui.Tester, baseURL string) {
+	t.Helper()
+	waitText(t, tester, "AI 模型")
+	settingsTypeInto(t, tester, "接口地址", baseURL+"/v1")
+	settingsTypeInto(t, tester, "API Key", "sk-test-key")
+	settingsTypeInto(t, tester, "模型", "deepseek-chat")
+}
+
+func TestSettingsTestsAiModelConnection(t *testing.T) {
+	server := settingsAiStub(t, http.StatusOK, `{"object":"list","data":[{"id":"deepseek-chat"}]}`)
+	a := aiTestApp(newTestAiKV())
+	tester := pageTester(t, func() {
+		Settings(a)
+	})
+	settingsAiType(t, tester, server.URL)
+	if err := tester.Click("测试"); err != nil {
+		t.Fatalf("点测试：%v", err)
+	}
+	waitText(t, tester, "连接成功")
+	waitGone(t, tester, "测试中…")
+	if _, ok := a.Ai().AiConfig(); ok {
+		t.Errorf("测试不该把配置保存下来")
+	}
+	if tester.HasText("sk-test-key") {
+		t.Errorf("API Key 不该明文显示")
+	}
+}
+
+func TestSettingsReportsAiModelTestFailure(t *testing.T) {
+	server := settingsAiStub(t, http.StatusInternalServerError, strings.Repeat("服务炸了", 100))
+	a := aiTestApp(newTestAiKV())
+	tester := pageTester(t, func() {
+		Settings(a)
+	})
+	settingsAiType(t, tester, server.URL)
+	if err := tester.Click("测试"); err != nil {
+		t.Fatalf("点测试：%v", err)
+	}
+	waitText(t, tester, "连接失败")
+	waitText(t, tester, "接口返回 500")
+	waitGone(t, tester, "测试中…")
+}
+
+func TestSettingsReportsAiModelTestMissingInput(t *testing.T) {
+	a := aiTestApp(newTestAiKV())
+	tester := pageTester(t, func() {
+		Settings(a)
+	})
+	waitText(t, tester, "AI 模型")
+	if err := tester.Click("测试"); err != nil {
+		t.Fatalf("点测试：%v", err)
+	}
+	waitText(t, tester, "连接失败：请先填写接口地址、API Key 和模型")
+	waitGone(t, tester, "测试中…")
 }
 
 func TestSettingsShowsSavedAiConfig(t *testing.T) {

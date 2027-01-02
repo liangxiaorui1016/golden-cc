@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"context"
+
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/choice"
 	s "github.com/egoist/mygo/style"
@@ -28,6 +30,10 @@ const (
 	settingsAiSave      = "保存"
 	settingsAiSaved     = "已保存"
 	settingsAiFailed    = "保存失败，请重试"
+	settingsAiTest      = "测试"
+	settingsAiTesting   = "测试中…"
+	settingsAiTestOK    = "连接成功"
+	settingsAiTestFail  = "连接失败："
 	settingsAiReady     = "已配置"
 	settingsAiNotReady  = "未配置"
 	settingsAiStatus    = "当前状态："
@@ -57,6 +63,26 @@ func settingsAiPanel(a *app.App) ui.Element {
 	apiKey := ui.NewSignal(cfg.APIKey)
 	model := ui.NewSignal(cfg.Model)
 	status := ui.NewSignal(settingsAiStatusOf(ready))
+	testing := ui.NewSignal(false)
+	test := func() {
+		if testing.Peek() {
+			return
+		}
+		next := data.AiConfig{BaseURL: baseURL.Peek(), APIKey: apiKey.Peek(), Model: model.Peek()}
+		testing.Set(true)
+		host := ui.Current()
+		go func() {
+			err := data.TestAiConfig(context.Background(), next)
+			host.Post(func() {
+				testing.Set(false)
+				if err != nil {
+					ui.Current().Toast(settingsAiTestFail + err.Error())
+					return
+				}
+				ui.Current().Toast(settingsAiTestOK)
+			})
+		}()
+	}
 	save := func() {
 		next := data.AiConfig{BaseURL: baseURL.Peek(), APIKey: apiKey.Peek(), Model: model.Peek()}
 		if err := a.Ai().SetAiConfig(next); err != nil {
@@ -89,6 +115,12 @@ func settingsAiPanel(a *app.App) ui.Element {
 				ui.TextInput(model).Placeholder(settingsAiModelHint).LabelledBy(modelCap)
 				ui.Row().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(12))).Children(func() {
 					button.Solid(settingsAiSave, save).Label(settingsAiSave)
+					button.Outline(func() string {
+						if testing.Get() {
+							return settingsAiTesting
+						}
+						return settingsAiTest
+					}, test).Label(settingsAiTest).Disabled(func() bool { return testing.Get() })
 					ui.Text(settingsAiStatus).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
 					ui.Text(status).Style(s.Of(
 						s.FontSize(12),
