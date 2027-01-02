@@ -1,0 +1,55 @@
+# PLAN-MAIN-PARITY：mygo 分支补齐 main 的新功能（ticket 列表）
+
+来源：main（dbd850b）比 mygo 多 7 个实质提交（双端切换 5df3806 / 云顶资料库 ee84c0a / tft augment 自算 915fb44 / 平台切换进设置页+云顶海克斯 bf2604b / 云顶界面数据修复 c5c8ca7 / 云顶悬浮窗详情修复 2c6314b）。
+执行规则（用户 2027-01-02 14:50）：**一张 ticket 一个 commit，做完测试过就推 origin/mygo**，不搞大 commit；差异点全部对齐 main；每张 commit 前先预查该问题在 mygo 是否真实存在（不存在就关单并在文件里记结论）。
+
+## 已预查（2027-01-02 14:51）
+- T6 `%i:` 占位符：mygo 代码零命中、无对应清洗函数；**金铲铲数据是否含 `%i:` 待 T6 开工时实测**（若 jcc 数据没有则不立项，只给云顶数据用）。
+- T7 悬浮窗回第 1 套：`internal/app/overlay.go:159/230/393` 三处 `o.index.Set(0)` 确认存在。
+- T9 AI Skills 悬浮框：`internal/ui/pages/ai_skills.go:103` 仍是 `Side: ui.SideTop`（main 已改 right）。
+- T10 官方阵容详情：`official_lineup_detail.go:47` 旧文案、`:62` 固定侧栏 288，确认与 main 新版有差。
+- 错误文案：`internal/ui/components/panel.go:10` 只有单一兜底句，确认无分级。
+
+## Tickets（按执行顺序）
+
+### T1 平台骨架：设置页「平台」切换 + preference 持久化 + 侧栏 / 能力矩阵（仅骨架，不接云顶数据）
+- 参照 main `desktop/src/store.ts` platform、`data/platform.ts` 的 `PLATFORM_FEATURES` 与 `SettingsPage.tsx` 平台 ToggleGroup。
+- mygo：app 层平台状态（默认 jcc，preferences 持久化，key 自定如 `view.platform`）；设置页加「平台」控件（金铲铲之战 / 云顶之弈）；侧栏条目与页面按能力矩阵门控（对照 main 最终矩阵：tft 支持 数据检索/官方阵容/公告/海克斯/首页/排行/详情/收藏/悬浮窗？以 main platform.ts 为准，缺的条目隐藏）。
+- 此单只保证骨架 + 切回 jcc 一切照旧；tft 数据层下一页接。
+- 验收：设置页切换能存能读、jcc 行为零变化；测试更新；vet/test 全绿。
+
+### T2 云顶数据层移植（Go）
+- 移植 main `desktop/src/data/tft.ts`（掌盟统计 + 腾讯官方静态 + 掌盟代理 + 多季版本 + 率值百分数）到 `desktop-mygo/internal/data/tft.go`，平台分派层（platform.go 等价物）按 T1 的平台状态路由。
+- 口径沿用 main 最终版（率值统一百分数; tftLocationCell 等以 main 为准）。测试覆盖同 main 的 TftData 用例 + 网络桩。
+
+### T3 云顶页面接入
+- 数据检索 / 官方推荐阵容 / 公告 / 统计各页走平台分派；对照 main 的 Explorer/OfficialLineups/OfficialLineupDetail/NewsList/NewsDetail/StatsPage/StatsDetail/DetailExtra 适配。
+- 测试 + vet。
+
+### T4 云顶海克斯自算排行
+- 移植 main tft.ts `tftAugmentBoard` + tftAugmentTask + Storage 缓存 TTL + StatsPage 云顶 hex 引导/进度/重试；界面文案沿用 main。
+
+### T5 云顶悬浮窗：站位棋盘 + 官方阵容坐标站位
+- 移植 main `withBoardPositions`/`tftPositionCells`/`tftBoardCell`（position 接口+默认阵型补齐）、`tftLocationCell`（官方 row,col 恒等）。
+- 对照 main 的 Board/Overlay 测试做几何断言。
+
+### T6 `%i:` 占位符解析清洗（先实测）
+- 开工先抓云顶 / 金铲铲实际数据确认 `%i:xxx%` 是否出现；出现才做（main 的 TFT_STAT_LABELS/tftStatText/stripTags 参照移植）。
+
+### T7 悬浮窗关掉再开保持上次选中的阵容
+- 照 main `2c6314b`：不按 index 记忆改成按 compId 记忆，关开不跳回第 1 套；jcc/云顶共用。
+
+### T8 错误文案分级
+- 照 main `errorText.ts`：接口不可用 / 接口异常 / 网络 三档；适配 Go 数据层错误类型。
+
+### T9 AI Skills 悬浮框位置（先确认）
+- 先看 mygo 页面布局里 SideTop 是否真挡内容；要改照 main 改右侧并验证不溢出。
+
+### T10 官方阵容详情版式 + 空站位文案（先确认）
+- 对照 main c5c8ca7：双栏版式、空站位文案改为条件文案；只补确有差的部分。
+
+### T11 tft_cli Python 侧 augment 自算补齐（仓库共享代码，mygo 分支落后）
+- 把 main 的 `src/tft_cli` augment 新实现 + tests/test_tft_augment.py 同步到 mygo 分支。
+
+## 不做（NSH 专有，MyGo 已有等价实现）
+报错条 w-auto、AbortSignal、sharedTask、untracked、nsh-ui ToggleGroup、NSH 测试脚手架。

@@ -11,6 +11,7 @@ type App struct {
 	route        *ui.Signal[Route]
 	nav          *ui.Signal[string]
 	dark         *ui.Signal[bool]
+	platform     *ui.Signal[Platform]
 	collapsed    *ui.Signal[bool]
 	ai           *AiStore
 	onAppearance func(dark bool)
@@ -24,6 +25,7 @@ func New() *App {
 		route:     ui.NewSignal(r),
 		nav:       ui.NewSignal(NavKey(r)),
 		dark:      ui.NewSignal(dark),
+		platform:  ui.NewSignal(SavedPlatform()),
 		collapsed: ui.NewSignal(false),
 		ai:        NewAiStore(nil),
 	}
@@ -39,6 +41,24 @@ func (a *App) Nav() *ui.Signal[string] {
 
 func (a *App) Dark() *ui.Signal[bool] {
 	return a.dark
+}
+
+func (a *App) Platform() *ui.Signal[Platform] {
+	return a.platform
+}
+
+func (a *App) SetPlatform(p Platform) {
+	if p != PlatformJcc && p != PlatformTft {
+		return
+	}
+	if a.platform.Peek() == p {
+		return
+	}
+	a.platform.Set(p)
+	_ = preferences.Set(platformKey, string(p))
+	if !routeAllowed(p, a.Current()) {
+		a.Comps()
+	}
 }
 
 func (a *App) Collapsed() *ui.Signal[bool] {

@@ -49,9 +49,10 @@ type Route struct {
 }
 
 type NavEntry struct {
-	ID    string
-	Label string
-	Icon  string
+	ID      string
+	Label   string
+	Icon    string
+	Feature PlatformFeature
 }
 
 type NavGroup struct {
@@ -60,37 +61,37 @@ type NavGroup struct {
 }
 
 var NavGroups = []NavGroup{
-	{Title: "主页", Entries: []NavEntry{{ID: "home", Label: "总览", Icon: "layout-dashboard"}}},
+	{Title: "主页", Entries: []NavEntry{{ID: "home", Label: "总览", Icon: "layout-dashboard", Feature: FeatureOverview}}},
 	{Title: "阵容", Entries: []NavEntry{
-		{ID: "comps", Label: "阵容排行", Icon: "file"},
-		{ID: "trend", Label: "阵容趋势", Icon: "activity"},
-		{ID: "explorer", Label: "数据检索", Icon: "search"},
-		{ID: "official", Label: "推荐阵容", Icon: "archive"},
+		{ID: "comps", Label: "阵容排行", Icon: "file", Feature: FeatureComps},
+		{ID: "trend", Label: "阵容趋势", Icon: "activity", Feature: FeatureComps},
+		{ID: "explorer", Label: "数据检索", Icon: "search", Feature: FeatureExplorer},
+		{ID: "official", Label: "推荐阵容", Icon: "archive", Feature: FeatureOfficialLineups},
 	}},
 	{Title: "资料库", Entries: []NavEntry{
-		{ID: "stats:hero", Label: "英雄", Icon: "user"},
-		{ID: "stats:equip", Label: "装备", Icon: "tag"},
-		{ID: "stats:hex", Label: "海克斯", Icon: "folder"},
-		{ID: "stats:trait", Label: "羁绊", Icon: "layout-dashboard"},
+		{ID: "stats:hero", Label: "英雄", Icon: "user", Feature: FeatureStatsHero},
+		{ID: "stats:equip", Label: "装备", Icon: "tag", Feature: FeatureStatsEquip},
+		{ID: "stats:hex", Label: "海克斯", Icon: "folder", Feature: FeatureStatsHex},
+		{ID: "stats:trait", Label: "羁绊", Icon: "layout-dashboard", Feature: FeatureStatsTrait},
 	}},
 	{Title: "工具", Entries: []NavEntry{
-		{ID: "equip-quick", Label: "装备速查", Icon: "tag"},
-		{ID: "overlay", Label: "悬浮窗", Icon: "eye"},
+		{ID: "equip-quick", Label: "装备速查", Icon: "tag", Feature: FeatureEquipQuick},
+		{ID: "overlay", Label: "悬浮窗", Icon: "eye", Feature: FeatureOverlay},
 	}},
 	{Title: "AI", Entries: []NavEntry{
-		{ID: "ai-skills", Label: "Skills", Icon: "activity"},
-		{ID: "ai-mcp", Label: "MCP", Icon: "settings"},
+		{ID: "ai-skills", Label: "Skills", Icon: "activity", Feature: FeatureAiSkills},
+		{ID: "ai-mcp", Label: "MCP", Icon: "settings", Feature: FeatureAiSkills},
 	}},
 	{Title: "更多", Entries: []NavEntry{
-		{ID: "changes", Label: "版本变动", Icon: "file"},
-		{ID: "news", Label: "公告", Icon: "calendar"},
-		{ID: "favorites", Label: "我的收藏", Icon: "check"},
+		{ID: "changes", Label: "版本变动", Icon: "file", Feature: FeatureChanges},
+		{ID: "news", Label: "公告", Icon: "calendar", Feature: FeatureNews},
+		{ID: "favorites", Label: "我的收藏", Icon: "check", Feature: FeatureFavorites},
 		{ID: "settings", Label: "设置", Icon: "settings"},
 		{ID: "about", Label: "关于", Icon: "info"},
 	}},
 }
 
-var ProfileNav = NavEntry{ID: "profile", Label: "登录", Icon: "user"}
+var ProfileNav = NavEntry{ID: "profile", Label: "登录", Icon: "user", Feature: FeatureProfile}
 
 func NavEntries() []NavEntry {
 	all := []NavEntry{ProfileNav}

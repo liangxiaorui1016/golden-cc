@@ -20,7 +20,11 @@ func Root(a *app.App) func() {
 				Sidebar(a)
 				ui.Column().Style(s.Of(s.Grow(1), s.Height(s.Fill), s.Background(s.Palette.Background))).Children(func() {
 					ui.DynamicOn(a.Route().Get, func(r app.Route) {
-						pages.Route(a, r)
+						ui.Show(func() bool { return pages.PlatformPending(a.Platform().Get(), r) }, func() {
+							pages.PlatformPlaceholder(r)
+						}, func() {
+							pages.Route(a, r)
+						})
 					})
 				})
 			})

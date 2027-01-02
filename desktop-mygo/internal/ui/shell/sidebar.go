@@ -21,20 +21,30 @@ func Sidebar(a *app.App) {
 			s.NoShrink(true),
 			s.Background(app.Tokens.Sidebar.Background),
 		)).Children(func() {
-			ui.Sidebar(a.Nav(), sections).Style(s.Grow(1), s.Shrink(1), s.Background(app.Tokens.Sidebar.Background))
-			ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(app.Tokens.Sidebar.Border))
-			footer(a)
+			ui.Sidebar(a.Nav(), sections(a)).Style(s.Grow(1), s.Shrink(1), s.Background(app.Tokens.Sidebar.Background))
+			ui.Show(func() bool { return app.NavEntryVisible(app.ProfileNav, a.Platform().Get()) }, func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(app.Tokens.Sidebar.Border))
+				footer(a)
+			})
 		})
 	})
 }
 
-func sections() {
-	for _, g := range app.NavGroups {
-		ui.SidebarSection(g.Title, nil, func() {
-			for _, e := range g.Entries {
-				ui.SidebarItem(e.ID, icon.Must(e.Icon), e.Label)
-			}
-		})
+func sections(a *app.App) func() {
+	return func() {
+		for _, g := range app.NavGroups {
+			group := g
+			ui.Show(func() bool { return app.NavGroupVisible(group, a.Platform().Get()) }, func() {
+				ui.SidebarSection(group.Title, nil, func() {
+					for _, e := range group.Entries {
+						entry := e
+						ui.Show(func() bool { return app.NavEntryVisible(entry, a.Platform().Get()) }, func() {
+							ui.SidebarItem(entry.ID, icon.Must(entry.Icon), entry.Label)
+						})
+					}
+				})
+			})
+		}
 	}
 }
 

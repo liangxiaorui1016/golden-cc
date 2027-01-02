@@ -20,6 +20,10 @@ const (
 	settingsLight   = "浅色"
 	settingsDark    = "深色"
 
+	settingsPlatform    = "平台"
+	settingsPlatformJcc = app.PlatformLabelJcc
+	settingsPlatformTft = app.PlatformLabelTft
+
 	settingsAiTitle     = "AI 模型"
 	settingsAiBase      = "接口地址"
 	settingsAiBaseHint  = "https://api.openai.com/v1"
@@ -133,6 +137,24 @@ func settingsAiPanel(a *app.App) ui.Element {
 	})
 }
 
+var settingsPlatformLabels = []string{settingsPlatformJcc, settingsPlatformTft}
+
+func settingsPlatformPanel(a *app.App, mode *ui.Signal[string]) ui.Element {
+	return components.Panel(components.PanelProps{
+		Extra: []s.Attr{s.Gap(12), s.Padding(20)},
+		Children: func() {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+				ui.Text(settingsPlatform).Style(s.Of(
+					s.FontSize(14),
+					s.FontWeight(s.Medium),
+					s.TextColor(s.Palette.Text),
+				))
+				choice.Segments(settingsPlatform, settingsPlatformLabels, mode)
+			})
+		},
+	})
+}
+
 func settingsLookPanel(a *app.App, mode *ui.Signal[string]) ui.Element {
 	return components.Panel(components.PanelProps{
 		Extra: []s.Attr{s.Gap(12), s.Padding(20)},
@@ -161,6 +183,19 @@ func Settings(a *app.App) ui.Element {
 		}
 		a.Dark().Set(label == settingsDark)
 	})
+	platform := ui.NewSignal(app.PlatformLabel(a.Platform().Peek()))
+	ui.Effect(func() {
+		platform.Set(app.PlatformLabel(a.Platform().Get()))
+	})
+	ui.Effect(func() {
+		label := platform.Get()
+		if label == app.PlatformLabel(a.Platform().Peek()) {
+			return
+		}
+		if next, ok := app.PlatformFromLabel(label); ok {
+			a.SetPlatform(next)
+		}
+	})
 	return components.PageEnter(func() {
 		components.PageHeader(components.Head{Title: settingsTitle, Eyebrow: settingsEyebrow})
 		ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
@@ -169,6 +204,7 @@ func Settings(a *app.App) ui.Element {
 				s.Gap(16),
 				s.Padding(0, 24, 24, 24),
 			)).Children(func() {
+				settingsPlatformPanel(a, platform)
 				settingsLookPanel(a, mode)
 				settingsAiPanel(a)
 			})

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/plugins/preferences"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
@@ -61,6 +62,42 @@ func TestSettingsPageSwitchesAppearance(t *testing.T) {
 		t.Errorf("banned word %q shown", word)
 	}
 	a.Dark().Set(start)
+}
+
+func TestSettingsPageSwitchesPlatform(t *testing.T) {
+	a := app.New()
+	t.Cleanup(func() { _ = preferences.Delete("view.platform") })
+	tester := pageTester(t, func() {
+		Settings(a)
+	})
+	waitText(t, tester, "平台")
+	waitText(t, tester, "金铲铲之战")
+	waitText(t, tester, "云顶之弈")
+	if a.Platform().Peek() != app.PlatformJcc {
+		t.Fatalf("platform = %q, want %q", a.Platform().Peek(), app.PlatformJcc)
+	}
+	if err := tester.Click("云顶之弈"); err != nil {
+		t.Fatalf("pick tft: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	if a.Platform().Peek() != app.PlatformTft {
+		t.Fatalf("platform = %q, want %q", a.Platform().Peek(), app.PlatformTft)
+	}
+	var saved string
+	if !preferences.Get("view.platform", &saved) || saved != "tft" {
+		t.Fatalf("preference = %q, want tft", saved)
+	}
+	settleSegments(tester)
+	if err := tester.Click("金铲铲之战"); err != nil {
+		t.Fatalf("pick jcc: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	if a.Platform().Peek() != app.PlatformJcc {
+		t.Fatalf("platform = %q, want %q", a.Platform().Peek(), app.PlatformJcc)
+	}
+	if !preferences.Get("view.platform", &saved) || saved != "jcc" {
+		t.Fatalf("preference = %q, want jcc", saved)
+	}
 }
 
 func TestSettingsPageFollowsAppearance(t *testing.T) {
