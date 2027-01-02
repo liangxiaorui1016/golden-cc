@@ -1,6 +1,6 @@
 /** 分组侧边栏：导航分组、当前页高亮与底部登录入口。品牌位于顶部自绘标题栏。 */
 import { Scroll, Text, View } from "nsh";
-import { Button, ToggleGroup, ToggleGroupItem, type IconName } from "nsh-ui";
+import { Button, type IconName } from "nsh-ui";
 import {
   activeNav,
   goAbout,
@@ -18,8 +18,6 @@ import {
   goProfile,
   goSettings,
   goStats,
-  platform,
-  setPlatform,
   sidebarCollapsed,
 } from "../store";
 import { platformFeatures, platformSupports, type PlatformFeature } from "../data/platform";
@@ -96,31 +94,6 @@ function visibleGroups(): NavGroup[] {
   return out;
 }
 
-function PlatformSwitch() {
-  return (
-    <View testID="platform-switch" class="flex-col gap-1 rounded-xl border border-sidebar-border bg-background/40 p-1.5">
-      <ToggleGroup
-        variant="outline"
-        size="sm"
-        class="flex-row"
-        value={[platform()]}
-        onChange={({ value }) => {
-          const next = value[0];
-          if (next === "jcc" || next === "tft") setPlatform(next);
-        }}
-        accessibilityLabel="平台切换"
-      >
-        <ToggleGroupItem value="jcc" accessibilityLabel="金铲铲" class="flex-1">
-          金铲铲
-        </ToggleGroupItem>
-        <ToggleGroupItem value="tft" accessibilityLabel="云顶之弈" class="flex-1">
-          云顶之弈
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </View>
-  );
-}
-
 export function Sidebar() {
   return (
     <View
@@ -129,9 +102,6 @@ export function Sidebar() {
       }`}
     >
       <View class="h-full w-52 flex-col">
-        <View class="flex-none px-3 pt-3">
-          <PlatformSwitch />
-        </View>
         <Scroll class="min-h-0 flex-1" contentClass="px-3 pt-3 pb-3">
           <View class="gap-3">
             <Each of={visibleGroups()} key={(group) => group.label}>

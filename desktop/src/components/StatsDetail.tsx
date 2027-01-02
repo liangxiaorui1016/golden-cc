@@ -1,6 +1,6 @@
 import { resource, Scroll, Text, View } from "nsh";
 import { Icon } from "nsh-ui";
-import { platformHexCompsData } from "../data/platform";
+import { activePlatform, platformHexCompsData, platformHexQuality } from "../data/platform";
 import type {
   EquipStatsRow,
   HexStatsRow,
@@ -152,6 +152,7 @@ export function StatsDetail(props: {
   const hex = () => row() as HexStatsRow;
   const trait = () => row() as TraitStatsRow;
   const label = () => (kind() === "equip" ? "装备" : kind() === "hex" ? "海克斯" : "羁绊");
+  const tft = () => activePlatform() === "tft";
   const accent = () =>
     kind() === "equip" ? "bg-chart-4" : kind() === "hex" ? "bg-chart-3" : "bg-chart-2";
   const equipInfo = () => equipEntry(season(), equip().equipId, equip().name);
@@ -178,8 +179,7 @@ export function StatsDetail(props: {
       return typeof type === "string" && type ? type : "装备";
     }
     if (kind() === "hex") {
-      const level = hexInfo()?.["level"];
-      return level !== undefined && level !== "" ? `强化等级 ${level}` : "海克斯";
+      return platformHexQuality(season(), props.hexInfoId ?? hex().hexId, hex().rarity, hex().name);
     }
     return tiers().length > 0 ? `${tiers().length} 档` : "羁绊";
   };
@@ -226,52 +226,56 @@ export function StatsDetail(props: {
           backLabel={props.backLabel ?? `返回${label()}列表`}
         />
 
-        <Panel class="gap-3 p-4">
-          <If
-            when={parts().lines.length > 0}
-            else={<Text class="text-[15px] leading-6 text-muted-foreground">暂无说明</Text>}
-          >
-            <View class="max-w-2xl gap-2">
-              <Each of={parts().lines} key={(line, index) => `${index}-${line}`}>
-                {(line) => <Text class="text-[15px] leading-6 text-card-foreground">{line()}</Text>}
-              </Each>
-            </View>
-          </If>
-          <If when={parts().picks.length > 0}>
-            <View class="flex-row flex-wrap items-center gap-2 border-t border-border pt-3">
-              <Text class="text-xs font-medium text-muted-foreground">当前客串</Text>
-              <Each of={parts().picks} key={(pick) => pick}>
-                {(pick) => (
-                  <View class="rounded-full bg-muted px-2.5 py-0.5">
-                    <Text class="text-xs font-medium text-card-foreground">{pick()}</Text>
-                  </View>
-                )}
-              </Each>
-            </View>
-          </If>
-        </Panel>
+        <If when={parts().lines.length > 0 || parts().picks.length > 0 || kind() !== "hex" || !tft()}>
+          <Panel class="gap-3 p-4">
+            <If
+              when={parts().lines.length > 0}
+              else={<Text class="text-[15px] leading-6 text-muted-foreground">暂无说明</Text>}
+            >
+              <View class="max-w-2xl gap-2">
+                <Each of={parts().lines} key={(line, index) => `${index}-${line}`}>
+                  {(line) => <Text class="text-[15px] leading-6 text-card-foreground">{line()}</Text>}
+                </Each>
+              </View>
+            </If>
+            <If when={parts().picks.length > 0}>
+              <View class="flex-row flex-wrap items-center gap-2 border-t border-border pt-3">
+                <Text class="text-xs font-medium text-muted-foreground">当前客串</Text>
+                <Each of={parts().picks} key={(pick) => pick}>
+                  {(pick) => (
+                    <View class="rounded-full bg-muted px-2.5 py-0.5">
+                      <Text class="text-xs font-medium text-card-foreground">{pick()}</Text>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            </If>
+          </Panel>
+        </If>
 
-        <StatStrip
-          items={[
-            { label: "平均排名", value: formatNumber(row().avgPlacement) },
-            {
-              label: "前四率",
-              value: formatPercent(row().top4Rate),
-              meter: { value: row().top4Rate, tone: "bg-chart-1" },
-            },
-            {
-              label: "登顶率",
-              value: formatPercent(row().topRate),
-              meter: { value: row().topRate, tone: "bg-chart-2" },
-            },
-            {
-              label: "出场率",
-              value: formatPercent(row().playRate),
-              meter: { value: row().playRate, tone: "bg-chart-3" },
-            },
-            { label: "场次", value: formatCompact(row().sampleCount) },
-          ]}
-        />
+        <If when={!tft() || kind() !== "hex" || (row().sampleCount ?? 0) > 0}>
+          <StatStrip
+            items={[
+              { label: "平均排名", value: formatNumber(row().avgPlacement) },
+              {
+                label: "前四率",
+                value: formatPercent(row().top4Rate),
+                meter: { value: row().top4Rate, tone: "bg-chart-1" },
+              },
+              {
+                label: "登顶率",
+                value: formatPercent(row().topRate),
+                meter: { value: row().topRate, tone: "bg-chart-2" },
+              },
+              {
+                label: "出场率",
+                value: formatPercent(row().playRate),
+                meter: { value: row().playRate, tone: "bg-chart-3" },
+              },
+              { label: "场次", value: formatCompact(row().sampleCount) },
+            ]}
+          />
+        </If>
 
         <If when={kind() === "equip" && (hasRecipe() || hasHeroes())}>
           <View class="flex-row flex-wrap items-start gap-4">
@@ -315,7 +319,7 @@ export function StatsDetail(props: {
           </View>
         </If>
 
-        <If when={kind() === "hex"}>
+        <If when={kind() === "hex" && !tft()}>
           <HexHeroes hexId={String(hex().hexId ?? "")} season={season()} accent={accent()} />
         </If>
 
@@ -326,7 +330,7 @@ export function StatsDetail(props: {
           </Panel>
         </If>
 
-        <If when={kind() === "hex" && roundStats().length === 0}>
+        <If when={kind() === "hex" && roundStats().length === 0 && !tft()}>
           <View class="gap-2">
             <SectionHeader title="适用阶段" accent={accent()} />
             <Text class="text-sm text-muted-foreground">暂无阶段数据</Text>

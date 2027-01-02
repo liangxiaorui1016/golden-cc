@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import { Storage, signal } from "nsh";
 import type {
   BattleBuild,
   BattleBuildGroup,
@@ -139,7 +140,13 @@ function asRate(count: unknown, total: unknown): number | null {
   const numerator = asNumber(count);
   const denominator = asNumber(total);
   if (numerator === null || denominator === null || denominator <= 0) return null;
-  return round(numerator / denominator, 4);
+  return round((numerator / denominator) * 100, 2);
+}
+
+function asPercent(value: unknown, digits = 2): number | null {
+  const num = asNumber(value);
+  if (num === null) return null;
+  return round(num * 100, digits);
 }
 
 function sleep(ms: number): Promise<void> {
@@ -970,7 +977,7 @@ function compSummaryOf(index: StaticIndex, row: Record<string, unknown>): TftCom
     params: key,
     top4Rate: asRate(row.top4_cnt, sample),
     topRate: asRate(row.top1_cnt, sample),
-    pickRate: asFloat(row.comp_rate, 4),
+    pickRate: asPercent(row.comp_rate),
     avgPlacement: asFloat(row.avg_rank, 3),
     sampleCount: sample,
     tier: str(row.tier) || null,
@@ -1044,19 +1051,19 @@ function detailHeroes(
     const chessId = str(item.chess_id);
     const info = record(item.info);
     const stars: StarBreakdown[] = [
-      { starLevel: 1, playRate: asFloat(info["1_star_percent"], 4) },
-      { starLevel: 2, playRate: asFloat(info["2_star_percent"], 4) },
-      { starLevel: 3, playRate: asFloat(info["3_star_percent"], 4) },
+      { starLevel: 1, playRate: asPercent(info["1_star_percent"]) },
+      { starLevel: 2, playRate: asPercent(info["2_star_percent"]) },
+      { starLevel: 3, playRate: asPercent(info["3_star_percent"]) },
     ];
     const ref = heroRefOf(index, chessId, chessId === carry ? { isCarry: true } : {});
     return {
       ...ref,
       isCore: true,
       sampleCount: null,
-      playRate: asFloat(info.use_rate, 4),
+      playRate: asPercent(info.use_rate),
       avgPlacement: asFloat(info.avg_rank, 3),
-      top4Rate: asFloat(info.top_4_rate, 4),
-      topRate: asFloat(info.top_1_rate, 4),
+      top4Rate: asPercent(info.top_4_rate),
+      topRate: asPercent(info.top_1_rate),
       starBreakdown: stars,
     };
   });
@@ -1114,8 +1121,8 @@ function detailEquips(
           equipId,
           asInt(row.use_num),
           asFloat(row.avg_rank, 3),
-          asFloat(row.top_4_rate, 4),
-          asFloat(row.top_1_rate, 4),
+          asPercent(row.top_4_rate),
+          asPercent(row.top_1_rate),
         );
       }
     }
@@ -1168,7 +1175,7 @@ function detailHexes(
       name: meta?.name ?? runeId,
       level: asInt(info.rune_id_rank),
       sampleCount: asInt(info.use_num),
-      playRate: asFloat(info.use_rate, 4),
+      playRate: asPercent(info.use_rate),
       avgPlacement: asFloat(info.avg_rank, 3),
       top4Rate: null,
       topRate: null,
@@ -1210,8 +1217,8 @@ function detailBattleBuilds(
         peopleNum: level ?? undefined,
         sampleCount: asInt(row.use_num),
         avgPlacement: asFloat(row.avg_rank, 3),
-        top4Rate: asFloat(row.top_4_rate, 4),
-        topRate: asFloat(row.top_1_rate, 4),
+        top4Rate: asPercent(row.top_4_rate),
+        topRate: asPercent(row.top_1_rate),
         buildKey: key,
         heroes,
         rank: asInt(row.rank) ?? undefined,
@@ -1275,9 +1282,9 @@ function detailOf(
     heroes,
     traits,
     equips,
-    top4Rate: asFloat(lineup.top_4_rate, 4),
-    topRate: asFloat(lineup.top_1_rate, 4),
-    pickRate: asFloat(lineup.use_rate, 4),
+    top4Rate: asPercent(lineup.top_4_rate),
+    topRate: asPercent(lineup.top_1_rate),
+    pickRate: asPercent(lineup.use_rate),
     avgPlacement: asFloat(lineup.avg_rank, 3),
     sampleCount: sample,
     tier: null,
@@ -1425,8 +1432,8 @@ export async function tftCompPosition(
           rank: asInt(spot.rank),
           x: asInt(position.x),
           y: asInt(position.y),
-          useRate: asFloat(spot.use_rate, 4),
-          winRate: asFloat(spot.win_rate, 4),
+          useRate: asPercent(spot.use_rate),
+          winRate: asPercent(spot.win_rate),
           score: asFloat(spot.score, 4),
         };
       }),
@@ -1448,8 +1455,8 @@ export async function tftCompPosition(
   const excessive: TftExcessLineup[] = records(payload.excessive_content_data).map((item) => ({
     degree: asInt(item.degree),
     heroes: (Array.isArray(item.lineup) ? item.lineup : []).map((id) => heroRefOf(index, id)),
-    useRate: asFloat(item.use_rate, 4),
-    winRate: asFloat(item.win_rate, 4),
+    useRate: asPercent(item.use_rate),
+    winRate: asPercent(item.win_rate),
   }));
   return { params: compId, positions, finalPositions, excessive };
 }
@@ -1541,7 +1548,7 @@ export async function tftHeroStats(options: TftStatsOptions = {}): Promise<Stats
       heroId: rawId,
       name: info?.name ?? rawId,
       sampleCount: sample,
-      playRate: asFloat(row.unit_rate, 4),
+      playRate: asPercent(row.unit_rate),
       avgPlacement: asFloat(row.avg_rank, 3),
       top4Rate: asRate(row.top4_cnt, sample),
       topRate: asRate(row.top1_cnt, sample),
@@ -1568,7 +1575,7 @@ export async function tftEquipStats(options: TftStatsOptions = {}): Promise<Stat
       equipId: rawId,
       name: info?.name ?? emblemName(index, rawId),
       sampleCount: sample,
-      playRate: asFloat(row.build_rate, 4),
+      playRate: asPercent(row.build_rate),
       avgPlacement: asFloat(row.avg_rank, 3),
       top4Rate: asRate(row.top4_cnt, sample),
       topRate: asRate(row.top1_cnt, sample),
@@ -1596,7 +1603,7 @@ export async function tftTraitStats(options: TftStatsOptions = {}): Promise<Stat
       traitId: core,
       name: info?.name ?? core,
       sampleCount: sample,
-      playRate: asFloat(row.trait_rate, 4),
+      playRate: asPercent(row.trait_rate),
       avgPlacement: asFloat(row.avg_rank, 3),
       top4Rate: asRate(row.top4_cnt, sample),
       topRate: asRate(row.top1_cnt, sample),
@@ -1609,6 +1616,213 @@ export async function tftTraitStats(options: TftStatsOptions = {}): Promise<Stat
 
 export async function tftAugmentStats(): Promise<never> {
   throw new TftError("tft_augment_rank 访问受限（result=101）：白名单未放开", 101);
+}
+
+export const TFT_AUGMENT_STORAGE_PREFIX = "golden-cc.tft.augment.v1.";
+export const TFT_AUGMENT_RARITY_LABELS: Record<string, string> = {
+  "1": "白银",
+  "2": "黄金",
+  "3": "棱彩",
+};
+
+const TFT_AUGMENT_TTL = 24 * 60 * 60 * 1000;
+
+export interface TftAugmentTask {
+  running: boolean;
+  done: number;
+  total: number;
+  error: string;
+  stamp: number;
+}
+
+export const tftAugmentTask = signal<TftAugmentTask>({
+  running: false,
+  done: 0,
+  total: 0,
+  error: "",
+  stamp: 0,
+});
+
+export interface TftAugmentBoard {
+  version: string;
+  date: string;
+  totalGames: number;
+  updatedAt: number;
+  rows: StatsRowMap["hex"][];
+}
+
+export function tftAugmentRarityLabel(value: unknown): string {
+  const code = asInt(value);
+  if (code === null) return "";
+  return TFT_AUGMENT_RARITY_LABELS[String(code)] ?? "";
+}
+
+function augmentStorageKey(version: string, date: string): string {
+  return `${TFT_AUGMENT_STORAGE_PREFIX}${version}-${date}`;
+}
+
+function augmentRowOf(raw: Record<string, unknown>): StatsRowMap["hex"] | null {
+  const key = str(raw["augmentId"]) || str(raw["hexId"]);
+  if (!key) return null;
+  const row: StatsRowMap["hex"] = {
+    hexId: key,
+    augmentId: key,
+    name: str(raw["name"]) || key,
+    sampleCount: asInt(raw["sampleCount"]),
+    playRate: asFloat(raw["playRate"], 2),
+    avgPlacement: asFloat(raw["avgPlacement"], 3),
+    top4Rate: asFloat(raw["top4Rate"], 2),
+    topRate: asFloat(raw["topRate"], 2),
+  };
+  const icon = str(raw["icon"]);
+  if (icon) row.icon = icon;
+  const rarity = asInt(raw["rarity"]);
+  if (rarity !== null) row.rarity = rarity;
+  return row;
+}
+
+export function tftAugmentRows(raw: unknown): StatsRowMap["hex"][] {
+  return records(raw)
+    .map(augmentRowOf)
+    .filter((row): row is StatsRowMap["hex"] => row !== null);
+}
+
+export async function tftAugmentCache(): Promise<StatsRowMap["hex"][]> {
+  let keys: string[] = [];
+  try {
+    keys = await Storage.keys();
+  } catch {
+    return [];
+  }
+  let best: { at: number; rows: StatsRowMap["hex"][] } | null = null;
+  for (const key of keys) {
+    if (!key.startsWith(TFT_AUGMENT_STORAGE_PREFIX)) continue;
+    let entry: Record<string, unknown>;
+    try {
+      const raw = await Storage.getItem(key);
+      if (!raw) continue;
+      entry = record(JSON.parse(raw) as unknown);
+    } catch {
+      continue;
+    }
+    const at = asNumber(entry["updatedAt"]) ?? 0;
+    if (at <= 0 || Date.now() - at > TFT_AUGMENT_TTL) continue;
+    const rows = tftAugmentRows(entry["rows"]);
+    if (rows.length === 0) continue;
+    if (!best || at > best.at) best = { at, rows };
+  }
+  return best ? best.rows : [];
+}
+
+export function tftAugmentFilterOption(key: string): string {
+  return JSON.stringify([{ type: "augment", key }]);
+}
+
+async function augmentOverviewOf(
+  window: TftWindow,
+  filterOptions: string,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  const params = { ...cubeParams(window.version, window.date, window.date), filterOptions };
+  const data = await cachedProxy(TFT_ALIAS.matchOverview, params, TFT_STAT_TTL, TFT_VERSION_ID, signal);
+  if (Array.isArray(data)) return records(data)[0] ?? {};
+  return isRecord(data) ? data : {};
+}
+
+function augmentBoardSort(rows: StatsRowMap["hex"][]): StatsRowMap["hex"][] {
+  return [...rows].sort((left, right) => {
+    const l = left.avgPlacement;
+    const r = right.avgPlacement;
+    if ((l === null || l === undefined) !== (r === null || r === undefined)) {
+      return l === null || l === undefined ? 1 : -1;
+    }
+    if (l !== r) return (l ?? 0) - (r ?? 0);
+    const ls = left.sampleCount ?? -1;
+    const rs = right.sampleCount ?? -1;
+    if (ls !== rs) return rs - ls;
+    return String(left.hexId).localeCompare(String(right.hexId));
+  });
+}
+
+let augmentInflight: Promise<TftAugmentBoard> | null = null;
+
+export async function tftAugmentBoard(signal?: AbortSignal): Promise<TftAugmentBoard> {
+  const running = augmentInflight;
+  if (running) return running;
+  const task = (async () => {
+    try {
+      const window = await tftResolveWindow({ signal });
+      const season = await tftSeason(signal);
+      const entries = Object.values(season.hexes).filter((entry) => str(entry.id) !== "");
+      const total = entries.length;
+      if (total === 0) throw new TftError("官方静态表里没有取到强化符文列表，无法统计强化符文排行");
+      const stamp = tftAugmentTask().stamp;
+      tftAugmentTask.set({ running: true, done: 0, total, error: "", stamp });
+      const baselineRow = await augmentOverviewOf(window, "", signal);
+      const baseline = asInt(baselineRow["total_games"]) ?? 0;
+      if (baseline <= 0) {
+        throw new TftError(`版本 ${window.version} 的 ${window.date} 没有对局统计，无法统计强化符文排行`);
+      }
+      const rows: StatsRowMap["hex"][] = [];
+      let done = 0;
+      for (const entry of entries) {
+        const key = str(entry.id);
+        const data = await augmentOverviewOf(window, tftAugmentFilterOption(key), signal);
+        done += 1;
+        const sample = asInt(data["total_games"]) ?? 0;
+        if (sample > 0) {
+          const row: StatsRowMap["hex"] = {
+            hexId: key,
+            augmentId: key,
+            name: entry.name || key,
+            sampleCount: sample,
+            playRate: round((sample / baseline) * 100, 2),
+            avgPlacement: asFloat(data["avg_rank"], 3),
+            top4Rate: asRate(data["top4_cnt"], sample),
+            topRate: asRate(data["top1_cnt"], sample),
+          };
+          const icon = entry.icon || entry.picture;
+          if (icon) row.icon = icon;
+          const rarity = asInt(entry["level"]);
+          if (rarity !== null) row.rarity = rarity;
+          rows.push(row);
+        }
+        tftAugmentTask.set({ running: true, done, total, error: "", stamp });
+      }
+      const board: TftAugmentBoard = {
+        version: window.version,
+        date: window.date,
+        totalGames: baseline,
+        updatedAt: Date.now(),
+        rows: augmentBoardSort(rows),
+      };
+      try {
+        await Storage.setItem(
+          augmentStorageKey(window.version, window.date),
+          JSON.stringify(board),
+        );
+      } catch {
+        if (board.rows.length === 0) throw new TftError("强化符文排行写入本机失败，本机存储空间可能已满");
+      }
+      tftAugmentTask.set({ running: false, done, total, error: "", stamp: Date.now() });
+      return board;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      tftAugmentTask.update((state) => ({ ...state, running: false, error: message }));
+      throw error;
+    }
+  })();
+  augmentInflight = task;
+  try {
+    return await task;
+  } finally {
+    if (augmentInflight === task) augmentInflight = null;
+  }
+}
+
+export function resetTftAugmentTask(): void {
+  augmentInflight = null;
+  tftAugmentTask.set({ running: false, done: 0, total: 0, error: "", stamp: 0 });
 }
 
 export interface TftGroupUnit {
@@ -1681,9 +1895,9 @@ function groupUnitOf(index: StaticIndex, item: Record<string, unknown>): TftGrou
     rank: asInt(item.lineup_rank),
     avgRank: asFloat(item.avg_rank, 3),
     avgRankDelta: asFloat(item.avg_rank_diff, 3),
-    top4Rate: asFloat(item.top_4_rate, 4),
-    top1Rate: asFloat(item.top_1_rate, 4),
-    playRate: asFloat(item.use_rate, 4),
+    top4Rate: asPercent(item.top_4_rate),
+    top1Rate: asPercent(item.top_1_rate),
+    playRate: asPercent(item.use_rate),
     sampleCount: asInt(item.use_num),
     population: asInt(item.num),
     unpopular: str(item.unpopular_lineup) === "1",
@@ -1713,9 +1927,9 @@ function groupUnitOf(index: StaticIndex, item: Record<string, unknown>): TftGrou
     }),
     starDist: records(item.star_dist_data).map((row) => ({
       heroId: str(row.chess_id),
-      oneStar: asFloat(row["1_star_percent"], 4),
-      twoStar: asFloat(row["2_star_percent"], 4),
-      threeStar: asFloat(row["3_star_percent"], 4),
+      oneStar: asPercent(row["1_star_percent"]),
+      twoStar: asPercent(row["2_star_percent"]),
+      threeStar: asPercent(row["3_star_percent"]),
     })),
     designateEquips: records(item.designate_equip_data).map((row) => ({
       equipId: str(row.equip_name),
@@ -2410,4 +2624,5 @@ export function resetTftCaches(): void {
   staticIndex = null;
   lineupCache.clear();
   lineupInflight.clear();
+  resetTftAugmentTask();
 }

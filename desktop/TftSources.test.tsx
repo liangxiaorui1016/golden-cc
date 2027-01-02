@@ -46,7 +46,7 @@ test("云顶检索归一化：行归一化复用阵容排行，overview 按 comp
   expect(text).toContain("ex.setId:0");
   expect(text).toContain("ex.count:2");
   expect(text).toContain("ex.overview:4000|3.75|75|17.5");
-  expect(text).toContain("ex.first:烬 · 8级D牌|1000|A|3|0.6|0.1");
+  expect(text).toContain("ex.first:烬 · 8级D牌|1000|A|3|60|10");
   expect(text).toContain("ex.heroes:加里奥,烬,奎桑提,卢锡安,梅尔,内瑟斯,史密奇,锤石,弗拉基米尔");
   expect(text).toContain("ex.empty:null|1|0");
   expect(text).not.toContain("ex.error:");
