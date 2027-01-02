@@ -193,6 +193,12 @@ async function run() {
     push(`season.lookup.miss:${tftSeasonEntry(season, "hero", "DA_无名99") === undefined}`);
     push(`season.recipes:${season.recipes.length}`);
     push(`season.seasons:${season.seasons.map((item) => item.season).join(",")}`);
+    push(`season.trait.desc:${season.traits["10518|2"].desc}`);
+    push(`season.trait.real:${season.traits["10518|2"].realDesc}`);
+    push(`season.trait.kw:${season.traits["10560|2"].desc}`);
+    push(
+      `season.tokens:${Object.values(season.traits).filter((entry) => JSON.stringify(entry).includes("%i:")).length}`,
+    );
   });
 
   push("tft:done");

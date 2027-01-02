@@ -164,3 +164,23 @@ test("悬浮窗页面控制条：最小窗口宽度下分组不越界、键帽�
 
   await app.screenshot("tmp/round7/overlay-page-narrow.png");
 });
+
+test("悬浮窗页面：关闭再开启悬浮窗保持上次选中的阵容", async () => {
+  const app = await openPage();
+  await app.press("label:下一套阵容");
+  await app.waitUntil(() => app.texts("id:overlay-count").join(" ") === "第 2 / 共 3 套");
+
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("关闭悬浮窗");
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("开启悬浮窗");
+  expect(app.texts("id:overlay-count").join(" ")).toBe("第 2 / 共 3 套");
+
+  await app.press("label:下一套阵容");
+  await app.waitUntil(() => app.texts("id:overlay-count").join(" ") === "第 3 / 共 3 套");
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("关闭悬浮窗");
+  await app.press("label:悬浮窗开关");
+  await app.waitFor("开启悬浮窗");
+  expect(app.texts("id:overlay-count").join(" ")).toBe("第 3 / 共 3 套");
+});

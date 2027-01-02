@@ -10,9 +10,13 @@ import {
   TFT_VERSION_ID_GROUP,
   TftError,
   tftAugmentStats,
+  tftBoardCell,
+  tftLocationCell,
   tftNormalizeDate,
   tftParamsKey,
   tftParseParamsKey,
+  tftPositionCells,
+  tftStatText,
   tftToday,
 } from "./src/data/tft";
 import { errorText } from "./src/ui/errorText";
@@ -244,6 +248,11 @@ test("云顶归一化：排行、详情、站位、统计、总览、分组与�
   expect(text).toContain("season.lookup.miss:true");
   expect(text).toContain("season.recipes:10");
   expect(text).toContain("season.seasons:s19,s18m18");
+  expect(text).toContain("season.trait.desc:当至少有1个【护卫】还存活时");
+  expect(text).toContain("season.trait.real:(2) 37 护甲 魔法抗性");
+  expect(text).toContain("season.trait.kw:");
+  expect(text).toContain("陷入迷醉。");
+  expect(text).toContain("season.tokens:0");
   expect(text).not.toContain(":error:");
   expect(text).not.toContain("window.badrange:ok");
 });
@@ -259,6 +268,56 @@ test("云顶并发加载：一处取消不影响同键调用，结果仍写缓�
   expect(text).toContain("abort.cached:2:石像鬼石板甲");
   const calls = tftProxyCalls(app.requests()).filter((call) => call.alias === "tft_equip_rank");
   expect(calls.length).toBe(1);
+});
+
+test("云顶站位坐标：官方阵容 x,y 与站位接口落成棋盘 row,col，描述占位符转可读中文", async () => {
+  expect(tftBoardCell(5, 3)).toBe("2,5");
+  expect(tftBoardCell(7, 4)).toBe("1,7");
+  expect(tftBoardCell(1, 1)).toBe("4,1");
+  expect(tftBoardCell(0, 0)).toBe("");
+  expect(tftBoardCell(8, 2)).toBe("");
+  expect(tftBoardCell(3, 5)).toBe("");
+
+  expect(tftLocationCell("1,3")).toBe("1,3");
+  expect(tftLocationCell("4,2")).toBe("4,2");
+  expect(tftLocationCell("0,0")).toBe("");
+  expect(tftLocationCell("5,2")).toBe("");
+  expect(tftLocationCell("2,8")).toBe("");
+  expect(tftLocationCell("")).toBe("");
+
+  const cells = tftPositionCells({
+    params: "p",
+    positions: [
+      {
+        heroId: "100593",
+        name: "加里奥",
+        price: 3,
+        spots: [
+          { rank: 2, x: 3, y: 4, useRate: 11.2, winRate: 28.8, score: 0.2 },
+          { rank: 1, x: 5, y: 3, useRate: 14.1, winRate: 32.5, score: 0.23 },
+        ],
+      },
+      {
+        heroId: "100602",
+        name: "烬",
+        price: 4,
+        spots: [{ rank: 1, x: 5, y: 3, useRate: 2.1, winRate: 20, score: 0.1 }],
+      },
+    ],
+    finalPositions: [
+      { heroId: "100639", name: "史密奇", rank: 1, x: 7, y: 2, score: 0.23 },
+    ],
+    excessive: [],
+  });
+  expect(cells["100593"]).toBe("2,5");
+  expect(cells["100602"]).toBeUndefined();
+  expect(cells["100639"]).toBe("3,7");
+
+  expect(tftStatText("37 %i:scaleArmor%%i:scaleMR%")).toBe("37 护甲 魔法抗性");
+  expect(tftStatText("20% %i:scaleAS%，8% %i:scaleSV%")).toBe("20% 攻击速度，8% 全能吸血");
+  expect(tftStatText("1%%i:scaleHealth%，1%%i:scaleDA%")).toBe("1% 生命值，1% 伤害增幅");
+  expect(tftStatText("未知 %i:scaleUnknown% 保留")).toBe("未知 保留");
+  expect(tftStatText("没有占位符的说明")).toBe("没有占位符的说明");
 });
 
 test("云顶错误分级：受限、上游异常与网络问题给出不同中文提示", async () => {

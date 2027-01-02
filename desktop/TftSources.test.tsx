@@ -84,7 +84,7 @@ test("云顶推荐阵容：详情字符串宽松解析，站位/羁绊/攻略字
   expect(text).toContain('lineups.second:14459|【护卫95】4护卫2秘术|none|none|""');
   expect(text).toContain("lineups.levels:6,8,9");
   expect(text).toContain(
-    "lineups.units9:100593@1,3:DA_GargoyleStoneplate:sub:2 100602@7,2:DA_Deathblade,DA_InfinityEdge:carry:3",
+    "lineups.units9:100593@1,3:DA_GargoyleStoneplate:sub:2 100602@4,2:DA_Deathblade,DA_InfinityEdge:carry:3",
   );
   expect(text).toContain("lineups.primary:100593");
   expect(text).toContain("lineups.y21:100616|100611");

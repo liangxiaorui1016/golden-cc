@@ -13,6 +13,7 @@ import {
   platformTraitRow,
 } from "../data/platform";
 import { firstChar } from "../format";
+import { tftLocationCell } from "../data/tft";
 import type { GearRef } from "./HeroPortrait";
 import type { BoardUnit } from "./Board";
 
@@ -109,6 +110,42 @@ export function boardUnitsFromComp(
   }));
 }
 
+const BOARD_ROWS = [1, 2, 3, 4];
+const BOARD_COLS = [1, 2, 3, 4, 5, 6, 7];
+
+export function withBoardPositions(units: BoardUnit[], cells: Record<string, string>): BoardUnit[] {
+  if (activePlatform() !== "tft") return units;
+  const placed = units.map((unit) => ({ ...unit }));
+  const taken = new Set<string>();
+  for (const unit of placed) {
+    if (unit.position) taken.add(unit.position);
+  }
+  for (const unit of placed) {
+    if (unit.position || !unit.id) continue;
+    const cell = cells[unit.id];
+    if (!cell || taken.has(cell)) continue;
+    unit.position = cell;
+    taken.add(cell);
+  }
+  const free: string[] = [];
+  for (const row of BOARD_ROWS) {
+    for (const col of BOARD_COLS) {
+      const cell = `${row},${col}`;
+      if (!taken.has(cell)) free.push(cell);
+    }
+  }
+  let slot = 0;
+  for (const unit of placed) {
+    if (unit.position) continue;
+    const cell = free[slot];
+    if (!cell) break;
+    slot += 1;
+    unit.position = cell;
+    taken.add(cell);
+  }
+  return placed;
+}
+
 export function boardUnitsFromOfficial(
   units: OfficialLineupUnit[] | undefined,
   season: OfficialSeason | null,
@@ -123,7 +160,7 @@ export function boardUnitsFromOfficial(
     return {
       key: `${unit.idInLineup ?? id}-${index}`,
       id,
-      position: unit.location,
+      position: activePlatform() === "tft" ? tftLocationCell(unit.location ?? "") : unit.location,
       name: entry?.name ?? `英雄 ${id}`,
       picture: entry?.picture || entry?.icon,
       price: typeof entry?.price === "number" ? entry.price : Number(entry?.price ?? 0) || undefined,

@@ -51,6 +51,8 @@ let overlayWindow: WindowRef | null = null;
 let appliedSize: { width: number; height: number } | null = null;
 let styleChosen = false;
 let savedOrigin: OverlayOrigin | null = null;
+let compList: OverlayComp[] = [];
+let selectedCompId = "";
 
 export function overlayWidth(style: OverlayStyle): number {
   return style === "panel" ? OVERLAY_PANEL_WIDTH : OVERLAY_SIZE.width;
@@ -392,7 +394,6 @@ export function startOverlay(): void {
 export function stopOverlay(): void {
   overlayOn.set(false);
   overlayVisible.set(false);
-  overlayIndex.set(0);
   overlayHotkeys.set({ toggle: null, next: null });
   clearHotkeys();
   const current = overlayWindow;
@@ -418,19 +419,43 @@ export function toggleOverlay(): void {
 
 export function setOverlaySource(source: OverlaySource): void {
   overlaySource.set(source);
+  selectedCompId = "";
   overlayIndex.set(0);
 }
 
+export function syncOverlayComps(comps: OverlayComp[]): void {
+  compList = comps;
+  overlayCount.set(comps.length);
+  if (comps.length === 0) return;
+  const keep = selectedCompId ? comps.findIndex((comp) => comp.compId === selectedCompId) : -1;
+  const current = overlayIndex();
+  const next = keep >= 0 ? keep : Math.min(Math.max(current, 0), comps.length - 1);
+  overlayIndex.set(next);
+  selectedCompId = comps[next]?.compId ?? "";
+}
+
+export function selectOverlayComp(index: number): void {
+  const count = compList.length;
+  if (count === 0) {
+    selectedCompId = "";
+    overlayIndex.set(Math.max(index, 0));
+    return;
+  }
+  const next = Math.min(Math.max(index, 0), count - 1);
+  overlayIndex.set(next);
+  selectedCompId = compList[next]?.compId ?? "";
+}
+
 export function nextComp(): void {
-  const total = overlayCount();
+  const total = compList.length || overlayCount();
   if (total < 2) return;
-  overlayIndex.set((overlayIndex() + 1) % total);
+  selectOverlayComp((overlayIndex() + 1) % total);
 }
 
 export function prevComp(): void {
-  const total = overlayCount();
+  const total = compList.length || overlayCount();
   if (total < 2) return;
-  overlayIndex.set(((overlayIndex() - 1) % total + total) % total);
+  selectOverlayComp(((overlayIndex() - 1) % total + total) % total);
 }
 
 function clearHotkeys(): void {

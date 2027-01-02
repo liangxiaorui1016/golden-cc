@@ -1,5 +1,6 @@
 import { expect, open, test, type AccessibilityNode, type LayoutTreeNode } from "nsh/test";
 import { DATAJ, GTIMG_JS, network, openOptions } from "./test-fixtures";
+import { tftNetwork, tftProxyCalls } from "./tft-network";
 
 function countType(nodes: LayoutTreeNode[], type: string): number {
   return nodes.reduce(
@@ -1519,4 +1520,34 @@ test("悬浮窗：完整面板高度变化后窗口被拉回屏内", async () =>
   expect(Math.round(after.bounds.origin.x)).toBeLessThan(Math.round(before.bounds.origin.x));
   expect(Math.round(after.bounds.origin.y)).toBeLessThanOrEqual(Math.round(before.bounds.origin.y));
   expect(Math.round(after.bounds.origin.y)).toBeGreaterThanOrEqual(0);
+});
+
+test("悬浮窗内容：云顶棋盘按站位接口与官方坐标画出英雄，变阵棋盘同样有头像", async () => {
+  const app = await open("./TftOverlayHarness.tsx", {
+    ...openOptions,
+    network: { ...openOptions.network, ...tftNetwork() },
+    height: 1200,
+  });
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-board") !== null, { timeout: 30000 });
+  await app.waitUntil(() => imagesUnder(app.layoutTree(), "overlay-board") >= 9, { timeout: 30000 });
+  expect(imagesUnder(app.layoutTree(), "overlay-board")).toBeGreaterThanOrEqual(9);
+  const board = findNode(app.layoutTree(), "overlay-board");
+  const rows = new Map<number, number[]>();
+  for (const node of typeNodes(board!, "image")) {
+    if (node.frame.height < 30) continue;
+    const center = Math.round(node.frame.y + node.frame.height / 2);
+    rows.set(center, [...(rows.get(center) ?? []), node.frame.x]);
+  }
+  const bands = Array.from(rows.entries()).sort((left, right) => left[0] - right[0]);
+  expect(bands.map((entry) => entry[1].length)).toEqual([6, 2, 1]);
+  expect(bands[2][1][0]).toBeGreaterThan(Math.max(...bands[0][1]));
+  const positionCalls = tftProxyCalls(app.requests()).filter(
+    (call) => call.alias === "tft_lineup_position",
+  );
+  expect(positionCalls.length).toBeGreaterThanOrEqual(1);
+
+  await app.press("label:变阵");
+  await app.waitUntil(() => findNode(app.layoutTree(), "overlay-groups") !== null, { timeout: 20000 });
+  await app.waitUntil(() => imagesUnder(app.layoutTree(), "overlay-groups") >= 9, { timeout: 30000 });
+  expect(imagesUnder(app.layoutTree(), "overlay-groups")).toBeGreaterThanOrEqual(9);
 });
