@@ -15,7 +15,7 @@ import {
   Icon,
   Input,
 } from "nsh-ui";
-import { platformLineupsData, platformSeasonData } from "../data/platform";
+import { activePlatform, platformLineupsData, platformSeasonData } from "../data/platform";
 import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import type { OfficialLineup, OfficialSeason } from "../data/types";
 import { clockShort, formatInt, timeShort } from "../format";
@@ -31,6 +31,26 @@ import { PageEnter } from "../ui/PageEnter";
 
 function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | null; onOpen: () => void }) {
   const units = () => boardUnitsFromOfficial(lineupMainUnits(props.lineup), props.season);
+  const tft = () => activePlatform() === "tft";
+  const chipText = () =>
+    props.lineup.shareCode || (tft() ? (props.lineup.quality ?? "") : "无阵容码");
+  const metaParts = () => {
+    const parts: string[] = [];
+    const time = timeShort(props.lineup.rel_time);
+    if (time !== "—" || !tft()) parts.push(time);
+    if (tft() && props.lineup.author) parts.push(props.lineup.author);
+    const likes = Number(props.lineup.like ?? 0);
+    if (!tft() || likes > 0) parts.push(`赞 ${formatInt(likes)}`);
+    const count = units().length;
+    if (count > 0) parts.push(`${count} 名英雄`);
+    else if (!tft()) parts.push("站位数据待补充");
+    const tokens: { key: string; text: string }[] = [];
+    parts.forEach((part, index) => {
+      if (index > 0) tokens.push({ key: `dot-${index}`, text: "·" });
+      tokens.push({ key: `part-${index}`, text: part });
+    });
+    return tokens;
+  };
   return (
     <Button
       variant="ghost"
@@ -43,18 +63,16 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
         <View class="min-w-0 flex-1 gap-1">
           <Text class="text-base font-semibold text-foreground">{props.lineup.name}</Text>
           <View class="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-            <Text class="text-xs text-muted-foreground">{timeShort(props.lineup.rel_time)}</Text>
-            <Text class="text-xs text-muted-foreground">·</Text>
-            <Text class="text-xs text-muted-foreground">赞 {formatInt(Number(props.lineup.like ?? 0))}</Text>
-            <Text class="text-xs text-muted-foreground">·</Text>
-            <Text class="text-xs text-muted-foreground">
-              {units().length > 0 ? `${units().length} 名英雄` : "站位数据待补充"}
-            </Text>
+            <Each of={metaParts()} key={(part) => part.key}>
+              {(part) => <Text class="text-xs text-muted-foreground">{part().text}</Text>}
+            </Each>
           </View>
         </View>
-        <View class="flex-none rounded-lg bg-muted px-2 py-1">
-          <Text class="font-mono text-xs text-muted-foreground">{props.lineup.shareCode || "无阵容码"}</Text>
-        </View>
+        <If when={chipText().length > 0}>
+          <View class="flex-none rounded-lg bg-muted px-2 py-1">
+            <Text class="font-mono text-xs text-muted-foreground">{chipText()}</Text>
+          </View>
+        </If>
       </View>
 
       <View class="w-full flex-row flex-wrap items-end gap-1.5">
@@ -82,20 +100,25 @@ function LineupCard(props: { lineup: OfficialLineup; season: OfficialSeason | nu
 
 export function OfficialLineups() {
   const updatedAt = signal<string | null>(null);
-  const data = resource(async ({ signal }) => {
+  const regionLabel = () => (activePlatform() === "tft" ? "云顶之弈" : "金铲铲国服");
+  const data = resource(() => activePlatform(), async (_platform, { signal }) => {
     const result = await platformLineupsData(signal);
     updatedAt.set(clockShort());
     return result;
   });
-  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformSeasonData(signal),
+  );
 
   const items = computed(() => {
     const q = officialQuery().trim().toLowerCase();
     const all = data()?.items ?? [];
     if (!q) return all;
+    const tft = activePlatform() === "tft";
     return all.filter((lineup) => {
       if (lineup.name.toLowerCase().includes(q)) return true;
-      return lineup.shareCode.toLowerCase().includes(q);
+      if (lineup.shareCode.toLowerCase().includes(q)) return true;
+      return tft && (lineup.author ?? "").toLowerCase().includes(q);
     });
   });
 
@@ -122,7 +145,7 @@ export function OfficialLineups() {
     <PageEnter>
       <PageHeader
         title="推荐阵容"
-        eyebrow="金铲铲国服"
+        eyebrow={regionLabel()}
         subtitle={subtitle()}
         meta={updatedAt() ? `更新于 ${updatedAt()}` : undefined}
         actions={

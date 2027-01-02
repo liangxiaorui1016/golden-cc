@@ -1,15 +1,40 @@
 /** 视图映射：把 dataj 的阵容/官方阵容转成带真实图片的展示数据。 */
 
-import type { CompDetail, CompSummary, EquipRef, HeroRef, OfficialLineup, OfficialLineupUnit, OfficialSeason, CompHeroStat } from "../data/types";
+import type { CompDetail, CompSummary, EquipRef, HeroRef, OfficialLineup, OfficialLineupUnit, OfficialSeason, OfficialSeasonEntry, CompHeroStat } from "../data/types";
 import {
+  activePlatform,
+  platformEquipEntry,
   platformEquipImage,
+  platformHeroEntry,
   platformHeroImage,
+  platformHexEntry,
   platformHexImage,
   platformTraitImage,
+  platformTraitRow,
 } from "../data/platform";
 import { firstChar } from "../format";
 import type { GearRef } from "./HeroPortrait";
 import type { BoardUnit } from "./Board";
+
+function lineupHeroEntry(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
+  if (!season) return undefined;
+  return activePlatform() === "tft" ? platformHeroEntry(season, id) : season.heroes[id];
+}
+
+function lineupEquipEntry(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
+  if (!season) return undefined;
+  return activePlatform() === "tft" ? platformEquipEntry(season, id) : season.equips[id];
+}
+
+function lineupHexEntry(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
+  if (!season) return undefined;
+  return activePlatform() === "tft" ? platformHexEntry(season, id) : season.hexes[id];
+}
+
+function lineupTraitEntry(season: OfficialSeason | null, id: string): OfficialSeasonEntry | undefined {
+  if (!season) return undefined;
+  return activePlatform() === "tft" ? platformTraitRow(season, id) : season.traits[id];
+}
 
 export function heroSort(heroes: HeroRef[]): HeroRef[] {
   return [...heroes].sort((a, b) => {
@@ -90,7 +115,7 @@ export function boardUnitsFromOfficial(
 ): BoardUnit[] {
   return (units ?? []).map((unit, index) => {
     const id = String(unit.hero_id);
-    const entry = season?.heroes[id];
+    const entry = lineupHeroEntry(season, id);
     const equipIds = String(unit.equipment_id ?? "")
       .split(",")
       .map((part) => part.trim())
@@ -102,11 +127,12 @@ export function boardUnitsFromOfficial(
       name: entry?.name ?? `英雄 ${id}`,
       picture: entry?.picture || entry?.icon,
       price: typeof entry?.price === "number" ? entry.price : Number(entry?.price ?? 0) || undefined,
+      star: unit.numStar,
       isCarry: unit.is_carry_hero,
       items: equipIds.map((equipId) => ({
         key: equipId,
         src: platformEquipImage(season, equipId),
-        name: season?.equips[equipId]?.name ?? `装备 ${equipId}`,
+        name: lineupEquipEntry(season, equipId)?.name ?? `装备 ${equipId}`,
       })),
     };
   });
@@ -140,23 +166,24 @@ export function lineupReplaceHexIds(lineup: OfficialLineup): string[] {
 }
 
 export function officialHeroName(season: OfficialSeason | null, id: string): string {
-  const entry = season?.heroes[id];
+  const entry = lineupHeroEntry(season, id);
   return entry?.name ?? `英雄 ${id}`;
 }
 
 export function officialTraitName(season: OfficialSeason | null, id: string): string {
-  const entry = season?.traits[id];
+  const entry = lineupTraitEntry(season, id);
   return entry?.name ?? `羁绊 ${id}`;
 }
 
 export function officialEquipName(season: OfficialSeason | null, id: string): string {
-  const entry = season?.equips[id];
+  const entry = lineupEquipEntry(season, id);
   return entry?.name ?? `装备 ${id}`;
 }
 
 export function officialHexName(season: OfficialSeason | null, id: string): string {
-  const entry = season?.hexes[id];
-  return entry?.name ?? `海克斯 ${id}`;
+  const entry = lineupHexEntry(season, id);
+  if (entry?.name) return entry.name;
+  return `${activePlatform() === "tft" ? "强化符文" : "海克斯"} ${id}`;
 }
 
 export function officialHexIcon(season: OfficialSeason | null, id: string): string | undefined {

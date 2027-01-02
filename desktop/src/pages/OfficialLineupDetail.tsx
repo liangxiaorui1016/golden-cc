@@ -19,7 +19,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "nsh-ui";
-import { platformLineupsData, platformSeasonData } from "../data/platform";
+import { activePlatform, platformLineupsData, platformSeasonData } from "../data/platform";
 import { officialLineupsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { hexDescription, hexEntry, shortenText } from "../data/statInfo";
 import type { OfficialSeason } from "../data/types";
@@ -34,6 +34,7 @@ import {
   lineupHexIds,
   lineupLevels,
   lineupReplaceHexIds,
+  officialHexIcon,
   officialHexName,
 } from "../components/compView";
 import { isFavoriteOfficial, toggleFavoriteOfficial } from "../favorites";
@@ -86,13 +87,17 @@ function StrategyCard(props: { title: string; text?: string }) {
   );
 }
 
+function hexKindLabel(): string {
+  return activePlatform() === "tft" ? "强化符文" : "海克斯";
+}
+
 function HexPreview(props: { id: string; season: OfficialSeason | null }) {
   const season = () => props.season;
   const entry = () => hexEntry(season(), props.id);
   const name = () => entry()?.name ?? officialHexName(season(), props.id);
   const level = () => {
     const value = entry()?.["level"];
-    return value !== undefined && value !== "" ? `强化等级 ${value}` : "海克斯";
+    return value !== undefined && value !== "" ? `强化等级 ${value}` : hexKindLabel();
   };
   const description = () => hexDescription(entry());
   return (
@@ -104,9 +109,11 @@ function HexPreview(props: { id: string; season: OfficialSeason | null }) {
           <Text class="truncate text-xs text-muted-foreground">{level()}</Text>
         </View>
       </View>
-      <Text class="w-full text-xs leading-relaxed text-muted-foreground">
-        {shortenText(description(), 96) || "暂无说明"}
-      </Text>
+      <If when={shortenText(description(), 96).length > 0 || activePlatform() !== "tft"}>
+        <Text class="w-full text-xs leading-relaxed text-muted-foreground">
+          {shortenText(description(), 96) || "暂无说明"}
+        </Text>
+      </If>
       <Text class="text-xs text-muted-foreground">点击查看完整数据</Text>
     </View>
   );
@@ -118,50 +125,93 @@ function HexGroup(props: {
   season: OfficialSeason | null;
   onOpen: (id: string) => void;
 }) {
+  const visible = () => props.ids.length > 0 || activePlatform() !== "tft";
   return (
-    <View class="gap-2">
-      <Text class="text-xs font-medium text-muted-foreground">{props.title}</Text>
-      <If when={props.ids.length > 0} else={<Text class="text-xs text-muted-foreground">暂无</Text>}>
-        <View class="flex-row flex-wrap gap-2">
-          <Each of={props.ids} key={(id) => id}>
-            {(id) => {
-              const name = () => officialHexName(props.season, id());
-              return (
-                <HoverCard
-                  class="w-80"
-                  openDelay={180}
-                  closeDelay={120}
-                  placement="left"
-                  align="start"
-                  trigger={
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      accessibilityLabel={`查看海克斯${name()}`}
-                      onPress={() => props.onOpen(id())}
-                      class="h-auto flex-row items-center gap-1.5 rounded-lg border border-border bg-background p-1.5 transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
-                    >
-                      <GameIcon name={name()} src={props.season?.hexes[id()]?.icon} size={28} />
-                      <Text class="max-w-24 truncate text-xs text-foreground">{name()}</Text>
-                    </Button>
-                  }
-                >
-                  <HexPreview id={id()} season={props.season} />
-                </HoverCard>
-              );
-            }}
-          </Each>
-        </View>
-      </If>
-    </View>
+    <If when={visible()}>
+      <View class="gap-2">
+        <Text class="text-xs font-medium text-muted-foreground">{props.title}</Text>
+        <If when={props.ids.length > 0} else={<Text class="text-xs text-muted-foreground">暂无</Text>}>
+          <View class="flex-row flex-wrap gap-2">
+            <Each of={props.ids} key={(id) => id}>
+              {(id) => {
+                const name = () => officialHexName(props.season, id());
+                return (
+                  <HoverCard
+                    class="w-80"
+                    openDelay={180}
+                    closeDelay={120}
+                    placement="left"
+                    align="start"
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        accessibilityLabel={`查看${hexKindLabel()}${name()}`}
+                        onPress={() => props.onOpen(id())}
+                        class="h-auto flex-row items-center gap-1.5 rounded-lg border border-border bg-background p-1.5 transition-colors duration-150 hover:bg-muted/50 active:opacity-90 motion-reduce:transition-none"
+                      >
+                        <GameIcon name={name()} src={officialHexIcon(props.season, id())} size={28} />
+                        <Text class="max-w-24 truncate text-xs text-foreground">{name()}</Text>
+                      </Button>
+                    }
+                  >
+                    <HexPreview id={id()} season={props.season} />
+                  </HoverCard>
+                );
+              }}
+            </Each>
+          </View>
+        </If>
+      </View>
+    </If>
   );
 }
 
 export function OfficialLineupDetail(props: { lineupId: string; title: string }) {
-  const data = resource(async ({ signal }) => platformLineupsData(signal));
-  const seasonRes = resource(async ({ signal }) => platformSeasonData(signal));
+  const data = resource(
+    () => `${activePlatform()}:${props.lineupId}`,
+    async (_key, { signal }) => platformLineupsData(signal),
+  );
+  const seasonRes = resource(() => activePlatform(), async (_platform, { signal }) =>
+    platformSeasonData(signal),
+  );
   const lineup = () => data()?.items.find((item) => item.id === props.lineupId);
   const season = () => seasonRes() ?? null;
+  const subtitle = () => {
+    const item = lineup();
+    if (!item) return "正在读取阵容详情…";
+    const tft = activePlatform() === "tft";
+    const parts: string[] = [];
+    const time = timeShort(item.rel_time);
+    if (time !== "—" || !tft) parts.push(time);
+    if (tft && item.author) parts.push(item.author);
+    const likes = Number(item.like ?? 0);
+    if (!tft || likes > 0) parts.push(`赞 ${formatInt(likes)}`);
+    return parts.join(" · ");
+  };
+  const strategyCards = () => {
+    const item = lineup();
+    if (!item) return [];
+    const cards = [
+      { title: "前期过渡", text: item.detail.early_info ?? "" },
+      { title: "运营节奏", text: item.detail.d_time ?? "" },
+      {
+        title: "站位与对位",
+        text: [item.detail.location_info, item.detail.enemy_info].filter(Boolean).join("\n\n"),
+      },
+      {
+        title: "海克斯与装备",
+        text: [item.detail.hex_info, item.detail.equipment_info].filter(Boolean).join("\n\n"),
+      },
+    ];
+    if (activePlatform() !== "tft") return cards;
+    return cards.filter((card) => card.text.trim().length > 0);
+  };
+  const showCode = () => {
+    const item = lineup();
+    if (!item) return false;
+    return activePlatform() !== "tft" || item.shareCode.trim().length > 0;
+  };
 
   effect(() => {
     const current = lineup();
@@ -216,9 +266,7 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
             {lineup()?.name ?? props.title}
           </Text>
           <Text class="text-sm text-muted-foreground">
-            {lineup()
-              ? `${timeShort(lineup()?.rel_time)} · 赞 ${formatInt(Number(lineup()?.like ?? 0))}`
-              : "正在读取阵容详情…"}
+            {subtitle()}
           </Text>
         </View>
         <If when={lineup()?.shareCode}>
@@ -332,42 +380,37 @@ export function OfficialLineupDetail(props: { lineupId: string; title: string })
                     onOpen={openHex}
                   />
                 </Panel>
-                <Panel class="gap-2 p-4">
-                  <SectionHeader
-                    title="阵容码"
-                    action={
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        icon="copy"
-                        accessibilityLabel="复制文本区阵容码"
-                        onPress={copyCode}
-                      >
-                        复制
-                      </Button>
-                    }
-                  />
-                  <View selectable class="rounded-lg border border-border bg-background px-3 py-2">
-                    <Text class="font-mono text-sm text-card-foreground">{item().shareCode || "—"}</Text>
-                  </View>
-                  <Text class="text-xs text-muted-foreground">在游戏内阵容导入处粘贴使用。</Text>
-                </Panel>
+                <If when={showCode()}>
+                  <Panel class="gap-2 p-4">
+                    <SectionHeader
+                      title="阵容码"
+                      action={
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          icon="copy"
+                          accessibilityLabel="复制文本区阵容码"
+                          onPress={copyCode}
+                        >
+                          复制
+                        </Button>
+                      }
+                    />
+                    <View selectable class="rounded-lg border border-border bg-background px-3 py-2">
+                      <Text class="font-mono text-sm text-card-foreground">{item().shareCode || "—"}</Text>
+                    </View>
+                    <Text class="text-xs text-muted-foreground">在游戏内阵容导入处粘贴使用。</Text>
+                  </Panel>
+                </If>
               </View>
             </View>
 
             <View class="gap-2">
               <SectionHeader title="运营攻略" />
               <View class="flex-row flex-wrap gap-4">
-                <StrategyCard title="前期过渡" text={item().detail.early_info} />
-                <StrategyCard title="运营节奏" text={item().detail.d_time} />
-                <StrategyCard
-                  title="站位与对位"
-                  text={[item().detail.location_info, item().detail.enemy_info].filter(Boolean).join("\n\n")}
-                />
-                <StrategyCard
-                  title="海克斯与装备"
-                  text={[item().detail.hex_info, item().detail.equipment_info].filter(Boolean).join("\n\n")}
-                />
+                <Each of={strategyCards()} key={(card) => card.title}>
+                  {(card) => <StrategyCard title={card().title} text={card().text} />}
+                </Each>
               </View>
             </View>
           </Scroll>

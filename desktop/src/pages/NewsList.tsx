@@ -16,7 +16,7 @@ import {
   Icon,
   Input,
 } from "nsh-ui";
-import { platformNewsData } from "../data/platform";
+import { activePlatform, platformNewsData } from "../data/platform";
 import { clockShort, timeShort } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
@@ -28,7 +28,7 @@ import { PageEnter } from "../ui/PageEnter";
 
 export function NewsList() {
   const updatedAt = signal<string | null>(null);
-  const data = resource(async ({ signal }) => {
+  const data = resource(() => activePlatform(), async (_platform, { signal }) => {
     const result = await platformNewsData(0, 30, signal);
     updatedAt.set(clockShort());
     return result;
