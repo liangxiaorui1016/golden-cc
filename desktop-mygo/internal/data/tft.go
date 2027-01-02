@@ -465,9 +465,24 @@ var (
 	tftLastProxyAt time.Time
 )
 
+type tftBurstKey struct{}
+
+func withTftBurst(ctx context.Context) context.Context {
+	return context.WithValue(ctx, tftBurstKey{}, true)
+}
+
+func tftBurstRequested(ctx context.Context) bool {
+	burst, _ := ctx.Value(tftBurstKey{}).(bool)
+	return burst
+}
+
 func tftThrottle(ctx context.Context) error {
 	tftProxyGate.Lock()
 	defer tftProxyGate.Unlock()
+	if tftBurstRequested(ctx) {
+		tftLastProxyAt = time.Now()
+		return nil
+	}
 	if delay := tftMinInterval - time.Since(tftLastProxyAt); delay > 0 {
 		if !wait(ctx, delay) {
 			return errRequestCanceled

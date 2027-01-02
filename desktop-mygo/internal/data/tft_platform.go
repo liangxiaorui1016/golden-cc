@@ -173,7 +173,7 @@ type PlatformCompDetailResult struct {
 
 func PlatformCompDetail(ctx context.Context, query PlatformQuery, request PlatformDetailRequest) (PlatformCompDetailResult, error) {
 	if query.resolved() == PlatformTft {
-		result, err := TftCompDetail(ctx, TftDetailRequestOf(request.Params))
+		result, err := TftCompDetail(withTftBurst(ctx), TftDetailRequestOf(request.Params))
 		if err != nil {
 			return PlatformCompDetailResult{}, err
 		}
@@ -234,7 +234,7 @@ func PlatformCompPosition(ctx context.Context, query PlatformQuery, params strin
 	if query.resolved() != PlatformTft {
 		return TftCompPositionResult{}, nil
 	}
-	return TftCompPosition(ctx, TftDetailRequestOf(TftParseParamsKey(params).TftDetailParams))
+	return TftCompPosition(withTftBurst(ctx), TftDetailRequestOf(TftParseParamsKey(params).TftDetailParams))
 }
 
 func PlatformCompTrends(ctx context.Context, query PlatformQuery) (CompTrendsResult, error) {
