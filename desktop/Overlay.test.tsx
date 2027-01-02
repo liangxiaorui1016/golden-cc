@@ -484,7 +484,7 @@ test("悬浮窗内容：完整面板带顶栏统计与分区选项条，切分�
   expect(findNode(tree, "overlay-strip")).toBeNull();
   expect(findNode(tree, "overlay-panel")).not.toBeNull();
   expect(findNode(tree, "overlay-quick")).not.toBeNull();
-  expect(app.texts("id:overlay-stat")).toEqual(["均排3.70", "前四60.7%", "登顶42.3%", "登场0.3%"]);
+  expect(app.texts("id:overlay-stat")).toEqual(["均排3.70", "前四60.7%", "登顶42.3%", "登场0.26/8"]);
   expect(app.texts("id:overlay-ready")).toEqual(["4 人成型"]);
   expect(imagesUnder(tree, "overlay-marks")).toBeGreaterThanOrEqual(1);
   expect(findNode(tree, "overlay-dots")!.children.length).toBe(3);
@@ -654,7 +654,7 @@ test("悬浮窗内容：真实形态速览的头部横带、单行变阵与网�
   expect(drag.frame.y + drag.frame.height).toBeLessThanOrEqual(core.frame.y + 1);
   expect(core.frame.y + core.frame.height).toBeLessThanOrEqual(tabs.frame.y + 1);
   expect(tabs.frame.y + tabs.frame.height).toBeLessThanOrEqual(quick.frame.y + 1);
-  expect(app.texts("id:overlay-stat")).toEqual(["均排3.70", "前四60.7%", "登顶42.3%", "登场0.3%"]);
+  expect(app.texts("id:overlay-stat")).toEqual(["均排3.70", "前四60.7%", "登顶42.3%", "登场0.26/8"]);
   const statNodes = collect(tree, "overlay-stat");
   expect(statNodes).toHaveLength(4);
   for (const node of statNodes) {
@@ -1312,7 +1312,7 @@ test("悬浮窗页面：没有预览，控制条置顶、阵容卡片铺满整�
   }
 
   await app.waitUntil(() => app.texts("id:overlay-card-stat").length === 12);
-  expect(app.texts("id:overlay-card-stat").slice(0, 4)).toEqual(["3.70", "60.7%", "42.3%", "0.3%"]);
+  expect(app.texts("id:overlay-card-stat").slice(0, 4)).toEqual(["3.70", "60.7%", "42.3%", "0.26/8"]);
   expect(collect(app.layoutTree(), "overlay-card-stats")).toHaveLength(3);
 
   const buttons = namesByRole(app.accessibility(), "button");

@@ -12,7 +12,7 @@ import {
 import { activePlatform, platformCompDetailData, platformSeasonData } from "../data/platform";
 import { compShortSamples } from "../data/dataj";
 import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
-import { formatCompact, formatNumber, formatPercent } from "../format";
+import { formatCompact, formatNumber, formatPercent, formatPlayRate } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { EmptyHint } from "../ui/EmptyHint";
 import { StatStrip } from "../ui/StatStrip";
@@ -169,7 +169,7 @@ export function CompDetail(props: { compId: string; gameVersion: string; title: 
                 { label: "平均排名", value: formatNumber(item().avgPlacement), tone: avgTone(item().avgPlacement) },
                 { label: "前四率", value: formatPercent(item().top4Rate) },
                 { label: "登顶率", value: formatPercent(item().topRate) },
-                { label: "出场率", value: formatPercent(item().pickRate) },
+                { label: "出场率", value: formatPlayRate(item().pickRate) },
                 { label: "场次", value: formatCompact(item().sampleCount) },
               ]}
             />

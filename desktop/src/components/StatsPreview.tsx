@@ -18,7 +18,7 @@ import {
   type StatDetailRow,
 } from "../data/statInfo";
 import { activePlatform, platformHexQuality } from "../data/platform";
-import { formatNumber, formatPercent } from "../format";
+import { formatNumber, formatPercent, formatPlayRate } from "../format";
 import { GameIcon } from "./GameIcon";
 import { TraitIcon } from "./TraitIcon";
 
@@ -89,7 +89,7 @@ export function StatsPreview(props: {
       <View class="flex-row items-center gap-2 border-t border-border pt-2">
         <MiniMetric label="均排" value={formatNumber(row().avgPlacement)} />
         <MiniMetric label="前四" value={formatPercent(row().top4Rate)} />
-        <MiniMetric label="登场" value={formatPercent(row().playRate)} />
+        <MiniMetric label="登场" value={formatPlayRate(row().playRate)} />
       </View>
     </View>
   );

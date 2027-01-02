@@ -1,6 +1,6 @@
 /** 占比刻度：大数字 + 20 格分段刻度，替代横向进度条。 */
 import { Text, View } from "nsh";
-import { formatPercent } from "../format";
+import { formatPercent, formatPlayRate, pickRateMeter } from "../format";
 
 const SEGMENTS = 20;
 
@@ -12,11 +12,12 @@ function clampPercent(value: number | null | undefined): number {
 export function SegmentMeter(props: {
   label: string;
   value?: number | null;
+  text?: string;
   /** 填充格的颜色 token，如 bg-chart-1。 */
   tone: string;
 }) {
   const filled = () => Math.round(clampPercent(props.value) / 100 * SEGMENTS);
-  const pctText = () => formatPercent(props.value);
+  const pctText = () => props.text ?? formatPercent(props.value);
   return (
     <View class="gap-1.5" accessibilityLabel={`${props.label} ${pctText()}`}>
       <View class="flex-row items-baseline justify-between gap-2">
@@ -44,14 +45,20 @@ export function RateBars(props: {
   fill?: boolean;
 }) {
   const rows = () => [
-    { key: "top4", label: "前四率", value: props.top4Rate, tone: "bg-chart-1" },
-    { key: "top", label: "登顶率", value: props.topRate, tone: "bg-chart-2" },
-    { key: "play", label: "出场率", value: props.playRate, tone: "bg-chart-3" },
+    { key: "top4", label: "前四率", value: props.top4Rate, text: undefined, tone: "bg-chart-1" },
+    { key: "top", label: "登顶率", value: props.topRate, text: undefined, tone: "bg-chart-2" },
+    {
+      key: "play",
+      label: "出场率",
+      value: pickRateMeter(props.playRate),
+      text: formatPlayRate(props.playRate),
+      tone: "bg-chart-3",
+    },
   ];
   return (
     <View class={`gap-3 ${props.fill ? "flex-1 justify-around" : ""}`}>
       <Each of={rows()} key={(row) => row.key}>
-        {(row) => <SegmentMeter label={row().label} value={row().value} tone={row().tone} />}
+        {(row) => <SegmentMeter label={row().label} value={row().value} text={row().text} tone={row().tone} />}
       </Each>
     </View>
   );

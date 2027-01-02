@@ -25,7 +25,7 @@ import {
   type StatTraitHero,
   type StatTraitTier,
 } from "../data/statInfo";
-import { formatCompact, formatNumber, formatPercent } from "../format";
+import { formatCompact, formatNumber, formatPercent, formatPlayRate, pickRateMeter } from "../format";
 import { Panel, SectionHeader } from "../ui/Panel";
 import { MeterBar, StatStrip } from "../ui/StatStrip";
 import { DetailHero } from "./DetailHero";
@@ -269,8 +269,8 @@ export function StatsDetail(props: {
               },
               {
                 label: "出场率",
-                value: formatPercent(row().playRate),
-                meter: { value: row().playRate, tone: "bg-chart-3" },
+                value: formatPlayRate(row().playRate),
+                meter: { value: pickRateMeter(row().playRate), tone: "bg-chart-3" },
               },
               { label: "场次", value: formatCompact(row().sampleCount) },
             ]}

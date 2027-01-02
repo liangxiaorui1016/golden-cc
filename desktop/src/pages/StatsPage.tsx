@@ -33,7 +33,7 @@ import type {
   StatsRowMap,
   TraitStatsRow,
 } from "../data/types";
-import { clockShort, formatCompact, formatNumber, formatPercent } from "../format";
+import { clockShort, formatCompact, formatNumber, formatPercent, formatPlayRate } from "../format";
 import { PageHeader } from "../ui/PageHeader";
 import { LoadingRows } from "../ui/LoadingCards";
 import { GameIcon } from "../components/GameIcon";
@@ -233,7 +233,7 @@ function StatsRowContent(props: {
         {formatPercent(metric(row(), "topRate"))}
       </Text>
       <Text class="w-14 flex-none text-right text-sm tabular-nums text-foreground">
-        {formatPercent(metric(row(), "playRate"))}
+        {formatPlayRate(metric(row(), "playRate"))}
       </Text>
       <Text class="w-16 flex-none text-right text-sm tabular-nums text-muted-foreground">
         {formatCompact(metric(row(), "sampleCount"))}

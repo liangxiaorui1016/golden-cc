@@ -21,6 +21,7 @@ import { compsArtworkUrls, prefetchArtwork } from "../data/artwork";
 import { compVisible } from "../data/dataj";
 import { errorText } from "../ui/errorText";
 import type {
+  CompSummary,
   EquipStatsRow,
   ExplorerResult,
   ExplorerSelection,
@@ -77,6 +78,13 @@ function resultStats(ready: ExplorerResult): { label: string; value: string }[] 
 
 function rowName(row: AnyRow): string {
   return (row as { name?: string }).name ?? "";
+}
+
+function explorerPickScale(comp: CompSummary): CompSummary {
+  if (activePlatform() === "tft") return comp;
+  const value = comp.pickRate;
+  if (typeof value !== "number" || !Number.isFinite(value)) return comp;
+  return { ...comp, pickRate: value * 8 };
 }
 
 function rowSamples(row: AnyRow): number {
@@ -188,7 +196,7 @@ export function Explorer() {
   const resultsReady = computed(() => {
     const current = result();
     if (!current || !current.comps) return null;
-    return { ...current, comps: compVisible(current.comps) };
+    return { ...current, comps: compVisible(current.comps).map(explorerPickScale) };
   });
 
   effect(() => {

@@ -3,7 +3,7 @@ import { Text, View } from "nsh";
 import { Button } from "nsh-ui";
 import type { CompSummary, OfficialSeason } from "../data/types";
 import { TableCell, TableRow } from "nsh-ui";
-import { formatCompact, formatNumber, formatPercent } from "../format";
+import { formatCompact, formatNumber, formatPercent, formatPlayRate } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
 import { EntityHover } from "./EntityHover";
 import { HeroPortrait } from "./HeroPortrait";
@@ -107,7 +107,7 @@ export function CompTableRow(props: {
         </Text>
       </TableCell>
       <TableCell class="w-16 flex-none items-end tabular-nums">
-        <Text class="text-sm text-foreground">{formatPercent(props.comp.pickRate)}</Text>
+        <Text class="text-sm text-foreground">{formatPlayRate(props.comp.pickRate)}</Text>
       </TableCell>
       <TableCell class="w-10 flex-none items-end">
         <Button

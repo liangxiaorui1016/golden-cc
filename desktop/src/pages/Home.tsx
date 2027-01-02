@@ -33,7 +33,7 @@ import type {
   StatsRowMap,
   TraitStatsRow,
 } from "../data/types";
-import { clockShort, formatCompact, formatNumber, formatPercent, timeShort } from "../format";
+import { clockShort, formatCompact, formatNumber, formatPercent, formatPlayRate, timeShort } from "../format";
 import { favorites } from "../favorites";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel, SectionHeader } from "../ui/Panel";
@@ -212,7 +212,7 @@ function TopPanel(props: {
                   {formatPercent(rowMetric(row(), "top4Rate"))}
                 </Text>
                 <Text class="w-14 flex-none text-right text-xs tabular-nums text-muted-foreground">
-                  {formatPercent(rowMetric(row(), "playRate"))}
+                  {formatPlayRate(rowMetric(row(), "playRate"))}
                 </Text>
               </View>
             )}

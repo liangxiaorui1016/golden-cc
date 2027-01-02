@@ -2,7 +2,7 @@
 import { Text, View } from "nsh";
 import { Button } from "nsh-ui";
 import type { CompSummary, OfficialSeason } from "../data/types";
-import { formatCompact, formatNumber, formatPercent } from "../format";
+import { formatCompact, formatNumber, formatPercent, formatPlayRate } from "../format";
 import { buildCompView, compHeroPicture, compTraitPicture, heroGears } from "./compView";
 import { EntityHover } from "./EntityHover";
 import { HeroPortrait } from "./HeroPortrait";
@@ -135,7 +135,7 @@ export function CompCard(props: {
             tone={rateTone(props.comp.top4Rate, 55, 45)}
           />
           <MiniStat label="登顶率" value={formatPercent(props.comp.topRate)} tone={rateTone(props.comp.topRate, 15, 8)} />
-          <MiniStat label="出场率" value={formatPercent(props.comp.pickRate)} />
+          <MiniStat label="出场率" value={formatPlayRate(props.comp.pickRate)} />
         </View>
       </View>
 

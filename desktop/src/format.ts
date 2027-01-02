@@ -1,8 +1,26 @@
 /** 展示格式：dataj 的百分比字段本身已是百分数，不再乘 100。 */
 
+import { platform } from "./store";
+
 export function formatPercent(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${value.toFixed(digits)}%`;
+}
+
+export function formatPickRate(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  return `${value.toFixed(2)}/8`;
+}
+
+export function formatPlayRate(value: number | null | undefined): string {
+  if (platform() === "tft") return formatPercent(value);
+  return formatPickRate(value);
+}
+
+export function pickRateMeter(value: number | null | undefined): number | null {
+  if (value === null || value === undefined || Number.isNaN(value)) return null;
+  if (platform() === "tft") return Math.max(0, Math.min(100, value));
+  return (Math.max(0, Math.min(8, value)) / 8) * 100;
 }
 
 export function formatNumber(value: number | null | undefined, digits = 2): string {

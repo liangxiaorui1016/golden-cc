@@ -145,7 +145,7 @@ test("资料库羁绊列表：同一羁绊的多档行只出现一行，并显�
   expect(texts).toContain("4.21");
   expect(texts).toContain("56.4%");
   expect(texts).toContain("13.5%");
-  expect(texts).toContain("1.9%");
+  expect(texts).toContain("1.92/8");
   expect(texts).toContain("3.8万");
   expect(texts).toContain("激活 3 / 5 / 7");
 
@@ -173,7 +173,7 @@ test("总览资料榜单与数据检索：羁绊同样按实体只出现一次",
   expect(app.count("text:K/DA")).toBe(1);
   const home = app.texts();
   expect(home).toContain("56.4%");
-  expect(home).toContain("1.9%");
+  expect(home).toContain("1.92/8");
 
   await app.press("role:button[数据检索]");
   await app.waitFor("检索条件");

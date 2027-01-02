@@ -33,7 +33,7 @@ import type {
   OfficialSeasonEntry,
 } from "../../data/types";
 import { favorites } from "../../favorites";
-import { formatNumber, formatPercent } from "../../format";
+import { formatNumber, formatPercent, formatPlayRate } from "../../format";
 import {
   OVERLAY_WINDOW_ID,
   applyOverlayHeight,
@@ -287,7 +287,7 @@ export function overlayStats(detail: CompDetail | null): OverlayStat[] {
   }
   const pick = detail.pickRate;
   if (typeof pick === "number" && Number.isFinite(pick)) {
-    stats.push({ label: "登场", value: formatPercent(pick) });
+    stats.push({ label: "登场", value: formatPlayRate(pick) });
   }
   return stats;
 }
