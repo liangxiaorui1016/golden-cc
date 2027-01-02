@@ -1,6 +1,7 @@
 package components
 
 import (
+	"math"
 	"strconv"
 
 	s "github.com/egoist/mygo/style"
@@ -143,6 +144,7 @@ func distLegendItem(row DistRow) {
 type SegmentMeterProps struct {
 	Label string
 	Value *float64
+	Text  string
 	Tone  s.Color
 }
 
@@ -153,9 +155,20 @@ func clampPercent(value *float64) float64 {
 	return max(0, min(100, *value))
 }
 
+func pickRateMeter(value *float64) *float64 {
+	if value == nil || math.IsNaN(*value) {
+		return nil
+	}
+	scaled := min(max(*value, 0), 8) / 8 * 100
+	return &scaled
+}
+
 func SegmentMeter(props SegmentMeterProps) ui.Element {
 	filled := int(float32(round(float32(clampPercent(props.Value)) / 100 * RateBarSegments)))
-	text := FormatPercent(props.Value)
+	text := props.Text
+	if text == "" {
+		text = FormatPercent(props.Value)
+	}
 	return ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Label(props.Label + " " + text).Children(func() {
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Align(s.Baseline), s.Justify(s.SpaceBetween), s.Gap(8))).Children(func() {
 			ui.Text(props.Label).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
@@ -198,7 +211,7 @@ func RateBars(props RateBarsProps) ui.Element {
 	rows := []SegmentMeterProps{
 		{Label: "前四率", Value: props.Top4Rate, Tone: app.Tokens.Chart[0]},
 		{Label: "登顶率", Value: props.TopRate, Tone: app.Tokens.Chart[1]},
-		{Label: "出场率", Value: props.PlayRate, Tone: app.Tokens.Chart[2]},
+		{Label: "出场率", Value: pickRateMeter(props.PlayRate), Text: FormatPickRate(props.PlayRate), Tone: app.Tokens.Chart[2]},
 	}
 	return ui.Column().Style(s.Of(attrs...)).Children(func() {
 		for _, row := range rows {

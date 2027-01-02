@@ -395,7 +395,7 @@ func TestPanelQuickShowsCoreStats(t *testing.T) {
 	for _, want := range []string{"速览", "装备", "英雄", "变阵", "条件", "爵士乐", "6 人成型"} {
 		waitText(t, tester, want)
 	}
-	for _, want := range []string{"均排", "前四", "登顶", "登场", "3.70", "60.7%", "42.3%", "0.3%"} {
+	for _, want := range []string{"均排", "前四", "登顶", "登场", "3.70", "60.7%", "42.3%", "0.26/8"} {
 		if !tester.HasText(want) {
 			t.Fatalf("核心统计缺少 %q, texts %q", want, tester.Texts())
 		}

@@ -46,6 +46,7 @@ const (
 	compTrendGearGap      = 4
 	compTrendGearInnerGap = 2
 	compTrendDeltaNone    = "—"
+	compTrendPickUnit     = "/8"
 	compTrendMetricPref   = "view.trend.metric"
 )
 
@@ -118,16 +119,26 @@ func compTrendMeta(state compTrendKey) string {
 }
 
 func compTrendFirstValue(row data.TrendRow, metric string) float64 {
-	if metric == data.TrendMetricPlace {
-		return row.Top4
+	if metric == data.TrendMetricPick {
+		return row.Pick
 	}
-	return row.Current
+	return row.Top4
+}
+
+func compTrendPickText(value float64) string {
+	if value == 0 {
+		return compTrendDeltaNone
+	}
+	return components.FormatNumber(&value, 2) + compTrendPickUnit
 }
 
 func compTrendFirstText(row data.TrendRow, metric string) string {
 	value := compTrendFirstValue(row, metric)
 	if value == 0 {
 		return compTrendDeltaNone
+	}
+	if metric == data.TrendMetricPick {
+		return compTrendPickText(value)
 	}
 	return components.FormatPercent(&value, 1)
 }
@@ -145,7 +156,7 @@ func compTrendDeltaText(row data.TrendRow, metric string) string {
 		return compTrendDeltaNone
 	}
 	value := row.Delta
-	if metric == data.TrendMetricPlace {
+	if metric == data.TrendMetricPick || metric == data.TrendMetricPlace {
 		return components.FormatDelta(&value, 2)
 	}
 	return components.FormatDelta(&value, 1) + "%"

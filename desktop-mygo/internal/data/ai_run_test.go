@@ -28,8 +28,13 @@ const aiTestEquips = `{"code":200,"data":{"compId":"150","equips":[{"equipId":20
 const aiTestHexes = `{"code":200,"data":{"compId":"150","hexes":[{"hexId":3008,"name":"升级咯！","level":3,"sampleCount":1123,"playRate":25.12,"avgPlacement":3.74,"top4Rate":61.44,"topRate":40.61,"rounds":["2-1"],"tier":"S"}]}}`
 
 const aiTestTrend = `{"code":200,"data":{"compId":"150","trend":[` +
-	`{"date":"2026-12-28","playRate":0.27,"avgPlacement":3.56,"top4Rate":63.36,"topRate":43.94,"sampleCount":726},` +
-	`{"date":"2026-12-29","playRate":0.29,"avgPlacement":3.5,"top4Rate":66.36,"topRate":42.76,"sampleCount":704}]}}`
+	`{"date":"2026-12-26","playRate":0.24,"avgPlacement":3.6,"top4Rate":60,"topRate":40,"sampleCount":726},` +
+	`{"date":"2026-12-27","playRate":0.25,"avgPlacement":3.58,"top4Rate":61,"topRate":40.5,"sampleCount":712},` +
+	`{"date":"2026-12-28","playRate":0.26,"avgPlacement":3.56,"top4Rate":62,"topRate":41,"sampleCount":704},` +
+	`{"date":"2026-12-29","playRate":0.27,"avgPlacement":3.54,"top4Rate":63,"topRate":41.5,"sampleCount":700},` +
+	`{"date":"2026-12-30","playRate":0.28,"avgPlacement":3.52,"top4Rate":64,"topRate":42,"sampleCount":690},` +
+	`{"date":"2026-12-31","playRate":0.29,"avgPlacement":3.5,"top4Rate":64.5,"topRate":42.2,"sampleCount":680},` +
+	`{"date":"2027-01-01","playRate":0.3,"avgPlacement":3.48,"top4Rate":65,"topRate":42.4,"sampleCount":660}]}}`
 
 func aiTestRoutes() map[string]string {
 	return map[string]string{
@@ -317,16 +322,17 @@ func TestBuildAiContextRankAndTrends(t *testing.T) {
 	for _, want := range []string{
 		"当前版本：19.2d",
 		"## 阵容排行",
-		"1. 琴女17 | 场均排名 3.70 | 前四率 60.7% | 登顶率 42.3% | 出场率 0.26% | 场次 4471",
+		"1. 琴女17 | 场均排名 3.70 | 前四率 60.7% | 登顶率 42.3% | 出场率 0.26/8 | 场次 4471",
 		"2. 6护卫",
-		"## 近 7 天趋势",
-		"前四率Δ",
-		"出场率Δ",
-		"场均排名Δ",
+		"## 近 3 天对比前 3 天",
+		"琴女17 | 前四率Δ +3.5% | 出场率Δ +0.04 | 场均排名Δ +0.08",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("缺少 %q，实际：\n%s", want, text)
 		}
+	}
+	if strings.Contains(text, "出场率Δ +0.04%") {
+		t.Errorf("出场率Δ 不该带 %%，实际：\n%s", text)
 	}
 	if strings.Contains(text, "## 分析阵容") {
 		t.Errorf("不带输入的技能不该有阵容详情")
@@ -346,7 +352,7 @@ func TestBuildAiContextCompDetail(t *testing.T) {
 		"羁绊：爵士乐",
 		"说明：测试阵容说明",
 		"## 携带装备统计",
-		"蓝霸符 | 出场率 59.83%",
+		"蓝霸符 | 阵内占比 59.83%",
 		"## 海克斯统计",
 		"升级咯！(2-1)",
 	} {

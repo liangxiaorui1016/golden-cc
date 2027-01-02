@@ -28,6 +28,13 @@ func FormatPercent(value *float64, digits ...int) string {
 	return strconv.FormatFloat(*value, 'f', digitsOr(digits, 1), 64) + "%"
 }
 
+func FormatPickRate(value *float64) string {
+	if value == nil || math.IsNaN(*value) {
+		return "—"
+	}
+	return strconv.FormatFloat(*value, 'f', 2, 64) + "/8"
+}
+
 func FormatNumber(value *float64, digits ...int) string {
 	if value == nil || math.IsNaN(*value) {
 		return "—"

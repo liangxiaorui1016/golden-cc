@@ -369,7 +369,7 @@ func homeTopRowView(index int, row homeTopRow, season *data.OfficialSeason) {
 			s.FontSize(14),
 			s.TextColor(s.Palette.Text),
 		))
-		ui.Text(components.FormatPercent(row.Play)).Style(s.Of(
+		ui.Text(components.FormatPickRate(row.Play)).Style(s.Of(
 			s.Width(56),
 			s.NoShrink(true),
 			s.TextAlign(s.End),

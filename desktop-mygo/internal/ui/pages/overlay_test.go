@@ -171,7 +171,7 @@ func TestOverlayPageCardStats(t *testing.T) {
 	waitText(t, tester, "3.70")
 	waitText(t, tester, "60.7%")
 	waitText(t, tester, "42.3%")
-	waitText(t, tester, "0.3%")
+	waitText(t, tester, "0.26/8")
 	if err := tester.Click("悬浮窗开关"); err != nil {
 		t.Fatalf("点开关：%v", err)
 	}

@@ -2,6 +2,7 @@ package pages
 
 import (
 	"context"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -183,7 +184,7 @@ func compStatStrip(comp data.CompDetail) ui.Element {
 		{Label: "平均排名", Value: components.FormatNumber(avg), Tone: compDetailTone(avg)},
 		{Label: "前四率", Value: components.FormatPercent(comp.Top4Rate.Ptr())},
 		{Label: "登顶率", Value: components.FormatPercent(comp.TopRate.Ptr())},
-		{Label: "出场率", Value: components.FormatPercent(comp.PickRate.Ptr())},
+		{Label: "出场率", Value: components.FormatPickRate(comp.PickRate.Ptr())},
 		{Label: "场次", Value: components.FormatCompact(comp.SampleCount.Ptr())},
 	}})
 }
@@ -381,7 +382,7 @@ func compDetailHeroRow(hero data.CompHeroStat, season *data.OfficialSeason) ui.E
 		})
 		for _, cell := range []string{
 			components.FormatCompact(hero.SampleCount.Ptr()),
-			components.FormatPercent(hero.PlayRate.Ptr()),
+			compShareRate(hero.PlayRate.Ptr()),
 			components.FormatNumber(hero.AvgPlacement.Ptr()),
 			components.FormatPercent(hero.Top4Rate.Ptr()),
 		} {
@@ -428,10 +429,18 @@ func compHeroPanel(res *resource[data.CompHeroesPiece], season *resource[*data.O
 	})
 }
 
+func compShareRate(value *float64) string {
+	if value == nil || math.IsNaN(*value) {
+		return compUnknown
+	}
+	clamped := min(max(*value, 0), 100)
+	return components.FormatPercent(&clamped)
+}
+
 func compHeroHeaderRow() {
 	ui.Row().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
 		ui.Text("英雄").Style(s.Of(s.Grow(1), s.MinWidth(0), s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
-		for _, title := range []string{"场次", "出场", "均排", "前四"} {
+		for _, title := range []string{"场次", "阵内占比", "均排", "前四"} {
 			ui.Text(title).Style(s.Of(
 				s.Width(56),
 				s.NoShrink(true),
@@ -506,10 +515,10 @@ func compHexCell(hex data.CompHexStat, season *data.OfficialSeason) ui.Element {
 			))
 		})
 		ui.Column().Style(s.Of(s.NoShrink(true), s.Align(s.End), s.Gap(2))).Children(func() {
-			ui.Text(components.FormatPercent(hex.PlayRate.Ptr())).Style(s.Of(
+			ui.Text(compShareRate(hex.PlayRate.Ptr())).Style(s.Of(
 				s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Text),
 			))
-			ui.Text("出场率").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
+			ui.Text("阵内占比").Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
 		})
 	})
 }
@@ -577,10 +586,10 @@ func compEquipCell(equip data.CompEquipStat, season *data.OfficialSeason) ui.Ele
 			))
 		})
 		ui.Column().Style(s.Of(s.NoShrink(true), s.Align(s.End), s.Gap(2))).Children(func() {
-			ui.Text(components.FormatPercent(equip.PlayRate.Ptr())).Style(s.Of(
+			ui.Text(compShareRate(equip.PlayRate.Ptr())).Style(s.Of(
 				s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Text),
 			))
-			ui.Text(components.FormatCompact(equip.SampleCount.Ptr()) + " 场").Style(s.Of(
+			ui.Text("阵内占比 · " + components.FormatCompact(equip.SampleCount.Ptr()) + " 场").Style(s.Of(
 				s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 			))
 		})
@@ -692,7 +701,7 @@ func compBuildRow(build data.BattleBuild, season *data.OfficialSeason) ui.Elemen
 			ui.Text(components.FormatPercent(build.WinRate.Ptr())).Style(s.Of(
 				s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Text),
 			))
-			ui.Text(components.FormatCompact(build.SampleCount.Ptr()) + " 场").Style(s.Of(
+			ui.Text("前四率 · " + components.FormatCompact(build.SampleCount.Ptr()) + " 场").Style(s.Of(
 				s.FontSize(12), s.TextColor(s.Palette.TextMuted),
 			))
 		})

@@ -11,11 +11,11 @@ import (
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
-const fixtureTrendCompSix = `{"compId":"901","name":"六法阵容","heroes":[` + fixtureSona + `],"traits":[{"id":"85760102","name":"爵士乐"}],"equips":[],"conditions":[],"top4Rate":56,"topRate":12,"pickRate":0.2,"avgPlacement":3.7,"sampleCount":4200,"tier":"A","dataMode":"stats"}`
+const fixtureTrendCompSix = `{"compId":"901","name":"六法阵容","heroes":[` + fixtureSona + `],"traits":[{"id":"85760102","name":"爵士乐"}],"equips":[],"conditions":[],"top4Rate":63.4,"topRate":12,"pickRate":1.36,"avgPlacement":4.64,"sampleCount":4200,"tier":"A","dataMode":"stats"}`
 
-const fixtureTrendCompDash = `{"compId":"902","name":"双刺阵容","heroes":[` + fixtureRell + `],"traits":[{"id":"84770103","name":"护卫"}],"equips":[],"conditions":[],"top4Rate":62,"topRate":16,"pickRate":0.2,"avgPlacement":3.0,"sampleCount":3800,"tier":"S","dataMode":"stats"}`
+const fixtureTrendCompDash = `{"compId":"902","name":"双刺阵容","heroes":[` + fixtureRell + `],"traits":[{"id":"84770103","name":"护卫"}],"equips":[],"conditions":[],"top4Rate":58.2,"topRate":16,"pickRate":1.05,"avgPlacement":3.21,"sampleCount":3800,"tier":"S","dataMode":"stats"}`
 
-const fixtureTrendCompGuard = `{"compId":"903","name":"铁卫阵容","heroes":[` + fixtureGaren + `],"traits":[{"id":"84770103","name":"护卫"}],"equips":[],"conditions":[],"top4Rate":55,"topRate":14,"pickRate":0.25,"avgPlacement":4.0,"sampleCount":2600,"tier":null,"dataMode":"stats"}`
+const fixtureTrendCompGuard = `{"compId":"903","name":"铁卫阵容","heroes":[` + fixtureGaren + `],"traits":[{"id":"84770103","name":"护卫"}],"equips":[],"conditions":[],"top4Rate":49.7,"topRate":14,"pickRate":0.75,"avgPlacement":5.43,"sampleCount":2600,"tier":null,"dataMode":"stats"}`
 
 const fixtureTrendSix = `{"compId":"901","trend":[` +
 	`{"date":"2026-12-26","playRate":0.10,"avgPlacement":4.0,"top4Rate":50,"topRate":10,"sampleCount":700},` +
@@ -154,28 +154,31 @@ func TestCompTrendPageSwitchesMetricOrder(t *testing.T) {
 	waitText(t, tester, "近 3 天对比前 3 天")
 	waitText(t, tester, "3 套阵容")
 	waitText(t, tester, "+6.0%")
-	waitText(t, tester, "56.0%")
+	waitText(t, tester, "63.4%")
+	waitText(t, tester, "4.64")
 	waitText(t, tester, "0.0%")
 	compTrendOrder(t, tester, []string{"六法阵容", "双刺阵容", "铁卫阵容"})
 	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click("出场率"); err != nil {
 		t.Fatalf("pick metric: %v", err)
 	}
-	waitText(t, tester, "+15.0%")
-	waitText(t, tester, "-10.0%")
+	waitText(t, tester, "+0.15")
+	waitText(t, tester, "-0.10")
+	waitText(t, tester, "1.36/8")
+	waitText(t, tester, "0.75/8")
 	compTrendOrder(t, tester, []string{"铁卫阵容", "六法阵容", "双刺阵容"})
 	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click("场均排名"); err != nil {
 		t.Fatalf("place metric: %v", err)
 	}
 	waitText(t, tester, "+0.50")
-	waitText(t, tester, "3.00")
+	waitText(t, tester, "3.21")
 	compTrendOrder(t, tester, []string{"双刺阵容", "铁卫阵容", "六法阵容"})
 	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click("前四率"); err != nil {
 		t.Fatalf("top4 metric: %v", err)
 	}
-	waitText(t, tester, "56.0%")
+	waitText(t, tester, "63.4%")
 	compTrendOrder(t, tester, []string{"六法阵容", "双刺阵容", "铁卫阵容"})
 	if word := hasAnyText(tester, bannedWords()); word != "" {
 		t.Errorf("banned word %q shown", word)
@@ -190,22 +193,23 @@ func TestCompTrendPageColumnHeaders(t *testing.T) {
 		CompTrendPage(a)
 	})
 	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendTop4Label + compTrendDeltaSuffix})
-	waitText(t, tester, "3.70")
-	waitText(t, tester, "3.00")
-	waitText(t, tester, "4.00")
+	waitText(t, tester, "4.64")
+	waitText(t, tester, "3.21")
+	waitText(t, tester, "5.43")
 	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click(compTrendPlaceLabel); err != nil {
 		t.Fatalf("place metric: %v", err)
 	}
 	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendPlaceLabel + compTrendDeltaSuffix})
-	waitText(t, tester, "62.0%")
+	waitText(t, tester, "58.2%")
 	waitText(t, tester, "+0.50")
 	tester.Advance(400 * time.Millisecond)
 	if err := tester.Click(compTrendPickLabel); err != nil {
 		t.Fatalf("pick metric: %v", err)
 	}
 	compTrendWaitHeader(t, tester, []string{compTrendPickLabel, compTrendPlaceLabel, compTrendPickLabel + compTrendDeltaSuffix})
-	waitText(t, tester, "+15.0%")
+	waitText(t, tester, "0.75/8")
+	waitText(t, tester, "+0.15")
 }
 
 func TestCompTrendPageRowOpensCompDetail(t *testing.T) {
@@ -242,12 +246,12 @@ func TestCompTrendPageColumnsAlignLeft(t *testing.T) {
 		CompTrendPage(a)
 	})
 	compTrendWaitHeader(t, tester, []string{compTrendTop4Label, compTrendPlaceLabel, compTrendTop4Label + compTrendDeltaSuffix})
-	waitText(t, tester, "56.0%")
+	waitText(t, tester, "63.4%")
 	headDelta, ok := tester.Find(compTrendTop4Label + compTrendDeltaSuffix)
 	if !ok {
 		t.Fatalf("缺少变化列表头，当前文本 %q", tester.Texts())
 	}
-	first, ok := tester.Find("56.0%")
+	first, ok := tester.Find("63.4%")
 	if !ok {
 		t.Fatalf("缺少当前指标列，当前文本 %q", tester.Texts())
 	}
@@ -283,7 +287,7 @@ func TestCompTrendPageKeepsMetricAfterDetailBack(t *testing.T) {
 		t.Fatalf("click pick metric: %v", err)
 	}
 	compTrendWaitHeader(t, tester, []string{compTrendPickLabel, compTrendPlaceLabel, compTrendPickLabel + compTrendDeltaSuffix})
-	waitText(t, tester, "+15.0%")
+	waitText(t, tester, "+0.15")
 	if err := tester.Click("铁卫阵容"); err != nil {
 		t.Fatalf("click row: %v", err)
 	}
@@ -295,7 +299,7 @@ func TestCompTrendPageKeepsMetricAfterDetailBack(t *testing.T) {
 	a.Back()
 	tester.Advance(16 * time.Millisecond)
 	compTrendWaitHeader(t, tester, []string{compTrendPickLabel, compTrendPlaceLabel, compTrendPickLabel + compTrendDeltaSuffix})
-	waitText(t, tester, "+15.0%")
+	waitText(t, tester, "+0.15")
 	waitText(t, tester, "铁卫阵容")
 }
 
@@ -368,6 +372,28 @@ func TestCompTrendPageEmptyState(t *testing.T) {
 	waitText(t, tester, "暂无趋势数据")
 	if tester.HasText("六法阵容") {
 		t.Errorf("趋势全失败时不该列出阵容，当前文本 %q", tester.Texts())
+	}
+}
+
+func TestCompTrendPageDropsRowsWithoutDelta(t *testing.T) {
+	resetCompTrend(t)
+	routes := compTrendRoutes()
+	routes[trendURL("903")] = stubReply{body: datajBody(`{"compId":"903","trend":[` +
+		`{"date":"2026-12-28","playRate":0.10,"avgPlacement":4.4,"top4Rate":55,"sampleCount":540},` +
+		`{"date":"2026-12-29","playRate":0.18,"avgPlacement":4.2,"top4Rate":55,"sampleCount":540},` +
+		`{"date":"2026-12-30","playRate":0.25,"avgPlacement":4.0,"top4Rate":55,"sampleCount":540},` +
+		`{"date":"2026-12-31","playRate":0.25,"avgPlacement":4.0,"top4Rate":55,"sampleCount":540},` +
+		`{"date":"2027-01-01","playRate":0.25,"avgPlacement":4.0,"top4Rate":55,"sampleCount":540}]}`)}
+	useNetwork(t, routes)
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompTrendPage(a)
+	})
+	waitText(t, tester, "2 套阵容")
+	waitText(t, tester, "六法阵容")
+	waitText(t, tester, "双刺阵容")
+	if tester.HasText("铁卫阵容") {
+		t.Errorf("有效点数不足 6 的阵容不该进榜，当前文本 %q", tester.Texts())
 	}
 }
 

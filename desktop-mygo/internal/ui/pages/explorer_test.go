@@ -87,6 +87,7 @@ func TestExplorerSearchFlow(t *testing.T) {
 	waitText(t, tester, "相关对局")
 	waitText(t, tester, "前四率")
 	waitText(t, tester, "登顶率")
+	waitText(t, tester, "2.08/8")
 	if recorder.hits != 1 {
 		t.Fatalf("explorer hits = %d, want 1", recorder.hits)
 	}

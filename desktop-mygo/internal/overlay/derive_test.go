@@ -103,7 +103,7 @@ func TestStatsFillsFourCells(t *testing.T) {
 		{Label: "均排", Value: "3.70"},
 		{Label: "前四", Value: "60.7%"},
 		{Label: "登顶", Value: "42.3%"},
-		{Label: "登场", Value: "0.3%"},
+		{Label: "登场", Value: "0.26/8"},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("stats = %+v, want %+v", got, want)

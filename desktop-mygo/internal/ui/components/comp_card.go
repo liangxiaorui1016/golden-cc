@@ -282,7 +282,7 @@ func compCardFoot(comp data.CompSummary, traits []data.TraitRef, season *data.Of
 			})
 			MiniStat(MiniStatProps{
 				Label: "出场率",
-				Value: FormatPercent(comp.PickRate.Ptr()),
+				Value: FormatPickRate(comp.PickRate.Ptr()),
 			})
 		})
 	})

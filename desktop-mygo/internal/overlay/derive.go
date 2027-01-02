@@ -18,7 +18,7 @@ const (
 	GroupLimit        = 4
 	MarkLimit         = 4
 	StarLimit         = 3
-	starPlayRate      = 1.0
+	starPlayRateMin   = 1.0
 	noiseLowThreshold = 1.0
 	carryRoleMain     = "主C"
 	carryRoleSub      = "副C"
@@ -123,7 +123,7 @@ func Stats(detail *data.CompDetail) []Stat {
 		out = append(out, Stat{Label: "登顶", Value: components.FormatPercent(value)})
 	}
 	if value := detail.PickRate.Ptr(); value != nil {
-		out = append(out, Stat{Label: "登场", Value: components.FormatPercent(value)})
+		out = append(out, Stat{Label: "登场", Value: components.FormatPickRate(value)})
 	}
 	return out
 }
@@ -221,7 +221,7 @@ func StarMarks(stat *data.CompHeroStat) []string {
 		if row.AvgPlacement.Ptr() == nil {
 			continue
 		}
-		if row.PlayRate.Float() >= starPlayRate || row.StarLevel == 1 {
+		if row.PlayRate.Float() >= starPlayRateMin || row.StarLevel == 1 {
 			rows = append(rows, row)
 		}
 	}

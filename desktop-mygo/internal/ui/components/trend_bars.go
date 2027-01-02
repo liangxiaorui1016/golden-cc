@@ -15,6 +15,7 @@ const (
 	TrendAxisWidth  float32 = 40
 	TrendMaxPoints  int     = 10
 	TrendTicks      int     = 5
+	TrendMinSample  float64 = 10
 )
 
 type TrendBarsProps struct {
@@ -26,6 +27,9 @@ func TrendPoints(points []data.TrendPoint) []data.TrendPoint {
 	out := make([]data.TrendPoint, 0, TrendMaxPoints)
 	for _, point := range points[start:] {
 		if !point.Top4Rate.Valid {
+			continue
+		}
+		if point.SampleCount.Valid && point.SampleCount.Value < TrendMinSample {
 			continue
 		}
 		out = append(out, point)

@@ -89,7 +89,7 @@ func TestStatsDetailEquipRecipe(t *testing.T) {
 		"4.46",
 		"50.5%",
 		"12.8%",
-		"5.1%",
+		"5.06/8",
 		"10.0万",
 		"合成路径",
 		"暴风大剑",

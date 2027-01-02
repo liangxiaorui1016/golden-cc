@@ -498,6 +498,15 @@ func explorerResultsView(current explorerResultKey, a *app.App, season *data.Off
 	})
 }
 
+func explorerPickScale(comp data.CompSummary) data.CompSummary {
+	value := comp.PickRate.Ptr()
+	if value == nil {
+		return comp
+	}
+	comp.PickRate = data.Num(*value * 8)
+	return comp
+}
+
 func explorerResultsBody(result *data.ExplorerResult, a *app.App, season *data.OfficialSeason) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
 		components.SectionHeader(components.SectionHeaderProps{Title: explorerResultsHead})
@@ -508,7 +517,7 @@ func explorerResultsBody(result *data.ExplorerResult, a *app.App, season *data.O
 		}
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16))).Children(func() {
 			for _, comp := range result.Comps {
-				item := comp
+				item := explorerPickScale(comp)
 				components.CompCard(components.CompCardProps{
 					Comp:   item,
 					Season: season,

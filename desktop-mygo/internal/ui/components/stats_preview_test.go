@@ -18,7 +18,7 @@ func TestStatsPreviewEquip(t *testing.T) {
 	tt := testTester(t, func() {
 		StatsPreview(StatsPreviewProps{Kind: data.StatsEquip, Row: row, Season: season})
 	}, 420, 260)
-	for _, want := range []string{"无尽之刃", "成装", "暴击伤害提升", "4.12", "52.3%", "8.5%"} {
+	for _, want := range []string{"无尽之刃", "成装", "暴击伤害提升", "4.12", "52.3%", "8.50/8"} {
 		if !tt.HasExactText(want) {
 			t.Errorf("stats preview text %q missing, texts %q", want, tt.Texts())
 		}

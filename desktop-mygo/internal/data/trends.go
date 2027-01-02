@@ -17,8 +17,11 @@ const (
 	trendWindowDays      = 3
 	trendMinWindowPoints = 6
 	trendMinSampleCount  = 10
+	trendMinWindowSample = 100
 	trendPlaceMin        = 1
 	trendPlaceMax        = 8
+	trendPickMin         = 0
+	trendPickMax         = 8
 	trendRateMin         = 0
 	trendRateMax         = 100
 	compTrendWorkers     = 6
@@ -125,10 +128,10 @@ func trendFilterPoints(points []TrendPoint) []TrendPoint {
 func trendPointMetric(point TrendPoint, metric string) (float64, bool) {
 	switch metric {
 	case TrendMetricPick:
-		if !point.PlayRate.Valid || point.PlayRate.Value < trendRateMin {
+		if !point.PlayRate.Valid || point.PlayRate.Value < trendPickMin || point.PlayRate.Value > trendPickMax {
 			return 0, false
 		}
-		return point.PlayRate.Value * 100, true
+		return point.PlayRate.Value, true
 	case TrendMetricPlace:
 		if !point.AvgPlacement.Valid || point.AvgPlacement.Value < trendPlaceMin || point.AvgPlacement.Value > trendPlaceMax {
 			return 0, false
@@ -160,63 +163,79 @@ func trendMean(points []TrendPoint, metric string) (float64, bool) {
 
 func trendWindows(points []TrendPoint) ([]TrendPoint, []TrendPoint) {
 	size := len(points)
-	if size >= trendMinWindowPoints {
-		return points[:trendWindowDays], points[size-trendWindowDays:]
+	if size < trendMinWindowPoints {
+		return nil, nil
 	}
-	if size >= 2 {
-		return points[:1], points[size-1:]
+	return points[:trendWindowDays], points[size-trendWindowDays:]
+}
+
+func trendWindowSampled(points []TrendPoint) bool {
+	total := 0.0
+	for _, point := range points {
+		if point.SampleCount.Valid {
+			total += point.SampleCount.Value
+		}
 	}
-	if size == 1 {
-		return nil, points
+	return total >= trendMinWindowSample
+}
+
+func trendCompValue(value Number) (float64, bool) {
+	if !value.Valid {
+		return 0, false
 	}
-	return nil, nil
+	return value.Value, true
 }
 
 func RankTrends(res CompTrendsResult, metric string) []TrendRow {
 	rows := make([]TrendRow, 0, len(res.Comps))
 	for _, comp := range res.Comps {
 		points := trendFilterPoints(trendSortedPoints(comp.Points))
-		if len(points) == 0 {
+		if len(points) < trendMinWindowPoints {
 			continue
 		}
 		head, tail := trendWindows(points)
-		row := TrendRow{Comp: comp.Comp, Points: points}
-		if current, ok := trendMean(tail, metric); ok {
-			row.Current = round2(current)
+		if !trendWindowSampled(head) || !trendWindowSampled(tail) {
+			continue
 		}
-		if top4, ok := trendMean(tail, TrendMetricTop4); ok {
+		headMean, headOK := trendMean(head, metric)
+		tailMean, tailOK := trendMean(tail, metric)
+		if !headOK || !tailOK {
+			continue
+		}
+		delta := tailMean - headMean
+		if metric == TrendMetricPlace {
+			delta = headMean - tailMean
+		}
+		row := TrendRow{
+			Comp:     comp.Comp,
+			Points:   points,
+			Delta:    round2(delta),
+			HasDelta: true,
+		}
+		if top4, ok := trendCompValue(comp.Comp.Top4Rate); ok {
 			row.Top4 = round2(top4)
 		}
-		if pick, ok := trendMean(tail, TrendMetricPick); ok {
+		if pick, ok := trendCompValue(comp.Comp.PickRate); ok {
 			row.Pick = round2(pick)
 		}
-		if placement, ok := trendMean(tail, TrendMetricPlace); ok {
+		if placement, ok := trendCompValue(comp.Comp.AvgPlacement); ok {
 			row.Placement = round2(placement)
 		}
-		if len(head) > 0 && len(tail) > 0 {
-			headMean, headOK := trendMean(head, metric)
-			tailMean, tailOK := trendMean(tail, metric)
-			if headOK && tailOK {
-				delta := tailMean - headMean
-				if metric == TrendMetricPlace {
-					delta = headMean - tailMean
-				}
-				row.Delta = round2(delta)
-				row.HasDelta = true
-			}
+		switch metric {
+		case TrendMetricPick:
+			row.Current = row.Pick
+		case TrendMetricPlace:
+			row.Current = row.Placement
+		default:
+			row.Current = row.Top4
 		}
 		rows = append(rows, row)
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
-		left := rows[i]
-		right := rows[j]
-		if left.HasDelta != right.HasDelta {
-			return left.HasDelta
+		if rows[i].Delta != rows[j].Delta {
+			return rows[i].Delta > rows[j].Delta
 		}
-		if left.HasDelta && left.Delta != right.Delta {
-			return left.Delta > right.Delta
-		}
-		return left.Comp.Name < right.Comp.Name
+		return rows[i].Comp.Name < rows[j].Comp.Name
 	})
 	return rows
 }

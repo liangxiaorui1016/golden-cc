@@ -178,6 +178,13 @@ func aiPercentText(value Number, digits int) string {
 	return strconv.FormatFloat(value.Value, 'f', digits, 64) + "%"
 }
 
+func aiPickText(value Number) string {
+	if !value.Valid {
+		return "—"
+	}
+	return strconv.FormatFloat(value.Value, 'f', aiContextPlaceDigit, 64) + "/8"
+}
+
 func aiNumberText(value Number, digits int) string {
 	if !value.Valid {
 		return "—"
@@ -236,7 +243,7 @@ func aiCompRankLines(rank CompRankResult) []string {
 			aiNumberText(comp.AvgPlacement, aiContextPlaceDigit),
 			aiPercentText(comp.Top4Rate, aiContextPercent),
 			aiPercentText(comp.TopRate, aiContextPercent),
-			aiPercentText(comp.PickRate, aiContextPlaceDigit),
+			aiPickText(comp.PickRate),
 			aiCountText(comp.SampleCount),
 		))
 	}
@@ -284,7 +291,7 @@ func aiTrendLines(res CompTrendsResult) []string {
 		lines = append(lines, fmt.Sprintf("%s | 前四率Δ %s | 出场率Δ %s | 场均排名Δ %s",
 			row.Comp.Name,
 			aiDeltaText(row, true, aiContextPercent),
-			aiDeltaText(pickRow, true, aiContextPlaceDigit),
+			aiDeltaText(pickRow, false, aiContextPlaceDigit),
 			aiDeltaText(placeRow, false, aiContextPlaceDigit),
 		))
 	}
@@ -336,7 +343,7 @@ func aiCompDetailLines(ctx context.Context, comp CompSummary, version string) []
 			aiNumberText(comp.AvgPlacement, aiContextPlaceDigit),
 			aiPercentText(comp.Top4Rate, aiContextPercent),
 			aiPercentText(comp.TopRate, aiContextPercent),
-			aiPercentText(comp.PickRate, aiContextPlaceDigit),
+			aiPickText(comp.PickRate),
 			aiCountText(comp.SampleCount),
 		),
 	}
@@ -361,7 +368,7 @@ func aiCompDetailLines(ctx context.Context, comp CompSummary, version string) []
 	if equips, err := FetchCompEquips(ctx, string(comp.CompID), version, false); err == nil && len(equips.Equips) > 0 {
 		lines = append(lines, "", "## 携带装备统计")
 		for _, item := range equips.Equips {
-			lines = append(lines, fmt.Sprintf("%s | 出场率 %s | 前四率 %s | 场均排名 %s",
+			lines = append(lines, fmt.Sprintf("%s | 阵内占比 %s | 前四率 %s | 场均排名 %s",
 				item.Name,
 				aiPercentText(item.PlayRate, aiContextPlaceDigit),
 				aiPercentText(item.Top4Rate, aiContextPercent),
@@ -376,7 +383,7 @@ func aiCompDetailLines(ctx context.Context, comp CompSummary, version string) []
 			if len(item.Rounds) > 0 {
 				label += "(" + strings.Join(item.Rounds, "/") + ")"
 			}
-			lines = append(lines, fmt.Sprintf("%s | 出场率 %s | 前四率 %s | 场均排名 %s",
+			lines = append(lines, fmt.Sprintf("%s | 阵内占比 %s | 前四率 %s | 场均排名 %s",
 				label,
 				aiPercentText(item.PlayRate, aiContextPlaceDigit),
 				aiPercentText(item.Top4Rate, aiContextPercent),
@@ -455,10 +462,10 @@ func BuildAiContext(ctx context.Context, input AiInput) (string, error) {
 		lines = append(lines, aiCompRankLines(rank)...)
 	}
 	if trends, err := FetchCompTrends(ctx, DefaultSetID, false); err == nil {
-		lines = append(lines, "", "## 近 7 天趋势")
+		lines = append(lines, "", "## 近 3 天对比前 3 天")
 		lines = append(lines, aiTrendLines(trends)...)
 	} else {
-		lines = append(lines, "", "## 近 7 天趋势", "趋势数据读取失败。")
+		lines = append(lines, "", "## 近 3 天对比前 3 天", "趋势数据读取失败。")
 	}
 	switch input.SkillID {
 	case AiSkillEquipPlan, AiSkillHexPlan, AiSkillPacing:

@@ -611,7 +611,7 @@ func statsRow(kind data.StatsKind, view statsRowView, season *data.OfficialSeaso
 		))
 		ui.Text(components.FormatPercent(view.Top4Rate)).Style(statsCellStyle(statsRateW, false))
 		ui.Text(components.FormatPercent(view.TopRate)).Style(statsCellStyle(statsRateW, false))
-		ui.Text(components.FormatPercent(view.PlayRate)).Style(statsCellStyle(statsRateW, false))
+		ui.Text(components.FormatPickRate(view.PlayRate)).Style(statsCellStyle(statsRateW, false))
 		ui.Text(components.FormatCompact(view.SampleCount)).Style(statsCellStyle(statsSampleW, true))
 	})
 }

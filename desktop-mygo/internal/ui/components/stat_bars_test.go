@@ -68,7 +68,7 @@ func TestRateBars(t *testing.T) {
 	tt := testTester(t, func() {
 		RateBars(RateBarsProps{Top4Rate: &top4, TopRate: &top, PlayRate: &play, Fill: true})
 	}, 400, 300)
-	for _, want := range []string{"前四率", "登顶率", "出场率", "52.3%", "12.5%", "8.0%"} {
+	for _, want := range []string{"前四率", "登顶率", "出场率", "52.3%", "12.5%", "8.00/8"} {
 		if !tt.HasExactText(want) {
 			t.Errorf("rate bar text %q missing, texts %q", want, tt.Texts())
 		}

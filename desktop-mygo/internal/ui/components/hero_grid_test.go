@@ -52,6 +52,15 @@ func TestFormatHelpers(t *testing.T) {
 	if got := FormatPercent(nil); got != "—" {
 		t.Errorf("nil percent = %q", got)
 	}
+	if got := FormatPickRate(fp(1.36)); got != "1.36/8" {
+		t.Errorf("pick rate = %q", got)
+	}
+	if got := FormatPickRate(fp(3.1)); got != "3.10/8" {
+		t.Errorf("pick rate digits = %q", got)
+	}
+	if got := FormatPickRate(nil); got != "—" {
+		t.Errorf("nil pick rate = %q", got)
+	}
 	if got := FormatNumber(fp(4.12345)); got != "4.12" {
 		t.Errorf("number = %q", got)
 	}
