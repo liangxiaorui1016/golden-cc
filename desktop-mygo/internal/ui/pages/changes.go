@@ -639,15 +639,10 @@ func ChangesPage(a *app.App) ui.Element {
 				Eyebrow:  changesEyebrow,
 				Subtitle: changesSubtitle(current),
 				Meta:     changesMeta(current),
+				Actions: func() {
+					button.Ghost(changesRefresh, changes.reload)
+				},
 			})
-		})
-		ui.Row().Style(s.Of(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Justify(s.End),
-			s.Padding(0, 24, 0, 24),
-		)).Children(func() {
-			button.Ghost(changesRefresh, changes.reload)
 		})
 		ui.Row().Style(s.Of(
 			s.Width(s.Fill),

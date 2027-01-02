@@ -238,15 +238,10 @@ func NewsList(a *app.App) ui.Element {
 				Eyebrow:  newsListEyebrow,
 				Subtitle: newsListSubtitle(current),
 				Meta:     newsListMeta(current),
+				Actions: func() {
+					button.Ghost(newsListRefresh, news.reload)
+				},
 			})
-		})
-		ui.Row().Style(s.Of(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Justify(s.End),
-			s.Padding(0, 24, 0, 24),
-		)).Children(func() {
-			button.Ghost(newsListRefresh, news.reload)
 		})
 		ui.Row().Style(s.Of(
 			s.Width(s.Fill),

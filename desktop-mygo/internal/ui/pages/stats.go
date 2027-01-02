@@ -686,10 +686,10 @@ func Stats(a *app.App) ui.Element {
 					Eyebrow:  meta.Eyebrow,
 					Subtitle: statsSubtitle(kind, current),
 					Meta:     statsMetaText(current),
+					Actions: func() {
+						button.Ghost(statsRefreshLabel, dataRes.reload)
+					},
 				})
-			})
-			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Justify(s.End), s.Padding(0, 24, 0, 24))).Children(func() {
-				button.Ghost(statsRefreshLabel, dataRes.reload)
 			})
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
 				statsToolbar(query, sortLabel, sortOpen, meta)

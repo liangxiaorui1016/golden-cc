@@ -243,10 +243,10 @@ func OfficialLineups(a *app.App) ui.Element {
 				Eyebrow:  officialEyebrow,
 				Subtitle: officialSubtitle(current),
 				Meta:     officialMeta(current),
+				Actions: func() {
+					button.Ghost(officialRefresh, lineups.reload)
+				},
 			})
-		})
-		ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Justify(s.End), s.Padding(0, 24, 0, 24))).Children(func() {
-			button.Ghost(officialRefresh, lineups.reload)
 		})
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
 			ui.Box().Style(s.Of(s.MinWidth(192), s.Grow(1))).Children(func() {

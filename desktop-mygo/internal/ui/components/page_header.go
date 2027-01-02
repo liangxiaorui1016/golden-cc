@@ -11,6 +11,7 @@ type Head struct {
 	Eyebrow  string
 	Subtitle string
 	Meta     string
+	Actions  func()
 }
 
 func PageHeader(h Head) ui.Element {
@@ -24,8 +25,15 @@ func PageHeader(h Head) ui.Element {
 				typography.Subtitle(h.Subtitle)
 			}
 		})
-		if h.Meta != "" {
-			typography.Caption(h.Meta)
+		if h.Meta != "" || h.Actions != nil {
+			ui.Row().Style(s.Of(s.NoShrink(true), s.Align(s.Center), s.Gap(12))).Children(func() {
+				if h.Meta != "" {
+					typography.Caption(h.Meta)
+				}
+				if h.Actions != nil {
+					ui.Row().Style(s.Of(s.NoShrink(true), s.Align(s.Center), s.Gap(8))).Children(h.Actions)
+				}
+			})
 		}
 	})
 }

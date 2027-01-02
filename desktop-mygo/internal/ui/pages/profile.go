@@ -1169,14 +1169,9 @@ func profileBindView(st *profileState) {
 		Title:    profileBindTitle,
 		Eyebrow:  profileEyebrow,
 		Subtitle: profileBindSubtitle,
-	})
-	ui.Row().Style(s.Of(
-		s.Width(s.Fill),
-		s.NoShrink(true),
-		s.Justify(s.End),
-		s.Padding(0, 24, 0, 24),
-	)).Children(func() {
-		button.Ghost(profileLogout, st.logout)
+		Actions: func() {
+			button.Ghost(profileLogout, st.logout)
+		},
 	})
 	ui.Row().Style(s.Of(
 		s.Width(s.Fill),
@@ -1251,17 +1246,13 @@ func profileDashboardView(st *profileState, snapshot profileSnapshot, binding *d
 	total, top1, top4 := profileTotals(snapshot.Stat)
 	top4Rate := profileRate(top4, total)
 	firstRate := profileRate(top1, total)
-	components.PageHeader(components.Head{Title: profileTitle})
-	ui.Row().Style(s.Of(
-		s.Width(s.Fill),
-		s.NoShrink(true),
-		s.Justify(s.End),
-		s.Gap(8),
-		s.Padding(0, 24, 0, 24),
-	)).Children(func() {
-		button.Ghost(profileRefresh, st.loadProfile)
-		button.Ghost(profileChangeBinding, st.changeBinding)
-		button.Ghost(profileLogout, st.logout)
+	components.PageHeader(components.Head{
+		Title: profileTitle,
+		Actions: func() {
+			button.Ghost(profileRefresh, st.loadProfile)
+			button.Ghost(profileChangeBinding, st.changeBinding)
+			button.Ghost(profileLogout, st.logout)
+		},
 	})
 	ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
 		ui.Column().Style(s.Of(

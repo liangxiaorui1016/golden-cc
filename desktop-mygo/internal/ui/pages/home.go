@@ -698,14 +698,14 @@ func Home(a *app.App) ui.Element {
 				Title:   "总览",
 				Eyebrow: "金铲铲国服 · 当前版本",
 				Meta:    meta,
-			})
-		})
-		ui.Row().Style(s.Of(s.Width(s.Fill), s.Justify(s.End), s.Padding(0, 24, 0, 24))).Children(func() {
-			button.Ghost("刷新全部", func() {
-				rank.reload()
-				season.reload()
-				stats.reload()
-				news.reload()
+				Actions: func() {
+					button.Ghost("刷新全部", func() {
+						rank.reload()
+						season.reload()
+						stats.reload()
+						news.reload()
+					})
+				},
 			})
 		})
 		ui.ScrollView().Style(s.Of(s.Grow(1), s.MinHeight(0))).Children(func() {
