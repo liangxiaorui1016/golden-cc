@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"github.com/ELY-Open-Source/CrychicUI/button"
-	"github.com/ELY-Open-Source/CrychicUI/overlay"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -35,8 +34,12 @@ const (
 	aiMcpLogoSize    = 64
 	aiMcpArtSize     = 52
 	aiMcpGroupMin    = 260
+	aiMcpGroupGap    = 12
+	aiMcpGroupPad    = 16
 	aiMcpGap         = 16
+	aiMcpHeaderPad   = 20
 	aiMcpConfigPad   = 12
+	aiMcpConfigWidth = 400
 )
 
 func aiMcpSubtitle() string {
@@ -55,7 +58,15 @@ func aiMcpCopy() {
 
 func aiMcpHeaderPanel(open *ui.Signal[bool]) ui.Element {
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.Width(s.Fill), s.NoShrink(true), s.Wrap(true), s.Align(s.Center), s.Gap(aiMcpGap), s.Padding(20)},
+		Extra: []s.Attr{
+			s.Direction(s.Horizontal),
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Wrap(true),
+			s.Align(s.Center),
+			s.Gap(aiMcpGap),
+			s.Padding(aiMcpHeaderPad),
+		},
 		Children: func() {
 			aboutLogo(aiMcpLogoSize)
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(200), s.Gap(2))).Children(func() {
@@ -80,7 +91,14 @@ func aiMcpHeaderPanel(open *ui.Signal[bool]) ui.Element {
 
 func aiMcpGroupCard(group data.McpGroup, season *data.OfficialSeason) ui.Element {
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.Grow(1), s.MinWidth(aiMcpGroupMin), s.Align(s.Center), s.Gap(12), s.Padding(16)},
+		Extra: []s.Attr{
+			s.Direction(s.Horizontal),
+			s.Grow(1),
+			s.MinWidth(aiMcpGroupMin),
+			s.Align(s.Center),
+			s.Gap(aiMcpGroupGap),
+			s.Padding(aiMcpGroupPad),
+		},
 		Children: func() {
 			components.AiArtIcon(components.AiArtIconProps{Art: group.Art, Season: season, Size: aiMcpArtSize})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -133,7 +151,7 @@ func aiMcpHowPanel() ui.Element {
 }
 
 func aiMcpConfigBody(close func()) ui.Element {
-	return ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
+	return ui.Column().Style(s.Of(s.Width(aiMcpConfigWidth), s.Gap(12))).Children(func() {
 		ui.Text(aiMcpConfigDesc).Style(s.Of(
 			s.FontSize(13),
 			s.TextColor(s.Palette.TextMuted),
@@ -189,10 +207,7 @@ func AiMcp(a *app.App) ui.Element {
 				aiMcpHowPanel()
 			})
 		})
-		overlay.Modal(aiMcpConfigTitle, configOpen, overlay.ModalOptions{
-			Close:   aiMcpClose,
-			OnClose: func() { configOpen.Set(false) },
-		}, func() {
+		components.Modal(aiMcpConfigTitle, configOpen, aiMcpClose, nil, func() {
 			aiMcpConfigBody(func() { configOpen.Set(false) })
 		})
 	})

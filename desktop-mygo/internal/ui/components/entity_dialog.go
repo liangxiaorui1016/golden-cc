@@ -3,7 +3,6 @@ package components
 import (
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/icon"
-	"github.com/ELY-Open-Source/CrychicUI/overlay"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -26,13 +25,63 @@ func entityDialogTitle(ref *EntityRef, season *data.OfficialSeason) string {
 	return firstNonEmpty(infoName(info), ref.Name, entityKindLabel(ref.Kind), "资料")
 }
 
+const (
+	dialogBodyWidth float32 = 400
+	dialogTitleSize float32 = 18
+	dialogGap       float32 = 12
+	dialogCloseSize float32 = 32
+	dialogCloseIcon float32 = 16
+)
+
+func dialogCloseButton(label string, shut func()) ui.Element {
+	return ui.Row().Style(s.Of(
+		s.Width(dialogCloseSize),
+		s.Height(dialogCloseSize),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Radius(8),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+	)).Label(label).OnClick(shut).Children(func() {
+		ui.Icon(icon.Must("x")).Style(s.Of(
+			s.Width(dialogCloseIcon),
+			s.Height(dialogCloseIcon),
+			s.TextColor(s.Palette.TextMuted),
+		))
+	})
+}
+
+func Modal(title string, open *ui.Signal[bool], closeLabel string, onClose func(), body func()) {
+	shut := func() {
+		open.Set(false)
+		if onClose != nil {
+			onClose()
+		}
+	}
+	ui.Dialog(open, func(panel ui.Element) {
+		panel.Label(title)
+		ui.Column().Style(s.Of(s.Width(dialogBodyWidth), s.Gap(dialogGap))).Children(func() {
+			ui.Row().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
+				ui.Text(title).Style(s.Of(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.FontSize(dialogTitleSize),
+					s.FontWeight(s.Bold),
+					s.SingleLine(true),
+					s.TextColor(s.Palette.Text),
+				))
+				dialogCloseButton(closeLabel, shut)
+			})
+			body()
+		})
+	})
+}
+
 func EntityDialog(season func() *data.OfficialSeason) {
 	ui.DynamicOn(ActiveEntityRef, func(ref *EntityRef) {
 		state := season()
-		overlay.Modal(entityDialogTitle(ref, state), entityOpen, overlay.ModalOptions{
-			Close:   "关闭",
-			OnClose: CloseEntity,
-		}, func() {
+		Modal(entityDialogTitle(ref, state), entityOpen, "关闭", CloseEntity, func() {
 			if ref == nil {
 				return
 			}
@@ -49,6 +98,7 @@ func EntityDialogBody(ref EntityRef, season *data.OfficialSeason) {
 			ui.Column().Style(s.Of(s.Grow(1), s.Gap(6))).Children(func() {
 				category := firstNonEmpty(infoCategory(info), ref.Name)
 				ui.Text(category).Style(s.Of(
+					s.AlignSelf(s.Start),
 					s.FontSize(11),
 					s.FontWeight(s.Medium),
 					s.TextColor(s.Palette.TextMuted),

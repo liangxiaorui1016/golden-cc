@@ -1,7 +1,6 @@
 package components
 
 import (
-	"github.com/ELY-Open-Source/CrychicUI/overlay"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -15,6 +14,7 @@ type EntityHoverProps struct {
 	Entity  EntityRef
 	Trigger func()
 	Hint    string
+	Side    ui.Side
 }
 
 func entityArt(kind EntityKind, info *EntityInfo, ref EntityRef, size float32) ui.Element {
@@ -57,34 +57,44 @@ func EntityHover(props EntityHoverProps) ui.Element {
 	if hint == "" {
 		hint = EntityHoverHint
 	}
-	return overlay.HoverCard(name, anchor, func() {
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-			ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(12))).Children(func() {
-				EntityArt(props.Entity, info, 44)
-				ui.Column().Style(s.Of(s.Grow(1), s.Gap(2))).Children(func() {
-					ui.Text(name).Style(s.Of(
-						s.FontSize(14),
-						s.FontWeight(s.Semibold),
-						s.TextColor(s.Palette.Text),
-						s.SingleLine(true),
-					))
-					ui.Text(firstNonEmpty(infoCategory(info), entityKindLabel(props.Entity.Kind))).Style(s.Of(
-						s.FontSize(12),
-						s.TextColor(s.Palette.TextMuted),
-						s.SingleLine(true),
-					))
+	side := props.Side
+	if side == 0 {
+		side = ui.SideTop
+	}
+	return HoverCard(HoverCardProps{
+		Label: name,
+		Anchor: anchor,
+		Side:   side,
+		Content: func() {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+				ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(12))).Children(func() {
+					EntityArt(props.Entity, info, 44)
+					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+						ui.Text(name).Style(s.Of(
+							s.FontSize(14),
+							s.FontWeight(s.Semibold),
+							s.TextColor(s.Palette.Text),
+							s.SingleLine(true),
+						))
+						ui.Text(firstNonEmpty(infoCategory(info), entityKindLabel(props.Entity.Kind))).Style(s.Of(
+							s.FontSize(12),
+							s.TextColor(s.Palette.TextMuted),
+							s.SingleLine(true),
+						))
+					})
 				})
+				ui.Text(firstNonEmpty(data.ShortenText(infoDescription(info), 72), "暂无说明")).Style(s.Of(
+					s.Width(s.Fill),
+					s.FontSize(12),
+					s.LineHeight(1.6),
+					s.TextColor(s.Palette.TextMuted),
+				))
+				ui.Text(hint).Style(s.Of(
+					s.FontSize(12),
+					s.TextColor(s.Palette.TextMuted),
+				))
 			})
-			ui.Text(firstNonEmpty(data.ShortenText(infoDescription(info), 72), "暂无说明")).Style(s.Of(
-				s.Width(s.Fill),
-				s.FontSize(12),
-				s.TextColor(s.Palette.TextMuted),
-			))
-			ui.Text(hint).Style(s.Of(
-				s.FontSize(12),
-				s.TextColor(s.Palette.TextMuted),
-			))
-		})
+		},
 	})
 }
 

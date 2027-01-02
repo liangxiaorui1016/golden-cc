@@ -5,7 +5,6 @@ import (
 
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/icon"
-	"github.com/ELY-Open-Source/CrychicUI/overlay"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -27,9 +26,12 @@ const (
 	aiSkillsLabelTail = "提示词"
 	aiSkillsLogoSize  = 36
 	aiSkillsArtSize   = 56
-	aiSkillsCardMin   = 300
+	aiSkillsCardMin    = 300
+	aiSkillsHoverWidth = 384
 	aiSkillsGap       = 16
 	aiSkillsRadius    = 16
+	aiSkillsGuideGap  = 12
+	aiSkillsGuidePad  = 12
 )
 
 func aiSkillCardLabel(skill data.AiSkill) string {
@@ -77,27 +79,41 @@ func aiSkillCard(skill data.AiSkill, season *data.OfficialSeason) ui.Element {
 		})
 		ui.Icon(icon.Must("copy")).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(s.Palette.TextMuted)))
 	})
-	return overlay.HoverCard(aiSkillsHoverHint, anchor, func() {
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-			ui.Text(skill.Name).Style(s.Of(
-				s.FontSize(14),
-				s.FontWeight(s.Semibold),
-				s.TextColor(s.Palette.Text),
-			))
-			ui.Text(skill.Prompt).Style(s.Of(
-				s.Width(s.Fill),
-				s.FontSize(12),
-				s.LineHeight(1.6),
-				s.TextColor(s.Palette.TextMuted),
-			))
-			ui.Text(aiSkillsHoverHint).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
-		})
+	return components.HoverCard(components.HoverCardProps{
+		Label:  aiSkillsHoverHint,
+		Anchor: anchor,
+		Side:   ui.SideTop,
+		Align:  s.Start,
+		Width:  aiSkillsHoverWidth,
+		Content: func() {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+				ui.Text(skill.Name).Style(s.Of(
+					s.FontSize(14),
+					s.FontWeight(s.Semibold),
+					s.TextColor(s.Palette.Text),
+				))
+				ui.Text(skill.Prompt).Style(s.Of(
+					s.Width(s.Fill),
+					s.FontSize(12),
+					s.LineHeight(1.6),
+					s.TextColor(s.Palette.TextMuted),
+				))
+				ui.Text(aiSkillsHoverHint).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
+			})
+		},
 	})
 }
 
 func aiSkillsGuidePanel(a *app.App) ui.Element {
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.Gap(12), s.Padding(12)},
+		Extra: []s.Attr{
+			s.Direction(s.Horizontal),
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Align(s.Center),
+			s.Gap(aiSkillsGuideGap),
+			s.Padding(aiSkillsGuidePad),
+		},
 		Children: func() {
 			aboutLogo(aiSkillsLogoSize)
 			ui.Text(aiSkillsGuide).Style(s.Of(

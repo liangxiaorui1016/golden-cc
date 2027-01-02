@@ -1,6 +1,11 @@
 package components
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 func TestBoardMetricsMatchLegacy(t *testing.T) {
 	cases := []struct {
@@ -83,5 +88,52 @@ func TestBoardSlotColorAlternates(t *testing.T) {
 	}
 	if light == dark {
 		t.Error("(1,1) and (1,2) should differ")
+	}
+}
+
+func TestBoardFitsAvailableWidth(t *testing.T) {
+	tt := testTester(t, func() {
+		Board(BoardProps{
+			Units: []BoardUnit{{Key: "a", ID: "17553", Position: "1,1", Name: "瑟提", Price: 3, Star: 2}},
+		})
+	}, 600, 400)
+	settle := func() {
+		for range 20 {
+			tt.Advance(16 * time.Millisecond)
+		}
+	}
+	probe := func() ui.Rect {
+		t.Helper()
+		rect, ok := tt.Find("预览瑟提")
+		if !ok {
+			t.Fatalf("board portrait missing, texts %q", tt.Texts())
+		}
+		return rect
+	}
+	settle()
+	narrow := probe()
+	wantNarrow := BoardFitSize(600 - 32)
+	if narrow.W != wantNarrow-4 {
+		t.Errorf("portrait width %v at 600 wide, want %v (cell %v)", narrow.W, wantNarrow-4, wantNarrow)
+	}
+	tt.Resize(900, 400)
+	settle()
+	wide := probe()
+	wantWide := BoardFitSize(900 - 32)
+	if wide.W != wantWide-4 {
+		t.Errorf("portrait width %v at 900 wide, want %v (cell %v)", wide.W, wantWide-4, wantWide)
+	}
+	if wide.W <= narrow.W {
+		t.Errorf("board did not grow with the window: %v then %v", narrow.W, wide.W)
+	}
+	tt.Resize(360, 400)
+	settle()
+	tiny := probe()
+	wantTiny := BoardFitSize(360 - 32)
+	if tiny.W != wantTiny-4 {
+		t.Errorf("portrait width %v at 360 wide, want %v (cell %v)", tiny.W, wantTiny-4, wantTiny)
+	}
+	if tiny.X+tiny.W > 360-16 {
+		t.Errorf("board right edge %v overflows the 360 window", tiny.X+tiny.W)
 	}
 }

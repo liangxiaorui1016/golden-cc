@@ -588,7 +588,7 @@ func changeDetailDialog(item *data.VersionChangeItem, open *ui.Signal[bool], res
 		title = item.Name
 	}
 	versions := changesVersions(result())
-	overlay.Modal(title, open, overlay.ModalOptions{Close: changesClose, OnClose: close}, func() {
+	components.Modal(title, open, changesClose, close, func() {
 		if item == nil {
 			return
 		}
@@ -633,37 +633,39 @@ func ChangesPage(a *app.App) ui.Element {
 		detailOpen.Set(true)
 	}
 	return components.PageEnter(func() {
-		ui.DynamicOn(state, func(current changesKey) {
-			components.PageHeader(components.Head{
-				Title:    changesTitle,
-				Eyebrow:  changesEyebrow,
-				Subtitle: changesSubtitle(current),
-				Meta:     changesMeta(current),
-				Actions: func() {
-					button.Ghost(changesRefresh, changes.reload)
-				},
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+			ui.DynamicOn(state, func(current changesKey) {
+				components.PageHeader(components.Head{
+					Title:    changesTitle,
+					Eyebrow:  changesEyebrow,
+					Subtitle: changesSubtitle(current),
+					Meta:     changesMeta(current),
+					Actions: func() {
+						button.Ghost(changesRefresh, changes.reload)
+					},
+				})
 			})
-		})
-		ui.Row().Style(s.Of(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Wrap(true),
-			s.Align(s.Center),
-			s.Gap(8),
-			s.Padding(12, 24, 0, 24),
-		)).Children(func() {
-			ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(224))).Children(func() {
-				ui.SearchField(keyword).Placeholder(changesSearchHint).Label(changesSearchLabel)
-			})
-			overlay.SelectMenu(changesCategoryName, changesCategoryLabels, category, categoryOpen, overlay.SelectMenuOptions{
-				Placeholder: changesCategoryAll,
-				Search:      changesCategoryFind,
-				Empty:       changesCategoryNone,
-			})
-			overlay.SelectMenu(changesOnlyName, changesOnlyLabels, only, onlyOpen, overlay.SelectMenuOptions{
-				Placeholder: changesOnlyLabels[0],
-				Search:      changesOnlyFind,
-				Empty:       changesOnlyNone,
+			ui.Row().Style(s.Of(
+				s.Width(s.Fill),
+				s.NoShrink(true),
+				s.Wrap(true),
+				s.Align(s.Center),
+				s.Gap(8),
+				s.Padding(0, 24, 0, 24),
+			)).Children(func() {
+				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(224))).Children(func() {
+					ui.SearchField(keyword).Placeholder(changesSearchHint).Label(changesSearchLabel)
+				})
+				overlay.SelectMenu(changesCategoryName, changesCategoryLabels, category, categoryOpen, overlay.SelectMenuOptions{
+					Placeholder: changesCategoryAll,
+					Search:      changesCategoryFind,
+					Empty:       changesCategoryNone,
+				})
+				overlay.SelectMenu(changesOnlyName, changesOnlyLabels, only, onlyOpen, overlay.SelectMenuOptions{
+					Placeholder: changesOnlyLabels[0],
+					Search:      changesOnlyFind,
+					Empty:       changesOnlyNone,
+				})
 			})
 		})
 		ui.DynamicOn(state, func(current changesKey) {

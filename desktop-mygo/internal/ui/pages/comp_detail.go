@@ -700,10 +700,7 @@ func compBuildRow(build data.BattleBuild, season *data.OfficialSeason) ui.Elemen
 
 func compBuildHero(hero data.BattleBuildHero, season *data.OfficialSeason) ui.Element {
 	id := string(hero.HeroID)
-	var entry data.OfficialSeasonEntry
-	if season != nil {
-		entry = season.Heroes[data.OfficialHeroID(id)]
-	}
+	entry := components.HeroSeasonEntry(season, id)
 	name := components.OfficialHeroName(season, id)
 	picture := components.HeroPicture(season, id)
 	return ui.Box().Style(s.Of(s.NoShrink(true))).Label(name).Children(func() {

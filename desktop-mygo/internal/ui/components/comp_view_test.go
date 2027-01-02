@@ -193,6 +193,51 @@ func TestOfficialNamesAndLabels(t *testing.T) {
 	}
 }
 
+func TestHeroPictureBothIDForms(t *testing.T) {
+	season := &data.OfficialSeason{
+		Heroes: map[string]data.OfficialSeasonEntry{
+			"17553": {"picture": "hero.png", "name": "娑娜", "price": float64(5)},
+			"15563": {"icon": "hero-icon.png", "name": "盖伦", "price": float64(4)},
+		},
+	}
+	if got := HeroPicture(season, "17553"); got != "hero.png" {
+		t.Errorf("picture by official id = %q, want hero.png", got)
+	}
+	if got := HeroPicture(season, "7553"); got != "hero.png" {
+		t.Errorf("picture by base id = %q, want hero.png", got)
+	}
+	if got := HeroPicture(season, "5563"); got != "hero-icon.png" {
+		t.Errorf("icon fallback by base id = %q, want hero-icon.png", got)
+	}
+	if got := HeroPicture(season, ""); got != "" {
+		t.Errorf("empty hero id picture = %q", got)
+	}
+	if got := HeroPicture(season, "404"); got != "" {
+		t.Errorf("missing hero picture = %q", got)
+	}
+	if got := HeroPicture(nil, "17553"); got != "" {
+		t.Errorf("nil season picture = %q", got)
+	}
+	if got := HeroSeasonEntry(season, "17553"); got.Picture() != "hero.png" {
+		t.Errorf("entry by official id = %v", got)
+	}
+	if got := HeroSeasonEntry(season, "7553"); got.Num("price") != 5 {
+		t.Errorf("entry price by base id = %v", got.Num("price"))
+	}
+	if got := HeroSeasonEntry(season, "5563"); got.Num("price") != 4 {
+		t.Errorf("entry price by base id = %v", got.Num("price"))
+	}
+	if got := HeroSeasonEntry(season, "404"); got != nil {
+		t.Errorf("missing hero entry = %v", got)
+	}
+	if got := OfficialHeroName(season, "7553"); got != "娑娜" {
+		t.Errorf("hero name by base id = %q", got)
+	}
+	if got := OfficialHeroName(season, "17553"); got != "娑娜" {
+		t.Errorf("hero name by official id = %q", got)
+	}
+}
+
 func TestPictureHelpers(t *testing.T) {
 	season := &data.OfficialSeason{
 		Heroes: map[string]data.OfficialSeasonEntry{

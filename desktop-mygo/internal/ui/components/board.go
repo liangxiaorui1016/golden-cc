@@ -110,7 +110,26 @@ func boardUnitAt(units []BoardUnit, position string) *BoardUnit {
 }
 
 func Board(props BoardProps) ui.Element {
-	size := boardSize(props)
+	if props.Size > 0 || props.Width > 0 {
+		return boardAt(props, boardSize(props))
+	}
+	host := ui.Column().Style(s.Of(
+		s.Width(s.Fill),
+		s.MinWidth(0),
+		s.Align(s.Start),
+	))
+	fitted := host.Size()
+	host.Children(func() {
+		ui.DynamicOn(func() float32 {
+			return BoardFitSize(fitted.Get().Width)
+		}, func(size float32) {
+			boardAt(props, size)
+		})
+	})
+	return host
+}
+
+func boardAt(props BoardProps, size float32) ui.Element {
 	m := MetricsOf(size)
 	return ui.Column().Style(s.Of(s.Align(s.Start))).Children(func() {
 		ui.Row().Style(s.Of(

@@ -7,7 +7,9 @@ import (
 	"strconv"
 
 	"github.com/ELY-Open-Source/CrychicUI/button"
-	"github.com/ELY-Open-Source/CrychicUI/input"
+	"github.com/ELY-Open-Source/CrychicUI/icon"
+	"github.com/ELY-Open-Source/CrychicUI/kit"
+	"github.com/ELY-Open-Source/CrychicUI/sound"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -34,6 +36,9 @@ const (
 	explorerEquipField  = "选择装备（可多选）"
 	explorerTraitField  = "选择羁绊（可多选）"
 	explorerHexField    = "选择海克斯（可多选）"
+	explorerFieldTail   = "…"
+	explorerRemoveText  = "移除 "
+	explorerRemoveMark  = "×"
 	explorerHeroName    = "英雄"
 	explorerEquipName   = "装备"
 	explorerTraitName   = "羁绊"
@@ -301,8 +306,92 @@ func explorerCombo(options *explorerOptions, kind explorerKind, picks map[explor
 				ui.Text(explorerWaiting).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
 				return
 			}
-			input.MultiCombo(explorerKindFields[kind], picks[kind], names)
+			explorerComboField(kind, names, picks[kind])
 		}, slices.Equal)
+	})
+}
+
+func explorerComboField(kind explorerKind, names []string, chosen *ui.Signal[[]string]) {
+	host := ui.Current()
+	draft := ui.NewSignal("")
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+		ui.Show(func() bool { return len(chosen.Get()) > 0 }, func() {
+			ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8))).Children(func() {
+				ui.For(func() []int {
+					rows := make([]int, len(chosen.Get()))
+					for i := range rows {
+						rows[i] = i
+					}
+					return rows
+				}, func(i int) int { return i }, func(i int) {
+					name := func() string {
+						all := chosen.Get()
+						if i < len(all) {
+							return all[i]
+						}
+						return ""
+					}
+					ui.Box().Style(s.Of(
+						s.Direction(s.Horizontal),
+						s.Align(s.Center),
+						s.Gap(4),
+						s.Padding(4, 8),
+						s.Radius(999),
+						s.Background(s.Palette.Accent.Alpha(0.12)),
+						s.TextColor(s.Palette.Accent),
+					)).Children(func() {
+						ui.Text(name)
+						remove := ui.ButtonBase().Label(explorerRemoveText + name()).Style(s.Of(
+							s.Direction(s.Horizontal),
+							s.Align(s.Center),
+							s.Justify(s.Center),
+							s.NoShrink(true),
+							s.TextColor(s.Palette.Accent),
+						))
+						kit.OnClick(kit.Press(remove), sound.Delete, func() {
+							chosen.Set(slices.Delete(slices.Clone(chosen.Peek()), i, i+1))
+						}).Children(func() { ui.Text(explorerRemoveMark) })
+					})
+				})
+			})
+		})
+		combo := ui.Combobox(draft, names)
+		combo.Label(explorerKindFields[kind]).Placeholder(explorerKindFields[kind] + explorerFieldTail).Style(s.Width(s.Fill))
+		combo.OnChange(func() {
+			value := draft.Peek()
+			if !slices.Contains(names, value) {
+				return
+			}
+			chosen.Set(append(slices.Clone(chosen.Peek()), value))
+			host.Post(func() { draft.Set("") })
+		})
+	})
+}
+
+func explorerStartButton(picks map[explorerKind]*ui.Signal[[]string], busy *ui.Signal[bool], start func()) ui.Element {
+	btn := ui.ButtonBase().Label(explorerStart).Style(s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.Gap(6),
+		s.Padding(6, 14),
+		s.Radius(kit.Radius(1)),
+		s.TextColor(s.Palette.AccentText),
+		s.Background(s.Palette.Accent),
+		s.Hover(s.Background(s.Palette.AccentHover)),
+		s.Pressed(s.Background(s.Palette.AccentPressed)),
+	)).Disabled(func() bool {
+		return explorerPickedCount(picks) == 0 || busy.Get()
+	})
+	return kit.OnClick(kit.Press(btn), sound.Tap, start).Children(func() {
+		ui.Icon(func() *ui.SVG {
+			if busy.Get() {
+				return icon.Must("loader-circle")
+			}
+			return icon.Must("search")
+		}).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
+		ui.Text(explorerStart).Style(s.SingleLine(true))
 	})
 }
 
@@ -324,9 +413,7 @@ func explorerConditions(options *explorerOptions, picks map[explorerKind]*ui.Sig
 					}
 					query.run(selection)
 				}
-				button.Solid(explorerStart, start).Disabled(func() bool {
-					return explorerPickedCount(picks) == 0
-				})
+				explorerStartButton(picks, query.pending, start)
 				button.Outline(explorerClear, func() {
 					for _, kind := range explorerKinds {
 						picks[kind].Set(nil)
@@ -363,8 +450,23 @@ func explorerStatStrip(result *data.ExplorerResult) ui.Element {
 
 func explorerWaitingPanel() ui.Element {
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.Width(s.Fill), s.Gap(6), s.Padding(24, 16), s.Align(s.Center), s.Justify(s.Center)},
+		Extra: []s.Attr{s.Width(s.Fill), s.Gap(8), s.Padding(32, 24), s.Align(s.Center), s.Justify(s.Center)},
 		Children: func() {
+			ui.Box().Style(s.Of(
+				s.Width(44),
+				s.Height(44),
+				s.NoShrink(true),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Radius(16),
+				s.Background(s.Palette.Background),
+			)).Children(func() {
+				ui.Icon(icon.Must("search")).Style(s.Of(
+					s.Width(20),
+					s.Height(20),
+					s.TextColor(s.Palette.TextMuted),
+				))
+			})
 			ui.Text(explorerEmptyTitle).Style(s.Of(
 				s.FontSize(14),
 				s.FontWeight(s.Medium),
@@ -373,6 +475,7 @@ func explorerWaitingPanel() ui.Element {
 			ui.Text(explorerEmptyText).Style(s.Of(
 				s.FontSize(12),
 				s.TextColor(s.Palette.TextMuted),
+				s.TextAlign(s.Center),
 			))
 		},
 	})
@@ -396,21 +499,23 @@ func explorerResultsView(current explorerResultKey, a *app.App, season *data.Off
 }
 
 func explorerResultsBody(result *data.ExplorerResult, a *app.App, season *data.OfficialSeason) {
-	components.SectionHeader(components.SectionHeaderProps{Title: explorerResultsHead})
-	explorerStatStrip(result)
-	if len(result.Comps) == 0 {
-		components.EmptyHint(components.EmptyHintProps{Text: explorerNoMatch})
-		return
-	}
-	ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16))).Children(func() {
-		for _, comp := range result.Comps {
-			item := comp
-			components.CompCard(components.CompCardProps{
-				Comp:   item,
-				Season: season,
-				OnOpen: func() { a.OpenComp(string(item.CompID), result.GameVersion, item.Name) },
-			})
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
+		components.SectionHeader(components.SectionHeaderProps{Title: explorerResultsHead})
+		explorerStatStrip(result)
+		if len(result.Comps) == 0 {
+			components.EmptyHint(components.EmptyHintProps{Text: explorerNoMatch})
+			return
 		}
+		ui.Row().Style(s.Of(s.Width(s.Fill), s.Wrap(true), s.Gap(16))).Children(func() {
+			for _, comp := range result.Comps {
+				item := comp
+				components.CompCard(components.CompCardProps{
+					Comp:   item,
+					Season: season,
+					OnOpen: func() { a.OpenComp(string(item.CompID), result.GameVersion, item.Name) },
+				})
+			}
+		})
 	})
 }
 
@@ -436,20 +541,22 @@ func Explorer(a *app.App) ui.Element {
 		}
 	}
 	return components.PageEnter(func() {
-		components.PageHeader(components.Head{
-			Title:    explorerTitle,
-			Eyebrow:  explorerEyebrow,
-			Subtitle: explorerSubtitle,
-		})
-		ui.DynamicOn(optionsKey, func(current explorerOptionsKey) {
-			if current.Err != nil {
-				ui.Row().Style(s.Of(s.Width(s.Fill), s.Padding(0, 24, 16, 24))).Children(func() {
-					pageAlert(explorerOptionsFail, current.Err, options.reload)
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+			components.PageHeader(components.Head{
+				Title:    explorerTitle,
+				Eyebrow:  explorerEyebrow,
+				Subtitle: explorerSubtitle,
+			})
+			ui.DynamicOn(optionsKey, func(current explorerOptionsKey) {
+				if current.Err != nil {
+					ui.Row().Style(s.Of(s.Width(s.Fill), s.Padding(0, 24, 16, 24))).Children(func() {
+						pageAlert(explorerOptionsFail, current.Err, options.reload)
+					})
+					return
+				}
+				ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
+					explorerConditions(current.Options, picks, query)
 				})
-				return
-			}
-			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
-				explorerConditions(current.Options, picks, query)
 			})
 		})
 		ui.DynamicOn(resultKey, func(current explorerResultKey) {

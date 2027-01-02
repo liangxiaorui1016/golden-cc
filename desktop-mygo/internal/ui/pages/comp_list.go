@@ -241,7 +241,28 @@ func compListCards(rows []data.CompSummary, season *data.OfficialSeason, a *app.
 	})
 }
 
+func compTableCellAlign(col int) s.Alignment {
+	if col < 0 || col >= len(components.CompTableColumns) {
+		return s.Start
+	}
+	return components.CompTableColumns[col].Align
+}
+
+func compListTableCell(comp data.CompSummary, season *data.OfficialSeason, col int, open func()) ui.Element {
+	return ui.Row().Style(s.Of(
+		s.Grow(1),
+		s.Height(s.Fill),
+		s.Justify(compTableCellAlign(col)),
+		s.Cursor(s.CursorPointer),
+	)).OnClick(open).Children(func() {
+		components.CompTableCell(comp, season, col)
+	})
+}
+
 func compListTable(rows []data.CompSummary, season *data.OfficialSeason, a *app.App, gameVersion string) ui.Element {
+	open := func(comp data.CompSummary) {
+		a.OpenComp(string(comp.CompID), gameVersion, comp.Name)
+	}
 	return ui.Box().Style(s.Of(
 		s.Grow(1),
 		s.MinHeight(0),
@@ -253,11 +274,14 @@ func compListTable(rows []data.CompSummary, season *data.OfficialSeason, a *app.
 	)).Children(func() {
 		table := ui.Table(rows, func(comp data.CompSummary) string { return string(comp.CompID) }, components.CompTableColumns,
 			func(comp data.CompSummary, col int) {
-				components.CompTableCell(comp, season, col)
+				item := comp
+				compListTableCell(item, season, col, func() { open(item) })
 			})
-		table.Label("阵容梯队表").RowHeight(components.CompTableRowHeight).OnActivate(func(comp data.CompSummary) {
-			a.OpenComp(string(comp.CompID), gameVersion, comp.Name)
-		})
+		table.Rows.RowStyle(s.Of(
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+		))
+		table.Label("阵容梯队表").RowHeight(components.CompTableRowHeight).OnActivate(open)
 	})
 }
 
@@ -296,19 +320,21 @@ func CompList(a *app.App) ui.Element {
 		tier.Set(compTierAll)
 	}
 	return components.PageEnter(func() {
-		ui.DynamicOn(func() compListKey { return state() }, func(current compListKey) {
-			components.PageHeader(components.Head{
-				Title:    "阵容排行",
-				Subtitle: compListSubtitle(current),
-				Eyebrow:  "金铲铲国服 · 当前版本",
-				Meta:     compListMeta(current),
-				Actions: func() {
-					button.Ghost("刷新", rank.reload)
-				},
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+			ui.DynamicOn(func() compListKey { return state() }, func(current compListKey) {
+				components.PageHeader(components.Head{
+					Title:    "阵容排行",
+					Subtitle: compListSubtitle(current),
+					Eyebrow:  "金铲铲国服 · 当前版本",
+					Meta:     compListMeta(current),
+					Actions: func() {
+						button.Ghost("刷新", rank.reload)
+					},
+				})
 			})
-		})
-		ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
-			compListToolbar(query, tier, sortLabel, view, tierOpen, sortOpen, options)
+			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
+				compListToolbar(query, tier, sortLabel, view, tierOpen, sortOpen, options)
+			})
 		})
 		ui.DynamicOn(func() compListKey { return state() }, func(current compListKey) {
 			compListBody(current, a, rank.reload, clearFilters)

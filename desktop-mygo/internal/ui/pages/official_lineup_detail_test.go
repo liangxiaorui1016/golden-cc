@@ -55,6 +55,42 @@ func TestOfficialLineupDetailStagesAndCopy(t *testing.T) {
 	}
 }
 
+func TestOfficialLineupDetailFavoritesToggle(t *testing.T) {
+	store := app.UseFavorites(newFavoritePageKV())
+	useOfficialNetwork(t, officialRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		a.OpenOfficial("9001", "推荐阵容")
+		OfficialLineupDetail(a)
+	})
+	waitText(t, tester, "阶段站位")
+	waitText(t, tester, officialDetailFavAddA11y)
+	waitText(t, tester, officialDetailFavAdd)
+	if err := tester.Click(officialDetailFavAddA11y); err != nil {
+		t.Fatalf("favorite: %v", err)
+	}
+	waitText(t, tester, officialDetailFavOnA11y)
+	waitText(t, tester, officialDetailFavOn)
+	if !tester.HasText(officialDetailFavToastOn) {
+		t.Errorf("toast %q missing, texts %q", officialDetailFavToastOn, tester.Texts())
+	}
+	if !store.ContainsOfficial("9001") {
+		t.Fatalf("store misses the lineup: %+v", store.List())
+	}
+	if entry := store.List().Official[0]; entry.Name != "爵士拼多多-金克丝" {
+		t.Errorf("entry = %+v", entry)
+	}
+	if err := tester.Click(officialDetailFavOnA11y); err != nil {
+		t.Fatalf("unfavorite: %v", err)
+	}
+	waitGone(t, tester, officialDetailFavOnA11y)
+	waitText(t, tester, officialDetailFavAddA11y)
+	waitText(t, tester, officialDetailFavOff)
+	if store.ContainsOfficial("9001") {
+		t.Errorf("store still holds the lineup")
+	}
+}
+
 func TestOfficialLineupDetailGuideExpand(t *testing.T) {
 	useOfficialNetwork(t, officialRoutes())
 	a := app.New()

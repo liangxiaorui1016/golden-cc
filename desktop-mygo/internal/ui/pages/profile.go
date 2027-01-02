@@ -1016,11 +1016,16 @@ func profileLoginView(st *profileState) {
 		components.Panel(components.PanelProps{
 			Extra: []s.Attr{s.Width(profileLoginCardWidth), s.Align(s.Center), s.Gap(16), s.Padding(24)},
 			Children: func() {
-				ui.Column().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
+				ui.Column().Style(s.Of(
+					s.AlignSelf(s.Center),
+					s.Align(s.Center),
+					s.Gap(8),
+				)).Children(func() {
 					ui.Box().Style(s.Of(
 						s.Width(profileIconBox),
 						s.Height(profileIconBox),
 						s.NoShrink(true),
+						s.AlignSelf(s.Center),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 						s.Radius(16),
@@ -1036,11 +1041,14 @@ func profileLoginView(st *profileState) {
 						s.FontSize(16),
 						s.FontWeight(s.Semibold),
 						s.TextColor(s.Palette.Text),
+						s.TextAlign(s.Center),
+						s.AlignSelf(s.Center),
 					))
 					ui.Text(profileLoginCardHint).Style(s.Of(
 						s.FontSize(14),
 						s.TextColor(s.Palette.TextMuted),
 						s.TextAlign(s.Center),
+						s.AlignSelf(s.Center),
 					))
 				})
 				ui.DynamicOn(func() profileLoginKey {
@@ -1057,42 +1065,58 @@ func profileLoginView(st *profileState) {
 	})
 }
 
+func profileLoginCentered(child func()) ui.Element {
+	return ui.Row().Style(s.Of(
+		s.AlignSelf(s.Center),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)).Children(child)
+}
+
 func profileLoginBody(st *profileState, current profileLoginKey) {
 	showing := current.Qr == profileQrWaiting || current.Qr == profileQrScanned || current.Qr == profileQrExchanging
 	if showing {
 		if current.Image != "" {
 			if bitmap := profileQrBitmap(current.Image); bitmap != nil {
-				ui.Box().Style(s.Of(
-					s.NoShrink(true),
-					s.Padding(8),
-					s.Radius(16),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					s.Background(s.Palette.Background),
-				)).Children(func() {
-					ui.Image(bitmap).Fit(ui.Contain).Style(s.Of(
-						s.Width(profileQrSize),
-						s.Height(profileQrSize),
-					))
+				profileLoginCentered(func() {
+					ui.Box().Style(s.Of(
+						s.NoShrink(true),
+						s.Padding(8),
+						s.Radius(16),
+						s.BorderWidth(1),
+						s.BorderColor(s.Palette.Border),
+						s.Background(s.Palette.Background),
+					)).Children(func() {
+						ui.Image(bitmap).Fit(ui.Contain).Style(s.Of(
+							s.Width(profileQrSize),
+							s.Height(profileQrSize),
+						))
+					})
 				})
 			}
 		}
 		ui.Text(profileQrHint(current.Qr)).Style(s.Of(
 			s.FontSize(14),
 			s.TextColor(s.Palette.TextMuted),
+			s.TextAlign(s.Center),
+			s.AlignSelf(s.Center),
 		))
 		if current.Qr != profileQrExchanging {
-			ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
+			profileLoginCentered(func() {
 				button.Outline(profileLoginRefresh, st.startQrLogin)
 				button.Ghost(profileLoginCancel, st.cancelLogin)
 			})
 		}
 	}
 	if current.Qr == profileQrRequesting {
-		feedback.Spin(profileQrRequestingHint, feedback.SpinOptions{Size: feedback.SpinLarge})
+		profileLoginCentered(func() {
+			feedback.Spin(profileQrRequestingHint, feedback.SpinOptions{Size: feedback.SpinLarge})
+		})
 		ui.Text(profileQrRequestingHint).Style(s.Of(
 			s.FontSize(14),
 			s.TextColor(s.Palette.TextMuted),
+			s.TextAlign(s.Center),
+			s.AlignSelf(s.Center),
 		))
 	}
 	if current.Qr == profileQrIdle || current.Qr == profileQrExpired || current.Qr == profileQrCancelled {
@@ -1100,12 +1124,16 @@ func profileLoginBody(st *profileState, current profileLoginKey) {
 		if current.Qr != profileQrIdle {
 			label = profileLoginAgain
 		}
-		button.Solid(label, st.startQrLogin)
+		profileLoginCentered(func() {
+			button.Solid(label, st.startQrLogin)
+		})
 	}
 	if current.Failed != "" {
 		ui.Text(current.Failed).Style(s.Of(
 			s.FontSize(14),
 			s.TextColor(app.Tokens.Down),
+			s.TextAlign(s.Center),
+			s.AlignSelf(s.Center),
 		))
 	}
 }

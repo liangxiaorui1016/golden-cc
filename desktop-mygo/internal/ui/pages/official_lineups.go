@@ -237,20 +237,22 @@ func OfficialLineups(a *app.App) ui.Element {
 	}
 	clear := func() { query.Set("") }
 	return components.PageEnter(func() {
-		ui.DynamicOn(headerKey, func(current officialHeaderKey) {
-			components.PageHeader(components.Head{
-				Title:    officialTitle,
-				Eyebrow:  officialEyebrow,
-				Subtitle: officialSubtitle(current),
-				Meta:     officialMeta(current),
-				Actions: func() {
-					button.Ghost(officialRefresh, lineups.reload)
-				},
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+			ui.DynamicOn(headerKey, func(current officialHeaderKey) {
+				components.PageHeader(components.Head{
+					Title:    officialTitle,
+					Eyebrow:  officialEyebrow,
+					Subtitle: officialSubtitle(current),
+					Meta:     officialMeta(current),
+					Actions: func() {
+						button.Ghost(officialRefresh, lineups.reload)
+					},
+				})
 			})
-		})
-		ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
-			ui.Box().Style(s.Of(s.MinWidth(192), s.Grow(1))).Children(func() {
-				ui.SearchField(query).Placeholder(officialSearchHint).Label(officialSearchName)
+			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
+				ui.Box().Style(s.Of(s.MinWidth(192), s.Grow(1))).Children(func() {
+					ui.SearchField(query).Placeholder(officialSearchHint).Label(officialSearchName)
+				})
 			})
 		})
 		ui.DynamicOn(listKey, func(current officialListKey) {

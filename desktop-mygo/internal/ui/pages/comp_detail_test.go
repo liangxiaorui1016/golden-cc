@@ -1,9 +1,19 @@
 package pages
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
+	"net/http"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui/netimage"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
+	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
 func TestCompDetailPage(t *testing.T) {
@@ -36,6 +46,108 @@ func TestCompDetailPage(t *testing.T) {
 	waitText(t, tester, "已复制阵容码")
 	if got := tester.Clipboard(); got != "【阵容码】#琴女17#TEST" {
 		t.Errorf("clipboard = %q", got)
+	}
+}
+
+type buildHeroTransport struct {
+	data []byte
+}
+
+func (tr buildHeroTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{
+		Status:     "200 OK",
+		StatusCode: 200,
+		Proto:      "HTTP/1.1",
+		ProtoMajor: 1,
+		ProtoMinor: 1,
+		Header:     http.Header{"Cache-Control": {"max-age=3600"}},
+		Body:       io.NopCloser(bytes.NewReader(tr.data)),
+		Request:    r,
+	}, nil
+}
+
+func buildHeroPNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 32, 32))
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 32; x++ {
+			img.SetRGBA(x, y, color.RGBA{255, 0, 0, 255})
+		}
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func buildHeroRedPixels(img *image.RGBA) int {
+	count := 0
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a > 200 && r > 180 && g < 100 && bl < 100 {
+				count++
+			}
+		}
+	}
+	return count
+}
+
+func TestCompDetailBuildHeroPortrait(t *testing.T) {
+	netimage.SetClient(&http.Client{Transport: buildHeroTransport{data: buildHeroPNG(t)}})
+	t.Cleanup(func() { netimage.SetClient(nil) })
+	season := &data.OfficialSeason{
+		Heroes: map[string]data.OfficialSeasonEntry{
+			"17553": {
+				"id":      float64(17553),
+				"name":    "娑娜",
+				"price":   float64(5),
+				"picture": "https://portrait.test/build.png",
+			},
+		},
+	}
+	tester := pageTester(t, func() {
+		compBuildHero(data.BattleBuildHero{HeroID: "17553", HeroStarNum: data.Num(2)}, season)
+	})
+	count := 0
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		tester.Frame()
+		count = buildHeroRedPixels(tester.Image())
+		if count > 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if count == 0 {
+		t.Fatalf("build hero portrait never painted, texts %q", tester.Texts())
+	}
+	if tester.HasExactText("娑") {
+		t.Fatalf("build hero portrait shows initial letter, texts %q", tester.Texts())
+	}
+}
+
+func TestCompDetailBuildHeroIDFormsMatch(t *testing.T) {
+	season := &data.OfficialSeason{
+		Heroes: map[string]data.OfficialSeasonEntry{
+			"17553": {"id": float64(17553), "name": "娑娜", "price": float64(5)},
+		},
+	}
+	render := func(id string) []byte {
+		tester := pageTester(t, func() {
+			compBuildHero(data.BattleBuildHero{HeroID: data.FlexID(id)}, season)
+		})
+		tester.Frame()
+		var b bytes.Buffer
+		if err := png.Encode(&b, tester.Image()); err != nil {
+			t.Fatal(err)
+		}
+		return b.Bytes()
+	}
+	if !bytes.Equal(render("17553"), render("7553")) {
+		t.Fatal("official id and base id render different build heroes")
 	}
 }
 

@@ -526,6 +526,27 @@ func homeSeasonName(season *data.OfficialSeason) string {
 	return season.SeasonName
 }
 
+func homeHeroButton(label string, onTap func()) ui.Element {
+	return ui.Row().Style(s.Of(
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Gap(6),
+		s.Padding(6, 12),
+		s.Radius(10),
+		s.Background(s.Palette.SurfaceHover),
+		s.Hover(s.Background(s.Palette.SurfacePressed)),
+	)).Label(label).OnClick(onTap).Children(func() {
+		ui.Text(label).Style(s.Of(
+			s.NoShrink(true),
+			s.FontSize(14),
+			s.FontWeight(s.Medium),
+			s.SingleLine(true),
+			s.TextColor(s.Palette.Text),
+		))
+	})
+}
+
 func homeBanner(state homeState, onComps func()) ui.Element {
 	topName := "正在读取强势阵容"
 	heroes := []data.HeroRef(nil)
@@ -623,7 +644,7 @@ func homeBanner(state homeState, onComps func()) ui.Element {
 						})
 					})
 				}
-				button.Soft("查看强势阵容", onComps)
+				homeHeroButton("查看强势阵容", onComps)
 			})
 		})
 	})

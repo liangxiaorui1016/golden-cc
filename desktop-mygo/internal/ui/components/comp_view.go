@@ -9,11 +9,25 @@ import (
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/data"
 )
 
-func HeroPicture(season *data.OfficialSeason, heroID string) string {
+func HeroSeasonEntry(season *data.OfficialSeason, heroID string) data.OfficialSeasonEntry {
 	if season == nil {
-		return ""
+		return nil
 	}
-	entry := season.Heroes[data.OfficialHeroID(heroID)]
+	id := strings.TrimSpace(heroID)
+	if id == "" {
+		return nil
+	}
+	if entry := season.Heroes[id]; entry != nil {
+		return entry
+	}
+	if entry := season.Heroes[data.OfficialHeroID(id)]; entry != nil {
+		return entry
+	}
+	return nil
+}
+
+func HeroPicture(season *data.OfficialSeason, heroID string) string {
+	entry := HeroSeasonEntry(season, heroID)
 	return firstNonEmpty(entry.Picture(), entry.Icon())
 }
 
@@ -149,10 +163,7 @@ func BoardUnitsFromOfficial(units []data.OfficialLineupUnit, season *data.Offici
 	out := make([]BoardUnit, 0, len(units))
 	for index, unit := range units {
 		id := string(unit.HeroID)
-		var entry data.OfficialSeasonEntry
-		if season != nil {
-			entry = season.Heroes[id]
-		}
+		entry := HeroSeasonEntry(season, id)
 		equipIDs := splitIDs(unit.EquipmentID)
 		items := make([]GearRef, 0, len(equipIDs))
 		for _, equipID := range equipIDs {
@@ -224,10 +235,8 @@ func LineupReplaceHexIDs(lineup data.OfficialLineup) []string {
 }
 
 func OfficialHeroName(season *data.OfficialSeason, id string) string {
-	if season != nil {
-		if name := season.Heroes[id].Name(); name != "" {
-			return name
-		}
+	if name := HeroSeasonEntry(season, id).Name(); name != "" {
+		return name
 	}
 	return "英雄 " + id
 }

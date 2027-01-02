@@ -73,6 +73,7 @@ type ExtTokens struct {
 	TabsList            s.Color
 	TogglePressed       s.Color
 	SliderTrack         s.Color
+	Shadow              s.Color
 }
 
 func pair(light, dark string) s.Color {
@@ -202,6 +203,7 @@ var Tokens = ExtTokens{
 	TabsList:            pair("#ebe4d5", "#141a26"),
 	TogglePressed:       pairAlpha("#1b1f27", "#edf0f6", 0.12, 0.22, false),
 	SliderTrack:         pairAlpha("#1b1f27", "#edf0f6", 0.12, 0.14, false),
+	Shadow:              pairAlpha("#1b1f27", "#02040a", 0.18, 0.55, false),
 }
 
 func LightTheme() *ui.Theme {

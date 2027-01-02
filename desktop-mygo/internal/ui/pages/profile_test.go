@@ -3,6 +3,7 @@ package pages
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -224,6 +225,24 @@ func TestProfilePageLoginQrFlow(t *testing.T) {
 	bound := data.LoadStoredBinding()
 	if bound == nil || bound.Scene != "SCENE1" {
 		t.Errorf("stored binding = %+v", bound)
+	}
+}
+
+func TestProfileLoginCardCentered(t *testing.T) {
+	tester := pageTester(t, func() {
+		st := newProfileState()
+		st.qr.Set(profileQrExpired)
+		profileLoginView(st)
+	})
+	waitText(t, tester, profileLoginAgain)
+	for _, want := range []string{profileLoginCardTitle, profileLoginCardHint, profileLoginAgain} {
+		rect, ok := tester.Find(want)
+		if !ok {
+			t.Fatalf("%q not shown", want)
+		}
+		if center := rect.X + rect.W/2; math.Abs(float64(center-640)) > 1 {
+			t.Errorf("%q center = %.1f, want 640", want, center)
+		}
 	}
 }
 

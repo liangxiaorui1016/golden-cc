@@ -3,6 +3,7 @@ package components
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/netimage"
 
 	"github.com/liangxiaorui1016/golden-cc/desktop-mygo/internal/app"
 )
@@ -61,7 +62,8 @@ func HeroPortrait(props HeroPortraitProps) ui.Element {
 	border := portraitBorder(size)
 	stars := int(pin(float32(props.Star), 0, 3))
 	inner := size - 2*border
-	face := round(inner * 0.72)
+	face := portraitFace{Name: props.Name, Size: size, Width: inner, Height: height - 2*border}
+	picture := portraitPicture(props.Picture, inner)
 	return ui.Box().Style(s.Of(
 		s.Width(size),
 		s.Height(height),
@@ -83,15 +85,17 @@ func HeroPortrait(props HeroPortraitProps) ui.Element {
 			s.Height(height-2*border),
 			s.Align(s.Center),
 			s.Justify(s.Center),
-		)).Draw(fillHex(s.Palette.Surface)).Children(func() {
-			art(artSpec{
-				Size:       face,
-				Radius:     max(2, round(face*0.1)),
-				Background: s.Palette.Surface,
-				Ink:        s.Palette.TextMuted,
-				FontSize:   max(11, round(size*0.28)),
-				Name:       props.Name,
-				URL:        props.Picture,
+		)).Children(func() {
+			if picture == nil {
+				face.show(nil)
+				return
+			}
+			ui.Show(func() bool {
+				return picture.Get() == nil
+			}, func() {
+				face.show(nil)
+			}, func() {
+				face.show(ui.Untrack(picture.Get))
 			})
 		})
 		if stars > 0 {
@@ -101,6 +105,60 @@ func HeroPortrait(props HeroPortraitProps) ui.Element {
 			portraitGears(props.Items, size)
 		}
 	})
+}
+
+func portraitPicture(url string, size float32) ui.Reader[ui.ImageSource] {
+	if url == "" {
+		return nil
+	}
+	return netimage.Load(url, netimage.Options{
+		MaxSide: maxSideFor(size),
+	})
+}
+
+type portraitFace struct {
+	Name   string
+	Size   float32
+	Width  float32
+	Height float32
+}
+
+func (f portraitFace) show(src ui.ImageSource) {
+	ui.Box().Style(s.Of(
+		s.Position(s.Absolute),
+		s.Left(0),
+		s.Top(0),
+		s.Width(f.Width),
+		s.Height(f.Height),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+	)).Draw(fillHexSource(src)).Children(func() {
+		if src == nil {
+			portraitInitial(f.Name, f.Size)
+		}
+	})
+}
+
+func portraitInitial(name string, size float32) {
+	ui.Text(FirstChar(name)).Style(
+		s.FontSize(max(11, round(size*0.28))),
+		s.FontWeight(s.Semibold),
+		s.TextColor(s.Palette.TextMuted),
+		s.SingleLine(true),
+	)
+}
+
+func fillHexSource(src ui.ImageSource) func(p *ui.Painter, r ui.Rect) {
+	return func(p *ui.Painter, r ui.Rect) {
+		path := hexPath(r.X, r.Y, r.W, r.H)
+		p.FillPath(path, s.Palette.Surface)
+		if src == nil {
+			return
+		}
+		p.ClipPath(path, func() {
+			p.Image(src, r, ui.Cover)
+		})
+	}
 }
 
 func portraitStars(stars int, size float32) {

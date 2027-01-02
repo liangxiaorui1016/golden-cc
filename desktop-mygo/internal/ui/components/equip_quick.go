@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
-	"github.com/ELY-Open-Source/CrychicUI/overlay"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -30,6 +30,8 @@ const (
 	EquipCellMax      = 56
 
 	equipArtInset          = 8
+	equipCardDelay         = 140 * time.Millisecond
+	equipCardCloseDelay    = 80 * time.Millisecond
 	equipCardGap           = 10
 	equipCardMinWidth      = 132
 	equipCardMinCols       = 2
@@ -378,16 +380,23 @@ func equipMatrixCell(first data.OfficialSeasonEntry, second data.OfficialSeasonE
 	)).Label(label).OnClick(onSelect).Children(func() {
 		EquipArt(result, size-equipArtInset)
 	})
-	return overlay.HoverCard(result.Name(), anchor, func() {
-		ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
-			EquipArt(result, 36)
-			ui.Text(result.Name()).Style(s.Of(
-				s.FontSize(13),
-				s.FontWeight(s.Medium),
-				s.TextColor(s.Palette.Text),
-				s.SingleLine(true),
-			))
-		})
+	return HoverCard(HoverCardProps{
+		Label:      result.Name(),
+		Anchor:     anchor,
+		Width:      HoverCardWidthAuto,
+		Delay:      equipCardDelay,
+		CloseDelay: equipCardCloseDelay,
+		Content: func() {
+			ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(8))).Children(func() {
+				EquipArt(result, 36)
+				ui.Text(result.Name()).Style(s.Of(
+					s.FontSize(13),
+					s.FontWeight(s.Medium),
+					s.TextColor(s.Palette.Text),
+					s.SingleLine(true),
+				))
+			})
+		},
 	})
 }
 

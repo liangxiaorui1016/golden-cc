@@ -48,6 +48,7 @@ const (
 	statsSampleW       float32 = 64
 	statsNameGap       float32 = 10
 	statsPreviewSize   float32 = 52
+	statsPreviewWidth  float32 = 384
 )
 
 var statsSortLabels = []string{
@@ -519,21 +520,26 @@ func statsIdentity(kind data.StatsKind, view statsRowView, season *data.Official
 			statsIcon(kind, view)
 		})
 		if kind != data.StatsHero {
-			overlay.HoverCard(statsPreviewPrefix+view.Name, anchor, func() {
-				components.StatsPreview(components.StatsPreviewProps{
-					Kind: kind,
-					Row: components.StatDetailRow{
-						Name:         view.Name,
-						Picture:      view.Picture,
-						Icon:         view.Icon,
-						EntityID:     view.Key,
-						AvgPlacement: view.AvgPlacement,
-						Top4Rate:     view.Top4Rate,
-						PlayRate:     view.PlayRate,
-					},
-					Season: season,
-					Size:   statsPreviewSize,
-				})
+			components.HoverCard(components.HoverCardProps{
+				Label:  statsPreviewPrefix + view.Name,
+				Anchor: anchor,
+				Width:  statsPreviewWidth,
+				Content: func() {
+					components.StatsPreview(components.StatsPreviewProps{
+						Kind: kind,
+						Row: components.StatDetailRow{
+							Name:         view.Name,
+							Picture:      view.Picture,
+							Icon:         view.Icon,
+							EntityID:     view.Key,
+							AvgPlacement: view.AvgPlacement,
+							Top4Rate:     view.Top4Rate,
+							PlayRate:     view.PlayRate,
+						},
+						Season: season,
+						Size:   statsPreviewSize,
+					})
+				},
 			})
 		}
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -680,19 +686,21 @@ func Stats(a *app.App) ui.Element {
 	}
 	return components.PageEnter(func() {
 		ui.Show(func() bool { return !hasDetail() }, func() {
-			ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
-				components.PageHeader(components.Head{
-					Title:    meta.Title,
-					Eyebrow:  meta.Eyebrow,
-					Subtitle: statsSubtitle(kind, current),
-					Meta:     statsMetaText(current),
-					Actions: func() {
-						button.Ghost(statsRefreshLabel, dataRes.reload)
-					},
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+				ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
+					components.PageHeader(components.Head{
+						Title:    meta.Title,
+						Eyebrow:  meta.Eyebrow,
+						Subtitle: statsSubtitle(kind, current),
+						Meta:     statsMetaText(current),
+						Actions: func() {
+							button.Ghost(statsRefreshLabel, dataRes.reload)
+						},
+					})
 				})
-			})
-			ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 16, 24))).Children(func() {
-				statsToolbar(query, sortLabel, sortOpen, meta)
+				ui.Row().Style(s.Of(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 24, 0, 24))).Children(func() {
+					statsToolbar(query, sortLabel, sortOpen, meta)
+				})
 			})
 			ui.DynamicOn(func() statsKey { return state() }, func(current statsKey) {
 				statsListBody(kind, meta, current, dataRes.reload, clear, func(key string) { selected.Set(key) })

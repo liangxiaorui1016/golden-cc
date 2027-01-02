@@ -232,27 +232,29 @@ func NewsList(a *app.App) ui.Element {
 	}
 	clear := func() { query.Set("") }
 	return components.PageEnter(func() {
-		ui.DynamicOn(state, func(current newsListKey) {
-			components.PageHeader(components.Head{
-				Title:    newsListTitle,
-				Eyebrow:  newsListEyebrow,
-				Subtitle: newsListSubtitle(current),
-				Meta:     newsListMeta(current),
-				Actions: func() {
-					button.Ghost(newsListRefresh, news.reload)
-				},
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.NoShrink(true))).Children(func() {
+			ui.DynamicOn(state, func(current newsListKey) {
+				components.PageHeader(components.Head{
+					Title:    newsListTitle,
+					Eyebrow:  newsListEyebrow,
+					Subtitle: newsListSubtitle(current),
+					Meta:     newsListMeta(current),
+					Actions: func() {
+						button.Ghost(newsListRefresh, news.reload)
+					},
+				})
 			})
-		})
-		ui.Row().Style(s.Of(
-			s.Width(s.Fill),
-			s.NoShrink(true),
-			s.Wrap(true),
-			s.Align(s.Center),
-			s.Gap(8),
-			s.Padding(12, 24, 0, 24),
-		)).Children(func() {
-			ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(192))).Children(func() {
-				ui.SearchField(query).Placeholder(newsListSearchHint).Label(newsListSearchLabel)
+			ui.Row().Style(s.Of(
+				s.Width(s.Fill),
+				s.NoShrink(true),
+				s.Wrap(true),
+				s.Align(s.Center),
+				s.Gap(8),
+				s.Padding(0, 24, 0, 24),
+			)).Children(func() {
+				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(192))).Children(func() {
+					ui.SearchField(query).Placeholder(newsListSearchHint).Label(newsListSearchLabel)
+				})
 			})
 		})
 		ui.DynamicOn(state, func(current newsListKey) {

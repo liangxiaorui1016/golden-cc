@@ -80,6 +80,96 @@ func TestCompListTableViewAndSearch(t *testing.T) {
 	}
 }
 
+func TestCompListTableRowClickOpensDetail(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "3 套阵容")
+	waitText(t, tester, "琴女17")
+	if err := tester.Click("表格"); err != nil {
+		t.Fatalf("table view: %v", err)
+	}
+	waitText(t, tester, "均排")
+	waitText(t, tester, "6护卫")
+	if err := tester.Click("琴女17"); err != nil {
+		t.Fatalf("click row name: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	route := a.Current()
+	if route.Name != app.NavComp || route.CompID != "150" {
+		t.Fatalf("route after name click = %+v", route)
+	}
+}
+
+func TestCompListTableRowClickAnywhere(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "3 套阵容")
+	if err := tester.Click("表格"); err != nil {
+		t.Fatalf("table view: %v", err)
+	}
+	waitText(t, tester, "均排")
+	waitText(t, tester, "S 级")
+	if err := tester.Click("S 级"); err != nil {
+		t.Fatalf("click row tier: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	if route := a.Current(); route.Name != app.NavComp || route.CompID != "150" {
+		t.Fatalf("route after tier click = %+v", route)
+	}
+	if err := tester.Click("60.7%"); err != nil {
+		t.Fatalf("click row metric: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	if route := a.Current(); route.Name != app.NavComp || route.CompID != "150" {
+		t.Fatalf("route after metric click = %+v", route)
+	}
+}
+
+func TestCompListTableRowDoubleClickStillOpens(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "3 套阵容")
+	if err := tester.Click("表格"); err != nil {
+		t.Fatalf("table view: %v", err)
+	}
+	waitText(t, tester, "均排")
+	rect, ok := tester.Find("6护卫")
+	if !ok {
+		t.Fatalf("row text missing")
+	}
+	tester.ClickCount(rect.Center(), 2)
+	tester.Advance(16 * time.Millisecond)
+	if route := a.Current(); route.Name != app.NavComp || route.CompID != "126" {
+		t.Fatalf("route after double click = %+v", route)
+	}
+}
+
+func TestCompListCardClickOpensDetail(t *testing.T) {
+	useNetwork(t, fixtureRoutes())
+	a := app.New()
+	tester := pageTester(t, func() {
+		CompList(a)
+	})
+	waitText(t, tester, "3 套阵容")
+	waitText(t, tester, "琴女17")
+	if err := tester.Click("查看琴女17"); err != nil {
+		t.Fatalf("click card: %v", err)
+	}
+	tester.Advance(16 * time.Millisecond)
+	if route := a.Current(); route.Name != app.NavComp || route.CompID != "150" {
+		t.Fatalf("route after card click = %+v", route)
+	}
+}
+
 func TestCompListSortOrder(t *testing.T) {
 	useNetwork(t, fixtureRoutes())
 	a := app.New()

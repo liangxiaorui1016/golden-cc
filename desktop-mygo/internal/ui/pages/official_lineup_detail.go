@@ -8,6 +8,7 @@ import (
 	"github.com/ELY-Open-Source/CrychicUI/button"
 	"github.com/ELY-Open-Source/CrychicUI/choice"
 	"github.com/ELY-Open-Source/CrychicUI/feedback"
+	"github.com/ELY-Open-Source/CrychicUI/icon"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -17,42 +18,119 @@ import (
 )
 
 const (
-	officialDetailBack      = "推荐阵容"
-	officialDetailWaiting   = "正在读取阵容详情…"
-	officialDetailLoading   = "正在读取阵容…"
-	officialDetailFailText  = "阵容加载失败"
-	officialDetailCopyLabel = "复制阵容码"
-	officialDetailCopyShort = "复制"
-	officialDetailCopyOK    = "已复制阵容码"
-	officialDetailCopyEmpty = "复制失败，请手动选择阵容码"
-	officialDetailCodeHead  = "阵容码"
-	officialDetailCodeHint  = "在游戏内阵容导入处粘贴使用。"
-	officialDetailCodeNone  = "—"
-	officialDetailStage     = "阶段站位"
-	officialDetailLevel     = "阶段选择"
-	officialDetailHexes     = "海克斯推荐"
-	officialDetailHexRecomm = "推荐"
-	officialDetailHexSwap   = "可替换"
-	officialDetailNone      = "暂无"
-	officialDetailNoStage   = "暂无阶段站位"
-	officialDetailNoStageIn = "这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐与阵容码。"
-	officialDetailNoLineup  = "没有找到这套阵容"
-	officialDetailNoLineup2 = "它可能已从推荐阵容中移除。"
-	officialDetailBackList  = "返回推荐阵容"
-	officialDetailGuide     = "运营攻略"
-	officialDetailEarly     = "前期过渡"
-	officialDetailTime      = "运营节奏"
-	officialDetailPlace     = "站位与对位"
-	officialDetailHexEquip  = "海克斯与装备"
-	officialDetailEmptyText = "暂未填写这一节。"
-	officialDetailExpand    = "展开"
-	officialDetailCollapse  = "收起"
-	officialDetailSuffix    = " 级"
-	officialDetailNoneLevel = "9"
-	officialDetailSize      = 48
-	officialDetailSideW     = 288
-	officialSummaryMax      = 48
+	officialDetailBack       = "推荐阵容"
+	officialDetailWaiting    = "正在读取阵容详情…"
+	officialDetailLoading    = "正在读取阵容…"
+	officialDetailFailText   = "阵容加载失败"
+	officialDetailCopyLabel  = "复制阵容码"
+	officialDetailCopyShort  = "复制"
+	officialDetailCopyOK     = "已复制阵容码"
+	officialDetailCopyEmpty  = "复制失败，请手动选择阵容码"
+	officialDetailFavAdd     = "收藏"
+	officialDetailFavOn      = "已收藏"
+	officialDetailFavAddA11y = "收藏阵容"
+	officialDetailFavOnA11y  = "取消收藏阵容"
+	officialDetailFavToastOn = "已收藏阵容"
+	officialDetailFavOff     = "已取消收藏"
+	officialDetailFavPlus    = "plus"
+	officialDetailFavCheck   = "check"
+	officialDetailCodeHead   = "阵容码"
+	officialDetailCodeHint   = "在游戏内阵容导入处粘贴使用。"
+	officialDetailCodeNone   = "—"
+	officialDetailStage      = "阶段站位"
+	officialDetailLevel      = "阶段选择"
+	officialDetailHexes      = "海克斯推荐"
+	officialDetailHexRecomm  = "推荐"
+	officialDetailHexSwap    = "可替换"
+	officialDetailNone       = "暂无"
+	officialDetailNoStage    = "暂无阶段站位"
+	officialDetailNoStageIn  = "这套阵容还没有提供分阶段站位，可以先看右侧的海克斯推荐与阵容码。"
+	officialDetailNoLineup   = "没有找到这套阵容"
+	officialDetailNoLineup2  = "它可能已从推荐阵容中移除。"
+	officialDetailBackList   = "返回推荐阵容"
+	officialDetailGuide      = "运营攻略"
+	officialDetailEarly      = "前期过渡"
+	officialDetailTime       = "运营节奏"
+	officialDetailPlace      = "站位与对位"
+	officialDetailHexEquip   = "海克斯与装备"
+	officialDetailEmptyText  = "暂未填写这一节。"
+	officialDetailExpand     = "展开"
+	officialDetailCollapse   = "收起"
+	officialDetailSuffix     = " 级"
+	officialDetailNoneLevel  = "9"
+	officialDetailSize       = 48
+	officialDetailSideW      = 288
+	officialSummaryMax       = 48
+	officialDetailCardMin    = 320
+	officialDetailBodySize   = 15
+	officialDetailSmallSize  = 14
+	officialDetailLineH      = 1.6
+	officialDetailChevronUp  = "chevron-up"
+	officialDetailChevronDn  = "chevron-down"
+	officialDetailChevronSz  = 14
+	officialDetailHexIcon    = 48
+	officialDetailHexIconSm  = 28
+	officialDetailHexDesc    = 96
+	officialDetailHexLevel   = "强化等级 "
+	officialDetailHexKind    = "海克斯"
+	officialDetailHexEmpty   = "暂无说明"
+	officialDetailHexMore    = "点击查看完整数据"
+	officialDetailHexSee     = "查看海克斯"
+	officialDetailHexGap     = 6
+	officialDetailHexPad     = 6
+	officialDetailHexRad     = 8
+	officialDetailHexNameW   = 96
+	officialDetailHexPreGap  = 10
+	officialDetailFavIcon    = 16
 )
+
+type officialFavorite struct {
+	Favorited func() bool
+	Toggle    func()
+}
+
+func officialFavoriteButton(favorite officialFavorite) ui.Element {
+	return ui.ButtonBase().Style(s.Of(
+		s.Direction(s.Horizontal),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.AlignSelf(s.Center),
+		s.Gap(6),
+		s.Padding(6, 14),
+		s.Radius(10),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Background),
+		s.Hover(s.BorderColor(s.Palette.Accent)),
+		s.Pressed(s.BorderColor(s.Palette.AccentPressed)),
+	)).Label(func() string {
+		if favorite.Favorited() {
+			return officialDetailFavOnA11y
+		}
+		return officialDetailFavAddA11y
+	}).OnClick(favorite.Toggle).Children(func() {
+		ui.DynamicOn(favorite.Favorited, func(favorited bool) {
+			glyphName := officialDetailFavPlus
+			text := officialDetailFavAdd
+			if favorited {
+				glyphName = officialDetailFavCheck
+				text = officialDetailFavOn
+			}
+			ui.Icon(icon.Must(glyphName)).Style(s.Of(
+				s.Width(officialDetailFavIcon),
+				s.Height(officialDetailFavIcon),
+				s.NoShrink(true),
+				s.TextColor(s.Palette.Text),
+			))
+			ui.Text(text).Style(s.Of(
+				s.NoShrink(true),
+				s.TextColor(s.Palette.Text),
+				s.SingleLine(true),
+			))
+		})
+	})
+}
 
 type officialDetailKey struct {
 	Lineups  *data.LineupResult
@@ -142,72 +220,169 @@ func officialStrategySummary(text string) string {
 	return ""
 }
 
+func officialStrategyToggle(title string, open *ui.Signal[bool]) ui.Element {
+	return ui.ButtonBase().Style(s.Of(
+		s.NoShrink(true),
+		s.Gap(4),
+		s.Padding(4, 6),
+		s.Radius(8),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+	)).Label(func() string {
+		if open.Get() {
+			return officialDetailCollapse + title
+		}
+		return officialDetailExpand + title
+	}).Expanded(open).OnClick(func() {
+		open.Set(!open.Peek())
+	}).Children(func() {
+		ui.DynamicOn(func() bool { return open.Get() }, func(opened bool) {
+			glyphName := officialDetailChevronDn
+			text := officialDetailExpand
+			if opened {
+				glyphName = officialDetailChevronUp
+				text = officialDetailCollapse
+			}
+			ui.Icon(icon.Must(glyphName)).Style(s.Of(
+				s.Width(officialDetailChevronSz),
+				s.Height(officialDetailChevronSz),
+				s.NoShrink(true),
+				s.TextColor(s.Palette.TextMuted),
+			))
+			ui.Text(text).Style(s.Of(
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+				s.SingleLine(true),
+			))
+		})
+	})
+}
+
 func officialStrategyCard(title string, text string) ui.Element {
 	open := ui.NewSignal(false)
 	body := strings.TrimSpace(text)
 	return components.Panel(components.PanelProps{
-		Extra: []s.Attr{s.MinWidth(320), s.Grow(1), s.Gap(8), s.Padding(16)},
+		Extra: []s.Attr{s.MinWidth(officialDetailCardMin), s.Grow(1), s.Gap(8), s.Padding(16)},
 		Children: func() {
 			ui.Row().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
-				ui.Text(title).Style(s.Of(
+				ui.Text(title).Role(ui.RoleHeading).Style(s.Of(
 					s.Grow(1),
 					s.MinWidth(0),
-					s.FontSize(14),
+					s.FontSize(officialDetailSmallSize),
 					s.FontWeight(s.Semibold),
 					s.TextColor(s.Palette.Text),
 					s.SingleLine(true),
 				))
 				if body != "" {
-					ui.DynamicOn(func() bool { return open.Get() }, func(opened bool) {
-						label := officialDetailExpand
-						if opened {
-							label = officialDetailCollapse
-						}
-						button.Ghost(label, func() { open.Set(!open.Peek()) })
-					})
+					officialStrategyToggle(title, open)
 				}
 			})
 			if body == "" {
-				ui.Text(officialDetailEmptyText).Style(s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted)))
+				ui.Text(officialDetailEmptyText).Style(s.Of(
+					s.FontSize(officialDetailBodySize),
+					s.LineHeight(officialDetailLineH),
+					s.TextColor(s.Palette.TextMuted),
+				))
 				return
 			}
 			ui.DynamicOn(func() bool { return open.Get() }, func(opened bool) {
 				shown := officialStrategySummary(body)
+				attrs := []s.Attr{s.TextColor(s.Palette.TextMuted)}
 				if opened {
 					shown = body
+					attrs = append(attrs,
+						s.FontSize(officialDetailBodySize),
+						s.LineHeight(officialDetailLineH),
+					)
+				} else {
+					attrs = append(attrs, s.FontSize(officialDetailSmallSize), s.SingleLine(true))
 				}
-				ui.Text(shown).Style(s.Of(s.FontSize(14), s.TextColor(s.Palette.TextMuted)))
+				ui.Text(shown).Style(s.Of(attrs...))
 			})
 		},
 	})
 }
 
+func officialHexLevel(entry data.OfficialSeasonEntry) string {
+	if level := strings.TrimSpace(entry.Str("level")); level != "" {
+		return officialDetailHexLevel + level
+	}
+	return officialDetailHexKind
+}
+
+func officialHexPreview(hexID string, season *data.OfficialSeason) func() {
+	name := components.OfficialHexName(season, hexID)
+	picture := components.OfficialHexIcon(season, hexID)
+	level := officialHexLevel(data.HexEntry(season, hexID, name))
+	description := data.HexDescription(data.HexEntry(season, hexID, name))
+	if description == "" {
+		description = officialDetailHexEmpty
+	} else {
+		description = data.ShortenText(description, officialDetailHexDesc)
+	}
+	return func() {
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(officialDetailHexPreGap))).Children(func() {
+			ui.Row().Style(s.Of(s.Align(s.Center), s.Gap(12))).Children(func() {
+				components.GameIcon(components.IconProps{Name: name, Picture: picture, Size: officialDetailHexIcon})
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+					ui.Text(name).Style(s.Of(
+						s.FontSize(officialDetailSmallSize),
+						s.FontWeight(s.Semibold),
+						s.TextColor(s.Palette.Text),
+						s.SingleLine(true),
+					))
+					ui.Text(level).Style(s.Of(
+						s.FontSize(12),
+						s.TextColor(s.Palette.TextMuted),
+						s.SingleLine(true),
+					))
+				})
+			})
+			ui.Text(description).Style(s.Of(
+				s.Width(s.Fill),
+				s.FontSize(12),
+				s.LineHeight(officialDetailLineH),
+				s.TextColor(s.Palette.TextMuted),
+			))
+			ui.Text(officialDetailHexMore).Style(s.Of(
+				s.FontSize(12),
+				s.TextColor(s.Palette.TextMuted),
+			))
+		})
+	}
+}
+
 func officialHexChip(hexID string, season *data.OfficialSeason) ui.Element {
 	name := components.OfficialHexName(season, hexID)
 	picture := components.OfficialHexIcon(season, hexID)
-	return components.EntityHover(components.EntityHoverProps{
-		Season: season,
-		Entity: components.EntityRef{
-			Kind:    components.EntityHex,
-			ID:      hexID,
-			Name:    name,
-			Picture: picture,
-		},
-		Trigger: func() {
-			ui.Row().Style(s.Of(
-				s.Align(s.Center),
-				s.Gap(6),
-				s.Padding(6, 8),
-				s.Radius(10),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Background(s.Palette.Background),
-				s.Hover(s.Background(s.Palette.SurfaceHover)),
-			)).Children(func() {
-				components.GameIcon(components.IconProps{Name: name, Picture: picture, Size: 28})
-				ui.Text(name).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.Text)))
-			})
-		},
+	ref := components.EntityRef{Kind: components.EntityHex, ID: hexID, Name: name, Picture: picture}
+	anchor := ui.Row().Style(s.Of(
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Gap(officialDetailHexGap),
+		s.Padding(officialDetailHexPad),
+		s.Radius(officialDetailHexRad),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Background(s.Palette.Background),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)).Label(officialDetailHexSee + name).OnClick(func() {
+		components.OpenEntity(ref)
+	}).Children(func() {
+		components.GameIcon(components.IconProps{Name: name, Picture: picture, Size: officialDetailHexIconSm})
+		ui.Text(name).Style(s.Of(
+			s.MaxWidth(officialDetailHexNameW),
+			s.FontSize(12),
+			s.TextColor(s.Palette.Text),
+			s.SingleLine(true),
+		))
+	})
+	return components.HoverCard(components.HoverCardProps{
+		Label:   name,
+		Anchor:  anchor,
+		Side:    ui.SideTop,
+		Align:   s.Start,
+		Content: officialHexPreview(hexID, season),
 	})
 }
 
@@ -292,7 +467,7 @@ func officialGuideSection(lineup data.OfficialLineup, season *data.OfficialSeaso
 	})
 }
 
-func officialDetailHeader(lineup *data.OfficialLineup, title string, back func(), copy func()) ui.Element {
+func officialDetailHeader(lineup *data.OfficialLineup, title string, back func(), copy func(), favorite officialFavorite) ui.Element {
 	name := title
 	meta := officialDetailWaiting
 	code := ""
@@ -330,6 +505,9 @@ func officialDetailHeader(lineup *data.OfficialLineup, title string, back func()
 			ui.Row().Style(s.Of(s.NoShrink(true))).Children(func() {
 				button.Outline(officialDetailCopyLabel, copy)
 			})
+		}
+		if lineup != nil && favorite.Favorited != nil {
+			officialFavoriteButton(favorite)
 		}
 	})
 }
@@ -394,9 +572,9 @@ func officialLineupCode(lineup data.OfficialLineup) string {
 	return lineup.ShareCode
 }
 
-func officialDetailState(current officialDetailKey, lineupID string, title string, level *ui.Signal[string], a *app.App, reload func(), copy func()) {
+func officialDetailState(current officialDetailKey, lineupID string, title string, level *ui.Signal[string], a *app.App, reload func(), copy func(), favorite officialFavorite) {
 	found := officialLineupOf(current.Lineups, lineupID)
-	officialDetailHeader(found, title, a.Official, copy)
+	officialDetailHeader(found, title, a.Official, copy, favorite)
 	if current.Err != nil {
 		ui.Row().Style(s.Of(s.Width(s.Fill), s.Padding(0, 24, 16, 24))).Children(func() {
 			pageAlert(officialDetailFailText, current.Err, reload)
@@ -462,6 +640,32 @@ func OfficialLineupDetail(a *app.App) ui.Element {
 		ui.Current().WriteClipboard(lineup.ShareCode)
 		ui.Current().Toast(officialDetailCopyOK)
 	}
+	store := app.Favorites()
+	favorite := officialFavorite{
+		Favorited: func() bool {
+			list := store.Signal().Get()
+			if list == nil {
+				return false
+			}
+			for _, item := range list.Official {
+				if item.LineupID == lineupID {
+					return true
+				}
+			}
+			return false
+		},
+		Toggle: func() {
+			found := officialLineupOf(lineups.loaded(), lineupID)
+			if found == nil || found.Name == "" {
+				return
+			}
+			if store.ToggleOfficial(app.FavoriteOfficial{LineupID: lineupID, Name: found.Name}) {
+				ui.Current().Toast(officialDetailFavToastOn)
+				return
+			}
+			ui.Current().Toast(officialDetailFavOff)
+		},
+	}
 	return components.PageEnter(func() {
 		ui.DynamicOn(stateKey, func(current officialDetailKey) {
 			found := officialLineupOf(current.Lineups, lineupID)
@@ -471,7 +675,7 @@ func OfficialLineupDetail(a *app.App) ui.Element {
 					level = ui.NewSignal(labels[len(labels)-1])
 				}
 			}
-			officialDetailState(current, lineupID, title, level, a, lineups.reload, copyCode)
+			officialDetailState(current, lineupID, title, level, a, lineups.reload, copyCode, favorite)
 		})
 	})
 }
